@@ -6,6 +6,11 @@ const ctx = canvas.getContext('2d');
 function formatNumber(value) {
     const n = Math.round(Number(value) || 0);
     const abs = Math.abs(n);
+    // 終盤の勢力は HP が 1e21 を超えるため、T より上も短縮する。
+    // 未対応だと "2.15e+21" のように指数表記がそのまま出てしまう。
+    if (abs >= 1e21) return `${(n / 1e21).toFixed(abs >= 1e22 ? 0 : 1)}Zz`;
+    if (abs >= 1e18) return `${(n / 1e18).toFixed(abs >= 1e19 ? 0 : 1)}E`;
+    if (abs >= 1e15) return `${(n / 1e15).toFixed(abs >= 1e16 ? 0 : 1)}P`;
     if (abs >= 1e12) return `${(n / 1e12).toFixed(abs >= 1e13 ? 0 : 1)}T`;
     if (abs >= 1e9) return `${(n / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}B`;
     if (abs >= 1e6) return `${(n / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}M`;
