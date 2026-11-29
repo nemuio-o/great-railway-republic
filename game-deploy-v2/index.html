@@ -66,6 +66,9 @@
                 <button onclick="openStoryModal()" title="作戦概要" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] transition">
                     ？
                 </button>
+                <button onclick="openPlayerReportModal()" title="プレイ情報を表示・コピー（不具合報告用）" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] transition">
+                    📋
+                </button>
             </div>
         </header>
 
@@ -550,11 +553,11 @@
                             敵: HP×1.00 / 攻撃×1.00 ・ 報酬×1.00
                         </div>
                     </div>
-                    <div class="flex flex-col items-end gap-1">
-                        <button id="btn-do-prestige" onclick="openPrestigeConfirmModal()" class="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black px-4 py-2 rounded-lg shadow-lg border border-emerald-300 text-xs transition">
+                    <div class="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto flex-shrink-0">
+                        <button id="btn-do-prestige" onclick="openPrestigeConfirmModal()" class="w-full sm:w-auto min-h-[46px] bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black px-4 py-2 rounded-lg shadow-lg border border-emerald-300 text-sm sm:text-xs transition">
                             🌳 プレステージを実行する
                         </button>
-                        <span id="prestige-requirement" class="text-[10px] tech-font text-amber-300">次の条件: アメリカ合衆国 大ボス突破</span>
+                        <span id="prestige-requirement" class="text-[10px] tech-font text-amber-300 text-center sm:text-right">次の条件: アメリカ合衆国 大ボス突破</span>
                     </div>
                 </div>
 
@@ -568,6 +571,17 @@
                         <div id="sephiroth-tree-stage" class="relative w-full h-[380px] sm:h-[420px] mx-auto max-w-[440px]"></div>
                     </div>
                     <div id="sephiroth-node-inspector" class="lg:col-span-5 bg-slate-800/90 border-2 border-amber-500/70 rounded-lg p-4 flex flex-col justify-between gap-3"></div>
+                </div>
+
+                <!-- モバイルでは下端に貼り付く実行バー。
+                     カード内のボタンは折り返しでタブレールの下に出て押せないため、
+                     タブ内容の末尾に置き sticky で常時表示する。 -->
+                <div id="prestige-mobile-action" class="hidden">
+                    <button type="button" id="btn-do-prestige-mobile" onclick="openPrestigeConfirmModal()"
+                        class="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-sm rounded-lg border border-emerald-300 shadow-lg transition">
+                        🌳 プレステージを実行する
+                    </button>
+                    <div id="prestige-requirement-mobile" class="text-[10px] tech-font text-amber-300 text-center mt-1"></div>
                 </div>
             </div>
 
@@ -671,6 +685,34 @@
         </div>
         <iframe id="night-watch-frame" title="Night Watch 夜間警備"
             class="flex-1 w-full border-0 bg-black" allow="autoplay"></iframe>
+    </div>
+
+    <!-- プレイ情報（不具合報告用） -->
+    <div id="player-report-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 z-[75]">
+        <div class="bg-slate-900 border-2 border-amber-600 rounded-lg w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl">
+            <div class="p-3 border-b border-slate-700 flex items-center justify-between gap-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-amber-400">📋 プレイ情報</h3>
+                    <p class="text-[10px] text-slate-400 mt-0.5">不具合報告用。プレイ時間・進行・レベル・詰まっている敵の残HPなどをまとめます。</p>
+                </div>
+                <button type="button" onclick="closePlayerReportModal()" class="flex-shrink-0 text-slate-400 hover:text-white text-xl font-bold px-2">×</button>
+            </div>
+            <div class="p-3 flex-1 min-h-0 flex flex-col gap-2">
+                <textarea id="player-report-text" readonly
+                    class="flex-1 min-h-[240px] w-full bg-slate-950 border border-slate-700 rounded p-2 text-[11px] tech-font text-slate-200 leading-relaxed resize-none"
+                    style="font-family: ui-monospace, Consolas, monospace;"></textarea>
+                <div class="grid grid-cols-2 gap-2 flex-shrink-0">
+                    <button type="button" onclick="copyPlayerReport()"
+                        class="min-h-[44px] rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-xs transition">
+                        📋 コピー
+                    </button>
+                    <button type="button" onclick="downloadPlayerReport()"
+                        class="min-h-[44px] rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-black text-xs transition">
+                        📥 ファイルに保存
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 車両カスタマイズモーダル -->
@@ -886,6 +928,7 @@
 <script src="js/weapon-names.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/missions.js"></script>
+<script src="js/report.js"></script>
 <script src="js/gacha.js"></script>
 <script src="js/game.js"></script>
 

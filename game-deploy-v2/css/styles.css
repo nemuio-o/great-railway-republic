@@ -315,11 +315,30 @@
         }
         @media (max-width: 639px) {
             #tab-content-prestige {
-                /* モバイルではタブ内スクロールを明示（親のスクロールと競合させない）。 */
+                /* モバイルではタブ内スクロールを明示（親のスクロールと競合させない）。
+                   親の高さを超えないよう flex で縮め、末尾の余白は
+                   固定ドック＋タブレールの実高（--chrome-inset）で確保する。
+                   これが無いと実行ボタンがタブレールの下に潜って押せなくなる。 */
+                flex: 1 1 auto;
                 max-height: 100%;
+                padding-bottom: calc(var(--chrome-inset, 130px) + 20px + env(safe-area-inset-bottom));
                 -webkit-overflow-scrolling: touch;
             }
+            /* プレステージ画面だけは親側のスクロールを止め、タブ内に一本化する。 */
+            #mobile-bridge-content:has(#tab-content-prestige:not(.hidden)) { overflow: hidden; }
             #sephiroth-tree-stage { height: clamp(240px, 44vh, 360px); }
+
+            /* 実行ボタンはカード内だと折り返しで画面外に押し出されるため、
+               タブ内スクロールの下端に貼り付けて常に押せる位置に置く。 */
+            #prestige-action-bar {
+                position: sticky;
+                bottom: 0;
+                z-index: 6;
+                margin-top: auto;
+                padding: 8px 0 calc(env(safe-area-inset-bottom) + 4px);
+                background: linear-gradient(to top, rgba(2, 6, 23, 0.96) 65%, rgba(2, 6, 23, 0));
+            }
+            #prestige-action-bar #btn-do-prestige { width: 100%; min-height: 48px; }
         }
         /* ---- ガチャ連続抽選 ---- */
         .gacha-bulk-row {

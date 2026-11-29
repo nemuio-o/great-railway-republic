@@ -1,0 +1,332 @@
+// ==========================================================
+// プレイ情報の収集（サポート・不具合調査用）
+// ==========================================================
+// 「プレステージできない」等の報告を受けたとき、状態を推測せずに
+// 事実を集めるためのスナップショット。セーブには最小限だけ残し、
+// 詳細は必要なときに書き出す。
+
+// プレイ時間の計測。タブが非表示の間は数えない（実プレイ時間にする）。
+const PLAY_TIME_KEY = 'great_railway_republic_playtime_v1';
+let playTimeMs = 0;
+let playTimeTickAt = 0;
+let playTimeTicker = null;
+
+function loadPlayTime() {
+    try {
+        const raw = localStorage.getItem(PLAY_TIME_KEY);
+        const n = Number(raw);
+        playTimeMs = Number.isFinite(n) && n > 0 ? n : 0;
+    } catch (e) {
+        playTimeMs = 0;
+    }
+    playTimeTickAt = Date.now();
+}
+
+function flushPlayTime() {
+    if (!playTimeTickAt) return;
+    const now = Date.now();
+    const delta = now - playTimeTickAt;
+    playTimeTickAt = now;
+    // タブが見えていない間は加算しない。
+    if (document.visibilityState === 'hidden') return;
+    // 異常に大きい差分（スリープ復帰など）は上限を切る。
+    if (delta > 0 && delta < 60000) playTimeMs += delta;
+    try {
+        localStorage.setItem(PLAY_TIME_KEY, String(Math.round(playTimeMs)));
+    } catch (e) {}
+}
+
+function startPlayTimeTracking() {
+    loadPlayTime();
+    if (playTimeTicker) clearInterval(playTimeTicker);
+    playTimeTicker = setInterval(flushPlayTime, 5000);
+    document.addEventListener('visibilitychange', flushPlayTime);
+    window.addEventListener('pagehide', flushPlayTime);
+}
+
+function getPlayTimeMs() {
+    flushPlayTime();
+    return playTimeMs;
+}
+
+function formatPlayTime(ms) {
+    const total = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) return `${h}時間${m}分`;
+    if (m > 0) return `${m}分${s}秒`;
+    return `${s}秒`;
+}
+
+// ---- 現在の戦闘状態（残りHP） ----------------------------------------
+// 出現中の敵を種類ごとにまとめ、残HPの合計と最大を出す。
+// 「どこで詰まっているか」を数字で見るための情報。
+function collectBattleSnapshot() {
+    const byType = {};
+    (enemies || []).forEach(e => {
+        if (!e || e.hp <= 0) return;
+        const key = e.id || 'unknown';
+        if (!byType[key]) {
+            byType[key] = {
+                id: key,
+                name: e.name || key,
+                attr: e.attr || null,
+                isBoss: !!e.isBoss,
+                count: 0,
+                hp: 0,
+                maxHp: 0,
+                minHpPct: 100
+            };
+        }
+        const row = byType[key];
+        row.count += 1;
+        row.hp += e.hp;
+        row.maxHp += e.maxHp || 0;
+        const pct = e.maxHp > 0 ? (e.hp / e.maxHp) * 100 : 0;
+        row.minHpPct = Math.min(row.minHpPct, pct);
+    });
+
+    return Object.values(byType).map(row => ({
+        ...row,
+        hp: Math.round(row.hp),
+        maxHp: Math.round(row.maxHp),
+        minHpPct: Math.round(row.minHpPct * 10) / 10
+    }));
+}
+
+// ---- 全レベル情報 ----------------------------------------------------
+function collectLevels() {
+    const weaponLevels = {};
+    Object.keys(WEAPONS).forEach(id => {
+        if (isRailgunWeapon(id)) return;
+        const best = typeof getBestWeaponInstance === 'function' ? getBestWeaponInstance(id) : null;
+        weaponLevels[id] = {
+            name: WEAPONS[id].name,
+            instanceLevel: best ? best.level : null,
+            rarity: best ? best.rarity : null,
+            plus: best ? best.plus : null,
+            legacyLevel: state.weaponLevels[id] || 1
+        };
+    });
+
+    const sephirahLevels = {};
+    Object.keys(state.sephirahLevels || {}).forEach(id => {
+        sephirahLevels[id] = state.sephirahLevels[id];
+    });
+
+    const skillLevels = {};
+    (typeof TACTICAL_SKILLS !== 'undefined' ? TACTICAL_SKILLS : []).forEach(sk => {
+        skillLevels[sk.id] = {
+            name: sk.name,
+            level: getSkillLevel(sk.id),
+            selected: isTacticSelected(sk.id)
+        };
+    });
+
+    const escortLevels = {};
+    Object.keys(state.escortLevels || {}).forEach(id => {
+        escortLevels[id] = {
+            name: (ENEMY_TYPES[id] && ENEMY_TYPES[id].name) || id,
+            level: state.escortLevels[id],
+            equipped: (state.equippedEscorts || []).includes(id),
+            dups: (state.escortDuplicateCounts || {})[id] || 0
+        };
+    });
+
+    return {
+        armorLevel: state.armorLevel,
+        weaponLevels,
+        sephirahLevels,
+        skillLevels,
+        escortLevels,
+        prestigeTree: { ...(state.prestigeUpgrades || {}) }
+    };
+}
+
+// ---- プレステージ診断 ------------------------------------------------
+// 「なぜ押せないのか」を1か所にまとめる。原因の切り分けはここを見る。
+function diagnosePrestige() {
+    const req = getPrestigeRequirement();
+    const gain = calcPrestigeGainShards();
+    const canPrestige = canPrestigeNow();
+    const tabUnlocked = typeof isTabUnlocked === 'function' ? isTabUnlocked('prestige') : null;
+
+    let blockedBy = 'none';
+    if (!tabUnlocked) blockedBy = 'tab_locked';
+    else if (!canPrestige) blockedBy = 'requirement';
+    else if (gain <= 0) blockedBy = 'no_shards';
+
+    return {
+        tabUnlocked,
+        canPrestige,
+        gain,
+        blockedBy,
+        requirement: req,
+        prestigeCount: state.prestigeCount || 0,
+        rawScore: calcPrestigeRawScore(),
+        maxReachedStages: { ...(state.maxReachedStages || {}) },
+        clearedFactions: [...(state.clearedFactions || [])],
+        runClearedFactions: [...(state.runClearedFactions || [])]
+    };
+}
+
+// ---- 収集本体 --------------------------------------------------------
+function collectPlayerReport() {
+    const faction = typeof getCurrentFaction === 'function' ? getCurrentFaction() : null;
+    return {
+        generatedAt: new Date().toISOString(),
+        build: (document.getElementById('ui-build-id') || {}).textContent || null,
+        playTimeMs: getPlayTimeMs(),
+        playTimeText: formatPlayTime(getPlayTimeMs()),
+        prestigeCount: state.prestigeCount || 0,
+        sephirothShards: state.sephirothShards || 0,
+        gold: state.gold,
+        currentFaction: faction
+            ? { id: faction.id, name: faction.name, stage: state.stage }
+            : null,
+        lastStage: {
+            factionId: faction ? faction.id : null,
+            factionName: faction ? faction.name : null,
+            stage: state.stage,
+            maxReached: faction ? (state.maxReachedStages[faction.id] || 1) : null
+        },
+        battle: {
+            inWave: !!state.inWave,
+            waveQueueRemaining: (waveSpawnQueue || []).length,
+            enemiesAlive: (enemies || []).filter(e => e.hp > 0).length,
+            byType: collectBattleSnapshot()
+        },
+        tickets: { ...(state.gachaTickets || {}) },
+        prestige: diagnosePrestige(),
+        levels: collectLevels(),
+        mods: {
+            gameSpeed: state.gameSpeed,
+            autoMarch: !!state.autoMarch,
+            weather: state.weather,
+            activeTab: state.activeTab
+        }
+    };
+}
+
+// ---- 出力 ------------------------------------------------------------
+// 表示用の本文（貼り付けやすいテキスト）と JSON の両方を用意する。
+function buildPlayerReportText(report) {
+    const r = report || collectPlayerReport();
+    const lines = [];
+    const push = (label, value) => lines.push(`${label}: ${value}`);
+
+    lines.push('=== 大鉄道共和国 プレイ情報 ===');
+    push('生成', r.generatedAt);
+    push('ビルド', r.build || '不明');
+    push('プレイ時間', r.playTimeText);
+    push('転生回数', r.prestigeCount);
+    push('所持欠片', r.sephirothShards);
+    push('資金', r.gold);
+    lines.push('');
+
+    lines.push('--- プレステージ診断 ---');
+    push('タブ解放', r.prestige.tabUnlocked);
+    push('条件達成', r.prestige.canPrestige);
+    push('獲得欠片', r.prestige.gain);
+    push('停止理由', r.prestige.blockedBy);
+    push('進行スコア', r.prestige.rawScore);
+    push('条件戦線', `${r.prestige.requirement.factionName} ST.${r.prestige.requirement.requiredStage} / 到達 ${r.prestige.requirement.reached}`);
+    lines.push('');
+
+    lines.push('--- 最終到達 ---');
+    push('戦線', r.lastStage.factionName);
+    push('ステージ', r.lastStage.stage);
+    push('最大到達', r.lastStage.maxReached);
+    push('進軍中', r.battle.inWave);
+    push('残りウェーブ', r.battle.waveQueueRemaining);
+    push('出現中', r.battle.enemiesAlive);
+    if (r.battle.byType.length) {
+        lines.push('  [出現中の敵（種類別・残HP）]');
+        r.battle.byType.forEach(e => {
+            lines.push(`   ${e.name}${e.isBoss ? '（ボス）' : ''} ×${e.count}  残HP ${e.hp} / ${e.maxHp} (最小 ${e.minHpPct}%)`);
+        });
+    }
+    lines.push('');
+
+    lines.push('--- レベル ---');
+    push('装甲', r.levels.armorLevel);
+    Object.entries(r.levels.weaponLevels).forEach(([id, w]) => {
+        const lv = w.instanceLevel != null ? `${w.rarity} +${w.plus} Lv.${w.instanceLevel}` : `Lv.${w.legacyLevel}`;
+        lines.push(`  武装 ${w.name}: ${lv}`);
+    });
+    Object.entries(r.levels.sephirahLevels).forEach(([id, lv]) => {
+        lines.push(`  セフィラ ${id}: Lv.${lv}`);
+    });
+    Object.entries(r.levels.skillLevels).forEach(([id, s]) => {
+        lines.push(`  戦術 ${s.name}: Lv.${s.level}${s.selected ? '（選択中）' : ''}`);
+    });
+    Object.entries(r.levels.escortLevels).forEach(([id, e]) => {
+        lines.push(`  鹵獲 ${e.name}: Lv.${e.level}${e.equipped ? '（配備中）' : ''} 凸${e.dups}`);
+    });
+    lines.push('');
+
+    lines.push('--- その他 ---');
+    push('速度', `${r.mods.gameSpeed}x`);
+    push('オート進軍', r.mods.autoMarch);
+    push('天候', r.mods.weather);
+    push('チケット', `通常${r.tickets.normal || 0} / レア${r.tickets.rare || 0}`);
+
+    return lines.join('\n');
+}
+
+// クリップボードへコピー（失敗したら選択状態にして手動コピーできるようにする）。
+async function copyPlayerReport() {
+    const report = collectPlayerReport();
+    const text = buildPlayerReportText(report);
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast('📋 プレイ情報をコピーしました');
+        return true;
+    } catch (e) {
+        const area = document.getElementById('player-report-text');
+        if (area) {
+            area.value = text;
+            area.select();
+            showToast('コピーできませんでした。表示されたテキストを長押しでコピーしてください');
+        }
+        return false;
+    }
+}
+
+// JSON をファイルとして保存する。
+function downloadPlayerReport() {
+    const report = collectPlayerReport();
+    const text = buildPlayerReportText(report);
+    const payload = `${text}\n\n--- JSON ---\n${JSON.stringify(report, null, 2)}`;
+    try {
+        const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `player-report-${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('📥 プレイ情報を保存しました');
+    } catch (e) {
+        showToast('保存に失敗しました');
+    }
+}
+
+function openPlayerReportModal() {
+    const modal = document.getElementById('player-report-modal');
+    const area = document.getElementById('player-report-text');
+    if (!modal || !area) return;
+    area.value = buildPlayerReportText(collectPlayerReport());
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closePlayerReportModal() {
+    const modal = document.getElementById('player-report-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
