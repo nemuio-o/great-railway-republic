@@ -104,6 +104,33 @@ const districtSample = districtSrc
     .slice(0, 2)
     .join('\n');
 
+// ボスの描画コードから1件ぶんの作例を取り出す。
+// switch 文の `case 'id': {` から、対応する波括弧の終わりまで。
+const gameJs = await read('js/game.js');
+function extractCaseBlock(src, id) {
+    const marker = `case '${id}':`;
+    const start = src.indexOf(marker);
+    if (start < 0) return '';
+    const open = src.indexOf('{', start);
+    if (open < 0) return '';
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') {
+            depth--;
+            if (depth === 0) {
+                const body = src.slice(open + 1, i);
+                const lines = body.split('\n').filter(l => l.trim());
+                const indent = Math.min(...lines.map(l => l.match(/^\s*/)[0].length));
+                return lines.map(l => l.slice(indent)).join('\n');
+            }
+        }
+    }
+    return '';
+}
+
+const spriteSample = extractCaseBlock(gameJs, 'eu_final');
+
 // 勢力一覧は「id と名前とステージ数」だけを表にする。
 // 文字列中に別の id が現れるので、1ブロックずつ切り出してから読む。
 const factionRows = extractBlocks(dataJs, 'const FACTIONS = [', 400)
@@ -242,8 +269,9 @@ const html = `<!DOCTYPE html>
   <tr><td>1</td><td>勢力定義（FACTIONS）</td><td><span class="tag req">必須</span></td><td>id・名前・キャッチコピー・テーマ色・空の色・説明・カットイン台詞</td></tr>
   <tr><td>2</td><td>地区名（FACTION_DISTRICTS）</td><td><span class="tag req">必須</span></td><td>地名3つ（10ステージごとに切り替わる）</td></tr>
   <tr><td>3</td><td>ボス4体（ENEMY_TYPES）</td><td><span class="tag req">必須</span></td><td>中ボス・ネームド2体・大ボス</td></tr>
-  <tr><td>4</td><td>大ボス固有特性（BOSS_TRAITS）</td><td><span class="tag opt">推奨</span></td><td>大ボス1体ぶんの特殊能力</td></tr>
-  <tr><td>5</td><td>大ボス必殺技（GRAND_BOSS_ULTIMATES）</td><td><span class="tag opt">推奨</span></td><td>発動間隔・威力倍率・台詞</td></tr>
+  <tr><td>4</td><td>ボスの見た目（描画コード）</td><td><span class="tag opt">推奨</span></td><td>4体ぶんの Canvas 描画コード。無いと代用グラフィックになる</td></tr>
+  <tr><td>5</td><td>大ボス固有特性（BOSS_TRAITS）</td><td><span class="tag opt">推奨</span></td><td>大ボス1体ぶんの特殊能力</td></tr>
+  <tr><td>6</td><td>大ボス必殺技（GRAND_BOSS_ULTIMATES）</td><td><span class="tag opt">推奨</span></td><td>発動間隔・威力倍率・台詞</td></tr>
 </table>
 
 <h2>3. 勢力定義（FACTIONS）</h2>
@@ -307,7 +335,58 @@ ${esc(enemySample)}</pre>
 </ul>
 <p>3属性を偏らせず、4体中2体以上を別属性にすると編成の組み替えが発生して面白くなります。</p>
 
-<h2>6. 大ボス固有特性（BOSS_TRAITS）</h2>
+<h2>6. ボスと兵の見た目（描画コード）</h2>
+<p>
+  見た目は画像ではなく<strong>Canvas 2D の描画コード</strong>で描いています。
+  データ側が持つのは <code>color</code> と <code>radius</code> だけで、
+  形そのものは <code>drawEnemySprite()</code> の switch 文に書かれています。
+</p>
+
+<div class="note">
+  <strong>重要な制約:</strong> 新しいボスの描画コードを書かないと、
+  そのボスは<strong>汎用の「円＋星型」の代用グラフィック</strong>で表示されます。
+  データを追加するだけでは見た目は増えません。
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h4>兵（雑魚敵）は追加不要</h4>
+    <p style="font-size:12.5px;margin:0">
+      歩兵・戦車・戦闘機・ヘリ・駆逐艦の5種は<strong>全勢力で共通</strong>のものを
+      使い回します。新しい兵のデザインを書く必要はありません。<br>
+      勢力の色味を変えたい場合は、勢力の <code>themeColor</code> と
+      ボスの <code>color</code> で表現します。
+    </p>
+  </div>
+  <div class="card">
+    <h4>ボス4体は個別に描く</h4>
+    <p style="font-size:12.5px;margin:0">
+      中ボス・ネームド2体・大ボスの4体は、それぞれ固有の形を持ちます。<br>
+      新勢力ぶんとして<strong>4つの <code>case</code> ブロック</strong>を
+      書いてもらう形になります。
+    </p>
+  </div>
+</div>
+
+<h3>描画のルール</h3>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>座標</td><td>原点は<strong>敵の中心</strong>。右が進行方向（自陣側）、上が空。ローカル座標で描く</td></tr>
+  <tr><td>大きさ</td><td><code>r</code>（=<code>radius</code>）を基準に <code>r * 0.8</code> のように倍率で指定する</td></tr>
+  <tr><td>使えるAPI</td><td><code>fillRect</code> / <code>beginPath</code> / <code>moveTo</code> / <code>lineTo</code> / <code>arc</code> / <code>ellipse</code> / <code>closePath</code> / <code>fill</code> / <code>stroke</code> のみ</td></tr>
+  <tr><td>禁止</td><td>外部画像の読み込み、<code>requestAnimationFrame</code>、乱数、時間依存の値、DOM操作</td></tr>
+  <tr><td>回転</td><td>呼び出し側で <code>ctx.save()/restore()</code> 済み。自分で translate しない</td></tr>
+  <tr><td>色</td><td>直値（<code>#rrggbb</code>）で書く。勢力のテーマ色と喧嘩しない暗色を基調に</td></tr>
+</table>
+
+<h3>作例（大ボス）</h3>
+<pre>${esc(`case 'eu_final': {
+${spriteSample.split('\n').map(l => '    ' + l).join('\n')}
+}`)}</pre>
+
+<p>新勢力では、これを4体ぶん（<code>_mid</code> / <code>_n10</code> / <code>_n20</code> / <code>_final</code>）書きます。</p>
+
+<h2>7. 大ボス固有特性（BOSS_TRAITS）</h2>
 <p>大ボスだけが持つ常時効果です。使えるキーは次のとおり。</p>
 
 <pre>${esc(traitSample)}</pre>
@@ -324,7 +403,7 @@ ${esc(enemySample)}</pre>
   <tr><td><code>rewardMult</code></td><td>撃破時の資金倍率</td></tr>
 </table>
 
-<h2>7. 大ボス必殺技（GRAND_BOSS_ULTIMATES）</h2>
+<h2>8. 大ボス必殺技（GRAND_BOSS_ULTIMATES）</h2>
 <p>大ボスが一定間隔で放つ大技です。演出スタイルは <code>missiles</code> / <code>beam</code> / <code>laser</code> など既存のものを指定します。</p>
 
 <pre>${esc(ultSample)}</pre>
@@ -339,11 +418,11 @@ ${esc(enemySample)}</pre>
   <tr><td><code>entranceQuote</code> / <code>castQuote</code></td><td>登場時・発動時の台詞</td></tr>
 </table>
 
-<h2>8. 天候（参考）</h2>
+<h2>9. 天候（参考）</h2>
 <p>天候は全勢力共通で、新規に追加する必要はありません。参考までに定義を載せます。</p>
 <pre>${esc(weatherSample)}</pre>
 
-<h2>9. 出力してほしいもの</h2>
+<h2>10. 出力してほしいもの</h2>
 <p>以下の形式で、そのまま貼り付けられる形で出してください。</p>
 
 <ol>
@@ -351,6 +430,7 @@ ${esc(enemySample)}</pre>
   <li><strong>FACTIONS に追加する1オブジェクト</strong></li>
   <li><strong>FACTION_DISTRICTS に追加する1行</strong></li>
   <li><strong>ENEMY_TYPES に追加する4オブジェクト</strong></li>
+  <li><strong>4体それぞれの描画コード</strong>（<code>case</code> ブロック4つ）</li>
   <li><strong>BOSS_TRAITS に追加する1オブジェクト</strong></li>
   <li><strong>GRAND_BOSS_ULTIMATES に追加する1オブジェクト</strong></li>
 </ol>
@@ -362,10 +442,12 @@ ${esc(enemySample)}</pre>
     <li>新しい <code>id</code> が既存と重複しないようにする</li>
     <li>数値（hp/damage/reward）は既存の並びと釣り合う範囲に収める</li>
     <li>台詞は既存と同じ口調（軍事的・やや芝居がかった日本語）に合わせる</li>
+    <li>描画コードは外部画像・乱数・時間依存を使わず、座標と図形だけで描く</li>
+    <li>4体が互いに似すぎないよう、シルエットを変える（丸・四角・翼・砲塔など）</li>
   </ul>
 </div>
 
-<h2>10. 既存勢力の一覧（参考）</h2>
+<h2>11. 既存勢力の一覧（参考）</h2>
 <p>どのあたりに追加するかの目安です。数値は表示用の値で、実際の難易度は通し番号で決まります。</p>
 <table>
   <tr><th>ID</th><th>勢力名</th><th>ステージ数</th></tr>
