@@ -821,6 +821,7 @@ const FACTION_DISTRICTS = {
     corp: ['データ回廊線', 'ネオ東京金融区', '海上データセンター帯'],
     gew: ['地下鉄道網', '黒曜採掘区', '廃都ヴィクター区'],
     ant: ['南極氷床線', '極夜回廊区', '次元ゲート前哨帯'],
+    saf: ['アマゾン防衛線', 'アンデス山岳回廊', '南部ビーコン封鎖区域'],
     endless: ['現実無限戦区', '因果外縁帯', '終端座標区'],
     gew_beacon: ['反転ビーコン回廊', '暗黒橋頭堡区', '次元境界帯'],
     dark_abyss: ['クリフォト深層線', '深淵エーテル帯', '虚無海溝区'],
@@ -1354,6 +1355,7 @@ function handleStageVictory() {
         if (faction.id === 'ant' && !state.darkWorldUnlocked) {
             state.darkWorldUnlocked = true;
             if (!state.unlockedFactions.includes('gew_beacon')) state.unlockedFactions.push('gew_beacon');
+            if (!state.unlockedFactions.includes('saf')) state.unlockedFactions.push('saf');
 
             triggerCutin({
                 tag: 'DIMENSIONAL BEACON ACTIVATED // ビーコン作動イベント発生',
@@ -2507,6 +2509,104 @@ function drawEnemySprite(ctx, unit, x, y, faction) {
             ctx.beginPath(); ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2); ctx.stroke();
             ctx.fillStyle = '#f0f9ff';
             ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+            break;
+        }
+        case 'saf_mid': {
+            ctx.fillStyle = '#4b532e';
+            ctx.fillRect(-r * 1.15, -5, r * 2.3, 16);
+            ctx.fillStyle = '#737c45';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.15, 10); ctx.lineTo(-r * 0.95, -8);
+            ctx.lineTo(r * 0.8, -8); ctx.lineTo(r * 1.15, 10);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#a3a34a';
+            ctx.fillRect(6, -20, 24, 12);
+            ctx.fillRect(24, -16, 18, 4);
+            ctx.fillStyle = '#c2b76b';
+            ctx.fillRect(-28, -14, 18, 5);
+            ctx.fillRect(-22, -23, 12, 7);
+            ctx.fillStyle = '#272b1c';
+            ctx.fillRect(-r * 1.2, 12, r * 2.4, 5);
+            ctx.fillStyle = '#eab308';
+            ctx.beginPath(); ctx.arc(-8, -15, 3, 0, Math.PI * 2); ctx.fill();
+            break;
+        }
+        case 'saf_n10': {
+            ctx.fillStyle = '#626b3a';
+            ctx.fillRect(-r * 1.3, -6, r * 2.6, 18);
+            ctx.fillStyle = '#8b9250';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.3, 12); ctx.lineTo(-r * 0.95, -12);
+            ctx.lineTo(r * 1.0, -12); ctx.lineTo(r * 1.3, 12);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#b3a85b';
+            ctx.fillRect(18, -24, 28, 14);
+            ctx.fillRect(36, -19, 24, 5);
+            ctx.fillStyle = '#a3a34a';
+            ctx.fillRect(-30, -20, 22, 10);
+            ctx.fillRect(-30, -16, 18, 4);
+            ctx.fillStyle = '#394126';
+            ctx.fillRect(-4, -30, 22, 12);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(4, -26, 8, 3);
+            ctx.fillStyle = '#25291a';
+            ctx.fillRect(-r * 1.35, 13, r * 2.7, 6);
+            break;
+        }
+        case 'saf_n20': {
+            ctx.fillStyle = '#6b5634';
+            ctx.fillRect(-r * 1.3, -5, r * 2.6, 18);
+            ctx.fillStyle = '#8c7040';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.3, 12); ctx.lineTo(-r * 1.1, -13);
+            ctx.lineTo(r * 1.1, -13); ctx.lineTo(r * 1.3, 12);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#c0a05a';
+            ctx.fillRect(20, -25, 32, 13);
+            ctx.fillRect(38, -20, 28, 5);
+            ctx.fillStyle = '#b28a47';
+            ctx.fillRect(-36, -22, 26, 12);
+            ctx.fillRect(-30, -18, 24, 4);
+            ctx.fillStyle = '#9c854c';
+            ctx.fillRect(-5, -30, 24, 12);
+            ctx.fillRect(10, -26, 20, 4);
+            ctx.fillStyle = '#3e3424';
+            ctx.fillRect(-2, -38, 16, 8);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(4, -35, 5, 2);
+            ctx.fillStyle = '#252319';
+            ctx.fillRect(-r * 1.35, 13, r * 2.7, 6);
+            break;
+        }
+        case 'saf_final': {
+            ctx.fillStyle = '#424a2b';
+            ctx.fillRect(-r * 1.4, -7, r * 2.8, 20);
+            ctx.fillStyle = '#626b3a';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.4, 13); ctx.lineTo(-r * 1.2, -15);
+            ctx.lineTo(r * 1.15, -15); ctx.lineTo(r * 1.4, 13);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#b3a85b';
+            ctx.fillRect(24, -29, 36, 15);
+            ctx.fillRect(46, -24, 32, 6);
+            ctx.fillStyle = '#a3a34a';
+            ctx.fillRect(10, -19, 24, 10);
+            ctx.fillRect(22, -15, 22, 4);
+            ctx.fillStyle = '#a38d4b';
+            ctx.fillRect(-48, -27, 34, 14);
+            ctx.fillRect(-40, -22, 30, 5);
+            ctx.fillStyle = '#b3a85b';
+            ctx.fillRect(-28, -16, 22, 10);
+            ctx.fillRect(-22, -12, 18, 4);
+            ctx.fillStyle = '#333b25';
+            ctx.fillRect(-4, -42, 30, 16);
+            ctx.fillRect(2, -49, 18, 7);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(10, -37, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#202318';
+            ctx.fillRect(-r * 1.45, 14, r * 2.9, 7);
+            ctx.fillStyle = '#eab308';
+            ctx.beginPath(); ctx.arc(r * 1.15, 4, 4, 0, Math.PI * 2); ctx.fill();
             break;
         }
         case 'gwb_mid': {
@@ -5709,8 +5809,8 @@ function executePrestige() {
     state.runClearedFactions = ['pol'];
 
     state.currentFactionId = resumeFactionId;
-    state.factionStages = { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
-    state.maxReachedStages = { pol: 10, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
+    state.factionStages = { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
+    state.maxReachedStages = { pol: 10, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
     state.stage = 1;
     rollStageWeather(1, resumeFactionId, false);
 
@@ -5773,6 +5873,7 @@ function getVisibleBossIdsForDex() {
     return Object.keys(ENEMY_TYPES).filter(k => {
         if (!ENEMY_TYPES[k].isBoss) return false;
         if (k.startsWith('ant_') && !state.unlockedFactions.includes('ant')) return false;
+        if (k.startsWith('saf_') && !state.unlockedFactions.includes('saf')) return false;
         if ((k.startsWith('gwb_') || k.startsWith('drk_')) && !state.darkWorldUnlocked) return false;
         return true;
     });
@@ -6273,7 +6374,7 @@ function loadGame() {
             state.gameSpeed = clamped || allowedSpeeds[0];
         }
 
-        ['corp', 'gew', 'ant', 'gew_beacon', 'dark_abyss', 'dark_endless'].forEach(fid => {
+        ['corp', 'gew', 'ant', 'saf', 'gew_beacon', 'dark_abyss', 'dark_endless'].forEach(fid => {
             if (!state.factionStages[fid]) state.factionStages[fid] = 1;
             if (!state.maxReachedStages[fid]) state.maxReachedStages[fid] = 1;
         });
@@ -6296,6 +6397,8 @@ function loadGame() {
         if (state.clearedFactions.includes('ant')) {
             state.darkWorldUnlocked = true;
             if (!state.unlockedFactions.includes('gew_beacon')) state.unlockedFactions.push('gew_beacon');
+            // 南米方面軍は南極基地の制圧で出現する。
+            if (!state.unlockedFactions.includes('saf')) state.unlockedFactions.push('saf');
         }
         if (state.clearedFactions.includes('gew_beacon')) {
             if (!state.unlockedFactions.includes('dark_abyss')) state.unlockedFactions.push('dark_abyss');

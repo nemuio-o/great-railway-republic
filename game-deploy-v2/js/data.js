@@ -1124,6 +1124,12 @@ const ENEMY_TYPES = {
     ant_n20: { id: 'ant_n20', name: '【ネームド】極光次元干渉機・ラグナロク・ゼロ', attr: 'AIR', hp: 86400, speed: 0.68, reward: 3900, damage: 972, color: '#818cf8', radius: 44, isBoss: true },
     ant_final: { id: 'ant_final', name: '【大ボス】南極次元ゲート守護神・アポフィスΩ', attr: 'AIR', hp: 261000, speed: 0.32, reward: 13000, damage: 1890, color: '#c084fc', radius: 58, isBoss: true, isGrandBoss: true },
 
+    // 南米方面軍（地球連邦防衛軍）
+    saf_mid: { id: 'saf_mid', name: '【中ボス】陸上巡洋艦サン・マルティン', attr: 'LAND', hp: 31500, speed: 0.28, reward: 1400, damage: 540, color: '#727c45', radius: 42, isBoss: true },
+    saf_n10: { id: 'saf_n10', name: '【ネームド】陸上戦艦3番艦リベルタドール', attr: 'LAND', hp: 64800, speed: 0.26, reward: 2800, damage: 828, color: '#9b914b', radius: 44, isBoss: true },
+    saf_n20: { id: 'saf_n20', name: '【ネームド】陸上戦艦2番艦コンキスタドール', attr: 'LAND', hp: 106200, speed: 0.25, reward: 4300, damage: 1116, color: '#8c7040', radius: 47, isBoss: true },
+    saf_final: { id: 'saf_final', name: '【大ボス】陸上戦艦1番艦インデペンデンシア', attr: 'LAND', hp: 324000, speed: 0.24, reward: 15500, damage: 2160, color: '#555e35', radius: 50, isBoss: true, isGrandBoss: true },
+
     // 新勢力：暗黒世界最初の勢力「Gewinnerビーコン基地」
     gwb_mid: { id: 'gwb_mid', name: '【暗黒中ボス】反転次元哨戒戦車・タナトス', attr: 'LAND', hp: 31500, speed: 0.52, reward: 1550, damage: 576, color: '#f43f5e', radius: 38, isBoss: true },
     gwb_n10: { id: 'gwb_n10', name: '【暗黒ネームド】黒海次元潜航母艦・エレボス', attr: 'SEA', hp: 64800, speed: 0.40, reward: 3100, damage: 864, color: '#a855f7', radius: 46, isBoss: true },
@@ -1183,6 +1189,10 @@ const BOSS_TRAITS = {
     ant_final: {
         name: '次元召喚', desc: '12秒ごとに通常敵を1体召喚する（最大3体）。',
         summonInterval: 720, summonType: 'infantry', summonMax: 3
+    },
+    saf_final: {
+        name: '超重装甲艦体', desc: '受けるダメージを20%軽減。巨大な装甲艦体による強固な防御を誇る。',
+        damageTakenMult: 0.80
     },
     gwb_final: {
         name: '反転装甲', desc: '被ダメージ -15% / HP50%以下で攻撃力 +50%。',
@@ -1319,6 +1329,17 @@ const GRAND_BOSS_ULTIMATES = {
         entranceQuote: '「南極次元ゲートの守護神アポフィスΩ起動――異次元への扉は貴様らの墓標となる！」',
         castQuote: '「次元境界臨界――ゲート崩壊・重力衝撃波！」'
     },
+    saf_final: {
+        name: '主砲斉射・南十字星',
+        style: 'missiles',
+        color: '#a3a34a',
+        secondaryColor: '#eab308',
+        interval: 360,
+        dmgMult: 1.80,
+        healRatio: 0,
+        entranceQuote: '「南米方面軍旗艦、インデペンデンシア出撃。ビーコン周辺の異常反応は依然として継続中……目標を排除し、調査区域を確保する！」',
+        castQuote: '「全砲門開放――主砲斉射・南十字星！」'
+    },
     gwb_final: {
         name: '反転ビーコン・オメガ次元光線',
         style: 'beam',
@@ -1395,6 +1416,11 @@ const BOSS_LORE = {
     ant_n10: { rank: 'ネームド (STAGE 10)', lore: '厚さ10メートルの氷盤を砕きながら進軍する原子力砕氷ミサイル巡洋艦。極低温弾頭による広域凍結攻撃を行う。' },
     ant_n20: { rank: 'ネームド (STAGE 20)', lore: '南極基地の地下遺跡から発掘された異次元エネルギー機関を搭載した試作機。空間を歪めながら高速飛翔する。' },
     ant_final: { rank: '大ボス (STAGE 30)', lore: '南極次元ゲート守護神。必殺技【南極次元ゲート崩壊・重力波】で空間そのものを歪曲させる。' },
+
+    saf_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '南米方面軍の主力陸上巡洋艦。アマゾン流域の鉄路を封鎖し、重装甲の艦体で正面から進路を塞ぐ。' },
+    saf_n10: { rank: 'ネームド (STAGE 10)', lore: '方面軍第3艦。アンデス山脈の急勾配を踏破するため増設された多重履帯と、山岳砲撃用の長射程主砲を備える。' },
+    saf_n20: { rank: 'ネームド (STAGE 20)', lore: '方面軍第2艦。南部ビーコン封鎖区域の防衛を担う重装陸上戦艦。三層構造の装甲甲板に多数の砲塔を搭載する。' },
+    saf_final: { rank: '大ボス (STAGE 30)', lore: '南米方面軍旗艦にして最大の陸上戦艦。必殺技【主砲斉射・南十字星】で全砲門から一斉射撃を行う。' },
 
     gwb_mid: { rank: '暗黒中ボス (STAGE 5/15/25)', lore: '暗黒世界側のビーコン基地を防衛する黒紅の重装哨戒戦車。反転次元の負エネルギーを砲弾へ変換して発射する。' },
     gwb_n10: { rank: '暗黒ネームド (STAGE 10)', lore: '暗黒世界の黒い海域に潜む巨大次元潜航母艦。ビーコン基地の周辺海域を完全に封鎖する。' },
@@ -1606,6 +1632,22 @@ const FACTIONS = [
         bosses: { mid: 'ant_mid', n10: 'ant_n10', n20: 'ant_n20', final: 'ant_final' },
         cutinQuote: '「全9種のビーコンキーの共鳴反応を確認……よくぞこの極寒の南極基地まで辿り着いたな、アイン・ソフ・オウル！ここで眠る異次元ビーコンは決して渡さぬ！」',
         desc: '【極秘最終拠点・全30ステージ】Gewinnerを含む現実世界の全ビーコンキーを揃えたことで位置が特定された南極の超巨大秘密基地。最奥には未知のビーコン装置が眠る。'
+    },
+    {
+        id: 'saf',
+        world: 'real',
+        secretUntilUnlocked: true,
+        name: '地球連邦防衛軍 南米方面軍',
+        subtitle: 'SOUTH AMERICAN THEATER COMMAND',
+        stageCount: 30,
+        powerMult: 16500.0,
+        rewardMult: 2400.0,
+        themeColor: '#a3a34a',
+        skyTop: '#0b100b',
+        skyBottom: '#263126',
+        bosses: { mid: 'saf_mid', n10: 'saf_n10', n20: 'saf_n20', final: 'saf_final' },
+        cutinQuote: '「南米方面軍、全陸上艦隊前進。ビーコン周辺の異常現象を確認した。調査対象への接近を開始する――全艦、戦闘準備！」',
+        desc: '【南米戦線・全30ステージ】地球連邦防衛軍の南米方面を管轄する重装甲戦力。巨大陸上戦艦を主軸とする機甲艦隊を展開し、南米に出現した正体不明のビーコンの調査と周辺防衛を進めている。'
     },
     {
         id: 'endless',
