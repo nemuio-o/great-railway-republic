@@ -554,7 +554,7 @@
                         </div>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto flex-shrink-0">
-                        <button id="btn-do-prestige" onclick="openPrestigeConfirmModal()" class="w-full sm:w-auto min-h-[46px] bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black px-4 py-2 rounded-lg shadow-lg border border-emerald-300 text-sm sm:text-xs transition">
+                        <button id="btn-do-prestige" onclick="openPrestigeConfirmModal()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black px-4 py-2 rounded-lg shadow-lg border border-emerald-300 text-xs transition">
                             🌳 プレステージを実行する
                         </button>
                         <span id="prestige-requirement" class="text-[10px] tech-font text-amber-300 text-center sm:text-right">次の条件: アメリカ合衆国 大ボス突破</span>
@@ -571,17 +571,6 @@
                         <div id="sephiroth-tree-stage" class="relative w-full h-[380px] sm:h-[420px] mx-auto max-w-[440px]"></div>
                     </div>
                     <div id="sephiroth-node-inspector" class="lg:col-span-5 bg-slate-800/90 border-2 border-amber-500/70 rounded-lg p-4 flex flex-col justify-between gap-3"></div>
-                </div>
-
-                <!-- モバイルでは下端に貼り付く実行バー。
-                     カード内のボタンは折り返しでタブレールの下に出て押せないため、
-                     タブ内容の末尾に置き sticky で常時表示する。 -->
-                <div id="prestige-mobile-action" class="hidden">
-                    <button type="button" id="btn-do-prestige-mobile" onclick="openPrestigeConfirmModal()"
-                        class="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-sm rounded-lg border border-emerald-300 shadow-lg transition">
-                        🌳 プレステージを実行する
-                    </button>
-                    <div id="prestige-requirement-mobile" class="text-[10px] tech-font text-amber-300 text-center mt-1"></div>
                 </div>
             </div>
 

@@ -314,31 +314,24 @@
             height: clamp(280px, 52vh, 440px);
         }
         @media (max-width: 639px) {
+            /* プレステージ画面の根本修正。
+               #mobile-bridge-content は既に下端に固定クローム分の
+               padding-bottom を持っている。その内側でこのタブを
+               「残りの高さいっぱい」に収めれば、ボタンは必ず
+               スクロール領域の中に入る。タブ側で二重に余白を足すと
+               内容が押し出されて chrome の下へ潜るため足さない。 */
             #tab-content-prestige {
-                /* モバイルではタブ内スクロールを明示（親のスクロールと競合させない）。
-                   親の高さを超えないよう flex で縮め、末尾の余白は
-                   固定ドック＋タブレールの実高（--chrome-inset）で確保する。
-                   これが無いと実行ボタンがタブレールの下に潜って押せなくなる。 */
                 flex: 1 1 auto;
+                min-height: 0;
                 max-height: 100%;
-                padding-bottom: calc(var(--chrome-inset, 130px) + 20px + env(safe-area-inset-bottom));
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding-bottom: 12px;
                 -webkit-overflow-scrolling: touch;
             }
-            /* プレステージ画面だけは親側のスクロールを止め、タブ内に一本化する。 */
+            /* 親側のスクロールは止め、タブ内スクロールに一本化する。 */
             #mobile-bridge-content:has(#tab-content-prestige:not(.hidden)) { overflow: hidden; }
             #sephiroth-tree-stage { height: clamp(240px, 44vh, 360px); }
-
-            /* 実行ボタンはカード内だと折り返しで画面外に押し出されるため、
-               タブ内スクロールの下端に貼り付けて常に押せる位置に置く。 */
-            #prestige-action-bar {
-                position: sticky;
-                bottom: 0;
-                z-index: 6;
-                margin-top: auto;
-                padding: 8px 0 calc(env(safe-area-inset-bottom) + 4px);
-                background: linear-gradient(to top, rgba(2, 6, 23, 0.96) 65%, rgba(2, 6, 23, 0));
-            }
-            #prestige-action-bar #btn-do-prestige { width: 100%; min-height: 48px; }
         }
         /* ---- ガチャ連続抽選 ---- */
         .gacha-bulk-row {

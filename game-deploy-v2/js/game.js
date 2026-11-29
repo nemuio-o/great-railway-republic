@@ -5588,36 +5588,6 @@ function renderPrestigeTab() {
     if (resumeEl) resumeEl.textContent = '国連防衛軍 STAGE 1';
     if (btnEl) btnEl.disabled = !canPrestige || gain <= 0;
 
-    // モバイル用の貼り付け実行バー。カード内のボタンは折り返しで
-    // 画面外（固定ドックの下）に出て押せないことがあるため、
-    // モバイルでは常にスクロール下端に出す。
-    const mobileBar = document.getElementById('prestige-mobile-action');
-    const mobileBtn = document.getElementById('btn-do-prestige-mobile');
-    const mobileReq = document.getElementById('prestige-requirement-mobile');
-    const isMobileWidth = window.matchMedia('(max-width: 639px)').matches;
-    if (mobileBar) {
-        mobileBar.classList.toggle('hidden', !isMobileWidth);
-        // タブ内スクロールの下端に固定する。
-        // sticky は「内容が画面より短いとき」しか下端に来ないため、
-        // スクロールが長いこの画面では fixed にして常に押せる位置へ出す。
-        // 位置はタブレール／ドックの実高（--chrome-inset）から決める。
-        mobileBar.style.position = isMobileWidth ? 'fixed' : '';
-        mobileBar.style.left = isMobileWidth ? '8px' : '';
-        mobileBar.style.right = isMobileWidth ? '8px' : '';
-        mobileBar.style.bottom = isMobileWidth
-            ? 'calc(var(--chrome-inset, 131px) + env(safe-area-inset-bottom) + 6px)'
-            : '';
-        mobileBar.style.top = '';
-        mobileBar.style.zIndex = isMobileWidth ? '40' : '';
-        mobileBar.style.marginTop = '';
-        mobileBar.style.padding = isMobileWidth ? '6px 0 0' : '';
-        mobileBar.style.background = isMobileWidth
-            ? 'linear-gradient(to top, rgba(2,6,23,.97) 60%, rgba(2,6,23,0))'
-            : '';
-        mobileBar.style.pointerEvents = isMobileWidth ? 'auto' : '';
-    }
-    if (mobileBtn) mobileBtn.disabled = !canPrestige || gain <= 0;
-
     // 転生条件の表示。一度でも転生していれば永続解禁として扱う。
     const reqEl = document.getElementById('prestige-requirement');
     if (reqEl) {
@@ -5641,11 +5611,6 @@ function renderPrestigeTab() {
                 reqEl.className = 'text-[10px] tech-font text-amber-300';
             }
         }
-    }
-    // モバイル側のバーにも同じ条件文を出す（見える位置に無いと理由が分からない）。
-    if (mobileReq && reqEl) {
-        mobileReq.textContent = reqEl.textContent;
-        mobileReq.className = reqEl.className + ' text-center mt-1';
     }
 
     const speedStatusEl = document.getElementById('prestige-speed-status');
