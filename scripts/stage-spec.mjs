@@ -104,15 +104,54 @@ const districtSample = districtSrc
     .slice(0, 2)
     .join('\n');
 
-// ボスの描画コードから1件ぶんの作例を取り出す。
+// ボスの描画コードを全件抜き出す。
 // switch 文の `case 'id': {` から、対応する波括弧の終わりまで。
 const gameJs = await read('js/game.js');
+
+// drawEnemySprite の関数本体を切り出す（次の関数の手前まで）。
+function getSpriteFnBody(src) {
+    const start = src.indexOf('function drawEnemySprite');
+    const next = src.indexOf('\nfunction ', start + 10);
+    return src.slice(start, next > 0 ? next : src.length);
+}
+
 function extractCaseBlock(src, id) {
+    // drawEnemySprite の中だけを探す（武器や UI の case を拾わない）。
+    const fnBody = getSpriteFnBody(src);
     const marker = `case '${id}':`;
-    const start = src.indexOf(marker);
+    const start = fnBody.indexOf(marker);
     if (start < 0) return '';
-    const open = src.indexOf('{', start);
+    const open = fnBody.indexOf('{', start);
     if (open < 0) return '';
+    let depth = 0;
+    for (let i = open; i < fnBody.length; i++) {
+        if (fnBody[i] === '{') depth++;
+        else if (fnBody[i] === '}') {
+            depth--;
+            if (depth === 0) {
+                const body = fnBody.slice(open + 1, i);
+                const lines = body.split('\n').filter(l => l.trim());
+                const indent = Math.min(...lines.map(l => l.match(/^\s*/)[0].length));
+                return lines.map(l => l.slice(indent)).join('\n');
+            }
+        }
+    }
+    return '';
+}
+
+// drawEnemySprite の switch にある case の id を、出現順にすべて集める。
+function listSpriteIds(src) {
+    const body = getSpriteFnBody(src);
+    return [...body.matchAll(/case '([^']+)':/g)].map(m => m[1]);
+}
+
+const spriteIds = listSpriteIds(gameJs);
+
+// 兵（ボス以外）の描画は drawEnemySprite の前半にまとまっている。
+function extractMobSprites(src) {
+    const startFn = src.indexOf('function drawEnemySprite');
+    const ifStart = src.indexOf('if (!unit.isBoss)', startFn);
+    const open = src.indexOf('{', ifStart);
     let depth = 0;
     for (let i = open; i < src.length; i++) {
         if (src[i] === '{') depth++;
@@ -129,7 +168,33 @@ function extractCaseBlock(src, id) {
     return '';
 }
 
-const spriteSample = extractCaseBlock(gameJs, 'eu_final');
+const mobSpriteCode = extractMobSprites(gameJs);
+
+// ボスの描画コードを、id・分類・コードの組でまとめる。
+// 天候ボスと暗黒世界のボスも「参考」として全部載せる（流用できるため）。
+const bossGallery = spriteIds
+    .filter(id => !['infantry', 'tank', 'jet', 'gunship', 'destroyer'].includes(id))
+    .map(id => {
+    const typeLine = (dataJs.match(new RegExp(`^\\s*${id}: \\{.*$`, 'm')) || [''])[0];
+    const nameMatch = typeLine.match(/name: '([^']+)'/);
+    const kind =
+        id.startsWith('wboss') ? '天候ボス' :
+        id.startsWith('drk') ? '暗黒世界' :
+        id.startsWith('gwb') ? '暗黒世界ボス' :
+        id.endsWith('_final') ? '大ボス' :
+        id.endsWith('_n10') || id.endsWith('_n20') ? 'ネームド' : '中ボス';
+    return {
+        id,
+        kind,
+        name: nameMatch ? nameMatch[1] : '',
+        code: extractCaseBlock(gameJs, id)
+    };
+});
+
+const kindCounts = bossGallery.reduce((acc, b) => {
+    acc[b.kind] = (acc[b.kind] || 0) + 1;
+    return acc;
+}, {});
 
 // 勢力一覧は「id と名前とステージ数」だけを表にする。
 // 文字列中に別の id が現れるので、1ブロックずつ切り出してから読む。
@@ -379,12 +444,28 @@ ${esc(enemySample)}</pre>
   <tr><td>色</td><td>直値（<code>#rrggbb</code>）で書く。勢力のテーマ色と喧嘩しない暗色を基調に</td></tr>
 </table>
 
-<h3>作例（大ボス）</h3>
-<pre>${esc(`case 'eu_final': {
-${spriteSample.split('\n').map(l => '    ' + l).join('\n')}
-}`)}</pre>
+<h3>全デザイン一覧</h3>
+<p>
+  現在のゲームに入っている描画コードを<strong>すべて</strong>載せます。
+  新勢力を書くときは、近い形のものを複製して色と寸法を変えるのが最短です。
+</p>
+<p style="font-size:12.5px;color:#93a4bb">
+  内訳: ${Object.entries(kindCounts).map(([k, v]) => `${k} ${v}`).join(' / ')}
+</p>
 
-<p>新勢力では、これを4体ぶん（<code>_mid</code> / <code>_n10</code> / <code>_n20</code> / <code>_final</code>）書きます。</p>
+<h3>A. 兵（雑魚敵・全勢力共通）</h3>
+<p><code>drawEnemySprite()</code> の前半。<code>id</code> ごとに形が決まっています。</p>
+<pre>${esc(mobSpriteCode)}</pre>
+
+<h3>B. ボス（全 ${bossGallery.length} 体）</h3>
+${bossGallery.map((b, i) => `<h4 style="font-size:12px;color:#cdd9ea;margin:16px 0 4px">
+  ${i + 1}. <code>${esc(b.id)}</code>
+  <span class="tag">${esc(b.kind)}</span>
+  ${esc(b.name)}
+</h4>
+<pre>${esc(`case '${b.id}': {\n${b.code.split('\n').map(l => '    ' + l).join('\n')}\n}`)}</pre>`).join('\n')}
+
+<p>新勢力では、このうち4体ぶん（<code>_mid</code> / <code>_n10</code> / <code>_n20</code> / <code>_final</code>）を書きます。</p>
 
 <h2>7. 大ボス固有特性（BOSS_TRAITS）</h2>
 <p>大ボスだけが持つ常時効果です。使えるキーは次のとおり。</p>
