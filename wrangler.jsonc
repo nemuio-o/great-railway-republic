@@ -1,0 +1,13 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "great-railway-republic",
+    "pages_build_output_dir": "game-deploy-v2",
+    "compatibility_date": "2026-10-26",
+    "d1_databases": [
+        {
+            "binding": "GREAT_RAILWAY_TELEMETRY",
+            "database_name": "great-railway-telemetry",
+            "database_id": "297d34c1-d11e-408e-8b7a-8f2a9c3d45ea"
+        }
+    ]
+}

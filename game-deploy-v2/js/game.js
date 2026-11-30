@@ -5865,6 +5865,8 @@ function executePrestige() {
     updateHeaderUI();
     renderPrestigeTab();
     showToast(`🌳 プレステージ完了！欠片 +${gain} 個獲得 ＆ チェックポイント「${resumeFaction.name} STAGE 1」から再開！`);
+    // 転生直後は獲得欠片0で止まる人が多いので、その時点の状態を送っておく。
+    if (typeof sendPlayerReport === 'function') sendPlayerReport({ silent: true });
     saveGame(true);
 }
 
@@ -6344,6 +6346,13 @@ function loadGame() {
             .map(n => Math.floor(Number(n))).filter(n => n >= 1 && n <= 10);
         state.nightWatch.rewardedFirst = state.nightWatch.rewardedFirst
             .map(n => Math.floor(Number(n))).filter(n => n >= 1 && n <= 10);
+        // 任務（AIN SOPH NET）の進行。旧セーブには無いので補完する。
+        if (!state.ainSophNet || typeof state.ainSophNet !== 'object') {
+            state.ainSophNet = { cleared: [], rewardedFirst: [], log: [] };
+        }
+        ['cleared', 'rewardedFirst', 'log'].forEach(k => {
+            if (!Array.isArray(state.ainSophNet[k])) state.ainSophNet[k] = [];
+        });
         if (!Array.isArray(state.hiredSephiroth)) state.hiredSephiroth = ['tiphareth'];
         if (typeof state.gold !== 'number' || !isFinite(state.gold)) state.gold = 300;
         if (typeof state.stage !== 'number' || state.stage < 1) state.stage = 1;
@@ -6697,6 +6706,8 @@ window.addEventListener('DOMContentLoaded', () => {
     initWeatherParticles();
     // プレイ時間の計測を開始する（タブ非表示中は数えない）。
     if (typeof startPlayTimeTracking === 'function') startPlayTimeTracking();
+    // レベル調整用のプレイ情報を静かに送る。
+    if (typeof startReportHeartbeat === 'function') startReportHeartbeat();
     const hasSave = loadGame();
     // セーブ初期化後も既読の機能説明を復元する。
     loadTutorialSeenOutsideSave();

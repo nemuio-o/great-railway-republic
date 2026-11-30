@@ -171,6 +171,155 @@ function diagnosePrestige() {
     };
 }
 
+// ---- 端末ID（匿名） --------------------------------------------------
+// 同じ人の推移を見るためだけの乱数。個人情報は含めない。
+const INSTALL_ID_KEY = 'great_railway_republic_install_id_v1';
+const REPORT_SEQ_KEY = 'great_railway_republic_report_seq_v1';
+
+function getInstallId() {
+    try {
+        let id = localStorage.getItem(INSTALL_ID_KEY);
+        if (id && /^[a-z0-9-]{8,64}$/i.test(id)) return id;
+        const buf = new Uint8Array(16);
+        (window.crypto || window.msCrypto).getRandomValues(buf);
+        id = [...buf].map(b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(INSTALL_ID_KEY, id);
+        return id;
+    } catch (e) {
+        // localStorage が使えない環境ではセッション内だけのIDにする。
+        if (!window.__fallbackInstallId) {
+            window.__fallbackInstallId = `sess-${Math.random().toString(36).slice(2, 12)}`;
+        }
+        return window.__fallbackInstallId;
+    }
+}
+
+function nextReportSeq() {
+    try {
+        const n = Number(localStorage.getItem(REPORT_SEQ_KEY)) || 0;
+        const next = n + 1;
+        localStorage.setItem(REPORT_SEQ_KEY, String(next));
+        return next;
+    } catch (e) {
+        window.__fallbackSeq = (window.__fallbackSeq || 0) + 1;
+        return window.__fallbackSeq;
+    }
+}
+
+// 送信用のペイロード。テーブル定義に合わせて平らにしておく。
+function buildReportPayload() {
+    const r = collectPlayerReport();
+
+    const levels = [];
+    Object.entries(r.levels.weaponLevels).forEach(([id, w]) => {
+        levels.push({
+            category: 'weapon',
+            itemId: id,
+            itemName: w.name,
+            level: w.instanceLevel != null ? w.instanceLevel : w.legacyLevel,
+            rarity: w.rarity,
+            plus: w.plus,
+            equipped: 0
+        });
+    });
+    Object.entries(r.levels.sephirahLevels).forEach(([id, lv]) => {
+        levels.push({ category: 'sephirah', itemId: id, itemName: id, level: lv });
+    });
+    Object.entries(r.levels.skillLevels).forEach(([id, s]) => {
+        levels.push({
+            category: 'tactic', itemId: id, itemName: s.name,
+            level: s.level, equipped: s.selected ? 1 : 0
+        });
+    });
+    Object.entries(r.levels.escortLevels).forEach(([id, e]) => {
+        levels.push({
+            category: 'escort', itemId: id, itemName: e.name,
+            level: e.level, equipped: e.equipped ? 1 : 0, extra: { dups: e.dups }
+        });
+    });
+    levels.push({ category: 'armor', itemId: 'armor', itemName: '装甲', level: r.levels.armorLevel });
+
+    return {
+        installId: getInstallId(),
+        reportSeq: nextReportSeq(),
+        build: (r.build || '').replace(/^build\s*/, '').trim() || null,
+        gameVersion: '1',
+        playTimeMs: r.playTimeMs,
+        prestigeCount: r.prestigeCount,
+        sephirothShards: r.sephirothShards,
+        gold: r.gold,
+        factionId: r.lastStage.factionId,
+        factionName: r.lastStage.factionName,
+        stage: r.lastStage.stage,
+        maxReached: r.lastStage.maxReached,
+        battle: {
+            inWave: r.battle.inWave,
+            waveQueueRemaining: r.battle.waveQueueRemaining,
+            enemiesAlive: r.battle.enemiesAlive,
+            byType: r.battle.byType.map(e => ({
+                id: e.id, name: e.name, attr: e.attr, isBoss: e.isBoss,
+                count: e.count, hp: e.hp, maxHp: e.maxHp, minHpPct: e.minHpPct
+            }))
+        },
+        prestige: {
+            tabUnlocked: r.prestige.tabUnlocked,
+            canPrestige: r.prestige.canPrestige,
+            gain: r.prestige.gain,
+            blockedBy: r.prestige.blockedBy,
+            rawScore: r.prestige.rawScore
+        },
+        viewportW: window.innerWidth,
+        viewportH: window.innerHeight,
+        userAgent: navigator.userAgent,
+        isStandalone: window.matchMedia('(display-mode: standalone)').matches ? 1 : 0,
+        gameSpeed: r.mods.gameSpeed,
+        autoMarch: r.mods.autoMarch,
+        weather: r.mods.weather,
+        levels
+    };
+}
+
+// 自動送信。失敗してもゲームには影響させない。
+let reportSendQueue = Promise.resolve();
+
+function sendPlayerReport(options = {}) {
+    const { silent = false, manual = false } = options;
+
+    // 計測なので、多重送信は直列化して順に流す。
+    reportSendQueue = reportSendQueue.then(async () => {
+        try {
+            const payload = buildReportPayload();
+            const res = await fetch('/api/report', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(payload),
+                keepalive: true
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!silent) showToast('📡 プレイ情報を送信しました');
+            return true;
+        } catch (e) {
+            if (!silent) showToast('送信できませんでした（オフラインの可能性）');
+            return false;
+        }
+    });
+
+    // 手動送信のときだけ、押した手応えを返す。
+    return manual ? reportSendQueue : Promise.resolve(true);
+}
+
+// 起動時・プレステージ後・一定時間ごとに静かに送る。
+function startReportHeartbeat() {
+    // 起動直後は読み込みが落ち着いてから。
+    setTimeout(() => sendPlayerReport({ silent: true }), 8000);
+    // 5分ごと。
+    setInterval(() => sendPlayerReport({ silent: true }), 5 * 60 * 1000);
+    // 離脱時に最後の状態を送る（keepalive なので送信が完了しやすい）。
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') sendPlayerReport({ silent: true });
+    });
+}
+
 // ---- 収集本体 --------------------------------------------------------
 function collectPlayerReport() {
     const faction = typeof getCurrentFaction === 'function' ? getCurrentFaction() : null;
@@ -329,4 +478,17 @@ function closePlayerReportModal() {
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+}
+
+// モーダルから手動送信。結果をその場で出す。
+async function sendPlayerReportFromModal() {
+    const btn = document.getElementById('btn-send-report');
+    if (btn) { btn.disabled = true; btn.textContent = '送信中…'; }
+    const ok = await sendPlayerReport({ manual: true });
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = ok ? '送信済み ✓' : '📡 送信';
+    }
+    const area = document.getElementById('player-report-text');
+    if (area) area.value = buildPlayerReportText(collectPlayerReport());
 }

@@ -656,23 +656,50 @@
                     </button>
                 </div>
                 <div id="mission-reward-log" class="flex flex-col gap-1.5"></div>
+
+                <!-- 任務2: 駅員端末 深夜アクセス -->
+                <div class="bg-slate-900/85 border border-cyan-800/70 rounded-lg p-3">
+                    <div class="flex items-start justify-between gap-3 flex-wrap">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold bg-cyan-900 text-cyan-200 rounded">機密任務</span>
+                                <h3 class="text-sm sm:text-base font-bold text-cyan-200">AIN SOPH NET ― 駅員端末 深夜アクセス</h3>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-relaxed">
+                                第7区画の端末へ不正アクセスし、妨害をかわしながら機密ファイルを落とし切る夜間作業です。
+                            </p>
+                            <ul class="text-[11px] text-slate-400 mt-1.5 leading-relaxed list-disc pl-4">
+                                <li>クリア報酬: 通常チケット <strong class="text-amber-300">10枚</strong>／初クリア <strong class="text-amber-300">50枚</strong></li>
+                                <li>高難度クリアはレアチケット <strong class="text-cyan-300">100枚</strong>（初クリア時）</li>
+                            </ul>
+                        </div>
+                        <div class="flex-shrink-0 text-right">
+                            <div class="text-[10px] tech-font text-slate-400">制圧済み</div>
+                            <div class="text-lg font-black tech-font text-cyan-300"><span id="net-cleared-count">0</span><span class="text-xs text-slate-500">/4</span></div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-start-net" onclick="openAinSophNet()"
+                        class="mt-3 w-full min-h-[48px] rounded bg-cyan-700 hover:bg-cyan-600 text-white font-black text-sm tracking-wider transition border border-cyan-500 shadow-lg">
+                        💻 端末へ接続する
+                    </button>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- 任務: Night Watch 全画面オーバーレイ -->
+    <!-- 任務: ミニゲーム全画面オーバーレイ（Night Watch / AIN SOPH NET 共用） -->
     <div id="night-watch-overlay" class="fixed inset-0 z-[70] bg-black hidden flex-col">
         <div class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-950 border-b border-rose-800/70 flex-shrink-0">
             <div class="min-w-0 text-[11px] tech-font text-slate-400 truncate">
-                <span class="text-rose-300 font-bold">NIGHT WATCH</span>
-                <span class="ml-2">警備中もオート進軍は継続します</span>
+                <span id="minigame-title" class="text-rose-300 font-bold">NIGHT WATCH</span>
+                <span class="ml-2">任務中もオート進軍は継続します</span>
             </div>
-            <button type="button" onclick="closeNightWatch()"
+            <button type="button" onclick="closeMinigame()"
                 class="flex-shrink-0 min-h-[40px] px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 transition">
                 任務を中断して戻る
             </button>
         </div>
-        <iframe id="night-watch-frame" title="Night Watch 夜間警備"
+        <iframe id="night-watch-frame" title="任務ミニゲーム"
             class="flex-1 w-full border-0 bg-black" allow="autoplay"></iframe>
     </div>
 
@@ -690,14 +717,18 @@
                 <textarea id="player-report-text" readonly
                     class="flex-1 min-h-[240px] w-full bg-slate-950 border border-slate-700 rounded p-2 text-[11px] tech-font text-slate-200 leading-relaxed resize-none"
                     style="font-family: ui-monospace, Consolas, monospace;"></textarea>
-                <div class="grid grid-cols-2 gap-2 flex-shrink-0">
+                <div class="grid grid-cols-3 gap-2 flex-shrink-0">
+                    <button type="button" id="btn-send-report" onclick="sendPlayerReportFromModal()"
+                        class="min-h-[44px] rounded bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs transition">
+                        📡 送信
+                    </button>
                     <button type="button" onclick="copyPlayerReport()"
                         class="min-h-[44px] rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-xs transition">
                         📋 コピー
                     </button>
                     <button type="button" onclick="downloadPlayerReport()"
                         class="min-h-[44px] rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-black text-xs transition">
-                        📥 ファイルに保存
+                        📥 保存
                     </button>
                 </div>
             </div>
