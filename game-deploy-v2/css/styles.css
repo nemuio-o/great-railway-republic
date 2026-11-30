@@ -1142,4 +1142,8 @@
             .cutin-banner-active, .cutin-content-active, .grand-boss-cutin-active,
             .radio-pop, .warning-hazard-strip { animation: none !important; }
         }
+
+    /* 転生確認モーダルは固定ドック／運転パネル（z=44〜45）より前面に出す。
+       倍率の隣のボタンから開いた時に実行ボタンがパネルに隠れるのを防ぐ。 */
+    #prestige-confirm-modal { z-index: 80; }
     

@@ -5884,6 +5884,9 @@ function openPrestigeConfirmModal() {
         showToast('新たに獲得できるセフィロトの木の欠片がありません。進行度を伸ばしてください。');
         return;
     }
+    // モバイルの運転パネル（速度・転生ボタンのシート）が開いたままだと
+    // 確認画面のフッターに重なり、実行ボタンが押しにくくなるので先に閉じる。
+    if (typeof closeMobileCommandPanels === 'function') closeMobileCommandPanels();
     const modal = document.getElementById('prestige-confirm-modal');
     const body = document.getElementById('prestige-confirm-body');
     const execBtn = document.getElementById('prestige-confirm-execute');
