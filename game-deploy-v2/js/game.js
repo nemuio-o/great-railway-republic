@@ -4083,6 +4083,7 @@ function renderTrainSlots() {
             card.querySelectorAll('.train-slot-upgrade').forEach(btn => {
                 btn.addEventListener('click', ev => {
                     ev.stopPropagation();
+                    if (btn.dataset.upgradeRailgun) { upgradeRailgun(); return; }
                     const wid = btn.dataset.upgradeWeapon;
                     if (wid) upgradeWeaponFromTrain(wid);
                 });
@@ -4139,23 +4140,47 @@ function renderTrainSlots() {
             if (w) {
                 const lvEl = document.createElement('span');
                 lvEl.className = 'train-slot-lv';
-                lvEl.textContent = inst
-                    ? `Lv.${formatNumber(inst.level)} ${getRarityMeta(inst.rarity).label} +${inst.plus}`
-                    : `Lv.${state.weaponLevels[weaponId] || 1}`;
+                if (inst) {
+                    lvEl.textContent = `Lv.${formatNumber(inst.level)} ${getRarityMeta(inst.rarity).label} +${inst.plus}`;
+                } else if (isRailgunWeapon(weaponId)) {
+                    lvEl.textContent = `Lv.${formatNumber(getRailgunLevel())}/${formatNumber(getRailgunMaxLevel())}`;
+                } else {
+                    lvEl.textContent = `Lv.${state.weaponLevels[weaponId] || 1}`;
+                }
                 mainEl.appendChild(lvEl);
             }
             powerEl.textContent = stats ? formatNumber(stats.damage) : '—';
 
-            if (!w || !inst) { btn.hidden = true; return; }
-            const wMax = inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
-            const wCost = wMax ? Infinity : getWeaponInstanceUpgradeCost(inst);
-            const canAfford = Number.isFinite(wCost) && state.gold >= wCost;
-            btn.hidden = false;
-            btn.disabled = wMax;
-            btn.dataset.upgradeWeapon = inst.uid;
-            btn.classList.toggle('is-short', !wMax && !canAfford);
-            btn.textContent = wMax ? 'MAX' : `+${formatMoney(wCost)}`;
-            btn.setAttribute('aria-label', `${w.name}をLv.${inst.level + 1}へ強化。${Number.isFinite(wCost) ? `${formatMoney(wCost)}必要` : '上限'}`);
+            if (!w) { btn.hidden = true; return; }
+
+            if (inst) {
+                const wMax = inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
+                const wCost = wMax ? Infinity : getWeaponInstanceUpgradeCost(inst);
+                const canAfford = Number.isFinite(wCost) && state.gold >= wCost;
+                btn.hidden = false;
+                btn.disabled = wMax;
+                delete btn.dataset.upgradeRailgun;
+                btn.dataset.upgradeWeapon = inst.uid;
+                btn.classList.toggle('is-short', !wMax && !canAfford);
+                btn.textContent = wMax ? 'MAX' : `+${formatMoney(wCost)}`;
+                btn.setAttribute('aria-label', `${w.name}をLv.${inst.level + 1}へ強化。${Number.isFinite(wCost) ? `${formatMoney(wCost)}必要` : '上限'}`);
+            } else if (isRailgunWeapon(weaponId)) {
+                const rLv = getRailgunLevel();
+                const rMax = getRailgunMaxLevel();
+                const rAtMax = rLv >= rMax;
+                const rCost = rAtMax ? Infinity : getRailgunUpgradeCost();
+                const rCanPay = Number.isFinite(rCost) && state.gold >= rCost;
+                btn.hidden = false;
+                btn.disabled = rAtMax;
+                delete btn.dataset.upgradeWeapon;
+                btn.dataset.upgradeRailgun = '1';
+                btn.classList.toggle('is-short', !rAtMax && !rCanPay);
+                btn.textContent = rAtMax ? 'MAX' : `+${formatMoney(rCost)}`;
+                btn.setAttribute('aria-label', `レールガンをLv.${rLv + 1}へ強化。${Number.isFinite(rCost) ? `${formatMoney(rCost)}必要` : '上限'}`);
+            } else {
+                btn.hidden = true;
+                return;
+            }
         };
 
         paintSlot(CAR_SLOT_UPPER, upperStats, '上部');
@@ -4677,6 +4702,53 @@ function renderRdWeaponFilter() {
     });
 }
 
+// レールガン専用カード。個体を持たない固定武装だが、他武装と同じ見た目で
+// レベルアップできるようにする（マージ・＋値・上限突破は対象外）。
+function renderRailgunWeaponCard(grid) {
+    const weaponId = 'railgun_tiphareth';
+    const w = WEAPONS[weaponId];
+    if (!w || !grid) return;
+
+    const info = getRailgunRarityInfo();
+    const meta = getRarityMeta(info.current.rarity);
+    const lv = getRailgunLevel();
+    const max = getRailgunMaxLevel();
+    const atMax = lv >= max;
+    const cost = atMax ? Infinity : getRailgunUpgradeCost();
+    const bonusPct = Math.round(info.bonus * 100);
+    const damage = getEffectiveWeaponDamage(weaponId);
+
+    const card = document.createElement('div');
+    card.className = 'rd-weapon-card';
+    card.style.setProperty('--w-accent', meta.color);
+    card.innerHTML = `
+        <div class="rd-weapon-head">
+            <canvas class="rd-weapon-icon" aria-hidden="true"></canvas>
+            <div class="min-w-0 flex-1">
+                <div class="rd-weapon-name">${getWeaponName(weaponId)}（固定搭載）</div>
+                <div class="rd-weapon-meta">
+                    <span class="rd-rarity" style="color:${meta.color};border-color:${meta.color}66;background:${meta.color}18">${meta.label}</span>
+                    <span class="tech-font">Lv.${formatNumber(lv)}/${formatNumber(max)}</span>
+                </div>
+            </div>
+        </div>
+        <div class="rd-weapon-stats">
+            <div>威力 <span class="text-amber-300 font-bold">${formatNumber(damage)}</span></div>
+            <div>レアリティ補正 <span class="text-emerald-300 font-bold">+${bonusPct}%</span></div>
+        </div>
+        <div class="rd-merge-hint">転生回数とクリフォト中枢（dark_abyss）制圧で自動昇格。現在のレベル上限は Lv.${formatNumber(max)}。</div>
+        <div class="rd-weapon-actions">
+            <button type="button" class="rd-btn-upgrade" ${atMax ? 'disabled' : ''}>
+                ${atMax ? 'レアリティ上限' : `レベルアップ ${Number.isFinite(cost) ? formatMoney(cost) : '不可'}`}
+            </button>
+            <button type="button" class="rd-btn-merge" disabled>マージ対象外</button>
+        </div>
+    `;
+    drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), weaponId);
+    card.querySelector('.rd-btn-upgrade').addEventListener('click', () => upgradeRailgun());
+    grid.appendChild(card);
+}
+
 // 武装カード。所持していない武装は一覧に出さない（未使用の非表示化）。
 function renderRdWeapons() {
     const grid = document.getElementById('rd-weapons-grid');
@@ -4685,6 +4757,9 @@ function renderRdWeapons() {
 
     // 初期配備は「コモン個体を所持している」扱いなので、実体を必ず用意する。
     if (typeof ensureStarterWeaponInstances === 'function') ensureStarterWeaponInstances();
+
+    // レールガンは個体を持たない固定搭載だが、他武装と同じ場所でレベル上げできるようにする。
+    renderRailgunWeaponCard(grid);
 
     const owned = getOwnedWeaponIds();
     const usable = Object.keys(WEAPONS).filter(id => !isRailgunWeapon(id) && canUseWeapon(id, owned));
@@ -4696,11 +4771,12 @@ function renderRdWeapons() {
     const ids = usable.filter(id => filter === 'all' || filter === id);
 
     if (ids.length === 0) {
-        grid.innerHTML = `
-            <div class="col-span-full bg-slate-800/70 border border-slate-700 rounded-lg p-5 text-center text-xs text-slate-400 leading-relaxed">
-                使える武装がありません。武装は<strong class="text-purple-300">ガチャ</strong>でのみ入手できます。<br>
-                ガチャで武装を引くと、ここでレベルアップとマージができます。
-            </div>`;
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full bg-slate-800/70 border border-slate-700 rounded-lg p-5 text-center text-xs text-slate-400 leading-relaxed';
+        empty.innerHTML = `
+                ガチャ産の武装はまだありません。武装は<strong class="text-purple-300">ガチャ</strong>でのみ入手できます。<br>
+                ガチャで武装を引くと、ここでレベルアップとマージができます。`;
+        grid.appendChild(empty);
         return;
     }
 
@@ -4878,6 +4954,53 @@ function unlockWeapon() {
 function upgradeWeapon(id) {
     const inst = getBestWeaponInstance(id);
     if (inst) upgradeWeaponInstanceByUid(inst.uid);
+}
+
+// --- レールガン（固定搭載・個体なし）のレベル上げ ---
+// 他の武装と同じく資金でレベルを上げられる。上限は自動レアリティの段階に応じて伸び、
+// 転生・クリフォト中枢制圧でレアリティが上がると上限も上がる。転生でLvは1へ戻る。
+function getRailgunLevel() {
+    const levels = state.weaponLevels || {};
+    return Math.max(1, Math.floor(Number(levels['railgun_tiphareth']) || 1));
+}
+
+function getRailgunMaxLevel() {
+    const info = typeof getRailgunRarityInfo === 'function' ? getRailgunRarityInfo() : null;
+    const rarity = info ? info.current.rarity : 'Common';
+    return getRarityData('railgun_tiphareth', rarity).maxLevel;
+}
+
+function getRailgunUpgradeCost() {
+    const lv = getRailgunLevel();
+    if (lv >= getRailgunMaxLevel()) return Infinity;
+    const gain = getWeaponDpsAtLevel('railgun_tiphareth', lv + 1)
+        - getWeaponDpsAtLevel('railgun_tiphareth', lv);
+    if (!(gain > 0)) return Infinity;
+    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult();
+    return Number.isFinite(cost) ? Math.max(50, Math.ceil(cost)) : Infinity;
+}
+
+function upgradeRailgun() {
+    const lv = getRailgunLevel();
+    const max = getRailgunMaxLevel();
+    if (lv >= max) {
+        showToast(`レールガンは現在のレアリティ上限（Lv.${max}）です。転生やクリフォト中枢制圧で上限が上がります`);
+        return;
+    }
+    const cost = getRailgunUpgradeCost();
+    if (!Number.isFinite(cost) || state.gold < cost) {
+        showToast(`資金が不足しています（${Number.isFinite(cost) ? formatMoney(cost) : '—'}必要）`);
+        return;
+    }
+    state.gold -= cost;
+    if (!state.weaponLevels) state.weaponLevels = {};
+    state.weaponLevels['railgun_tiphareth'] = lv + 1;
+    SoundEngine.playUI('upgrade');
+    updateHeaderUI();
+    renderTrainSlots();
+    if (typeof renderRDTab === 'function') renderRDTab();
+    showToast(`⚡ レールガン・ティファレトを Lv.${lv + 1}/${max} に強化しました`);
+    saveGame(true);
 }
 
 function bulkUnlockWeapons() {
