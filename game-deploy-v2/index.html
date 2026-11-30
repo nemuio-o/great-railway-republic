@@ -865,13 +865,13 @@
 
     <!-- プレステージ実行確認モーダル -->
     <div id="prestige-confirm-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border-2 border-emerald-600 rounded-lg max-w-lg w-full p-5 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b border-emerald-700/60 pb-2">
+        <div class="bg-slate-900 border-2 border-emerald-600 rounded-lg max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center border-b border-emerald-700/60 p-4 flex-shrink-0">
                 <h3 class="text-lg font-bold text-emerald-300">🌳 セフィロトの樹 昇華（プレステージ）確認</h3>
                 <button onclick="closePrestigeConfirmModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">×</button>
             </div>
-            <div id="prestige-confirm-body" class="text-sm text-slate-300 leading-relaxed space-y-3"></div>
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-700">
+            <div id="prestige-confirm-body" class="text-sm text-slate-300 leading-relaxed space-y-3 p-4 flex-1 min-h-0 overflow-y-auto"></div>
+            <div class="flex justify-end gap-2 p-4 border-t border-slate-700 flex-shrink-0">
                 <button onclick="closePrestigeConfirmModal()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2 rounded text-xs sm:text-sm transition">
                     キャンセル
                 </button>
