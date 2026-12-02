@@ -226,8 +226,8 @@ function getStageWaveConfig(faction, stage) {
         const allBossIds = Object.keys(ENEMY_TYPES).filter(k => {
             const t = ENEMY_TYPES[k];
             if (!t.isBoss || t.isWeatherBoss) return false;
-            // 暗黒世界所属ボス（drk_ / gwb_ / dpf_ / ohw_）は暗黒の無限戦区にのみ出す。
-            const isDarkBoss = k.startsWith('drk_') || k.startsWith('gwb_') || k.startsWith('dpf_') || k.startsWith('ohw_');
+            // 暗黒世界所属ボス（drk_ / gwb_ / dpf_ / ohw_ / saf_ / seh_）は暗黒の無限戦区にのみ出す。
+            const isDarkBoss = k.startsWith('drk_') || k.startsWith('gwb_') || k.startsWith('dpf_') || k.startsWith('ohw_') || k.startsWith('saf_') || k.startsWith('seh_');
             if (faction.world === 'dark') return isDarkBoss;
             return !isDarkBoss;
         });
@@ -1377,19 +1377,6 @@ function handleStageVictory() {
             state.runClearedFactions.push(faction.id);
         }
 
-        // 追加勢力の解放（既存勢力の進行・解放条件には影響させない）
-        if (faction.id === 'ter') {
-            ['atl', 'seh', 'afn'].forEach(fid => {
-                if (!state.unlockedFactions.includes(fid)) state.unlockedFactions.push(fid);
-            });
-        }
-        if (faction.id === 'ant' && !state.unlockedFactions.includes('dpf')) {
-            state.unlockedFactions.push('dpf');
-        }
-        if (faction.id === 'dark_abyss' && !state.unlockedFactions.includes('ohw')) {
-            state.unlockedFactions.push('ohw');
-        }
-
         const keyItem = BEACON_KEYS.find(k => k.factionId === faction.id);
         let keyMsg = '';
         if (keyItem && !state.beaconKeys[keyItem.id]) {
@@ -1402,10 +1389,21 @@ function handleStageVictory() {
             keyMsg += ' ＆ 🧊極秘戦線「Gewinner南極基地」解放！';
         }
 
+        // キャンペーン順（campaignOrder）に沿って次の勢力を解放する。
+        let nextFactionId = null;
+        const curOrder = Number.isFinite(faction.campaignOrder) ? faction.campaignOrder : -1;
+        if (curOrder >= 0) {
+            const nf = FACTIONS.find(f => f.campaignOrder === curOrder + 1);
+            if (nf) nextFactionId = nf.id;
+        }
+        if (nextFactionId && !state.unlockedFactions.includes(nextFactionId)) {
+            state.unlockedFactions.push(nextFactionId);
+        }
+
+        // 南極基地クリアと同時に暗黒世界を開放し、最初の暗黒戦線（ビーコン基地）を解放。
         if (faction.id === 'ant' && !state.darkWorldUnlocked) {
             state.darkWorldUnlocked = true;
             if (!state.unlockedFactions.includes('gew_beacon')) state.unlockedFactions.push('gew_beacon');
-            if (!state.unlockedFactions.includes('saf')) state.unlockedFactions.push('saf');
 
             triggerCutin({
                 tag: 'DIMENSIONAL BEACON ACTIVATED // ビーコン作動イベント発生',
@@ -1423,38 +1421,6 @@ function handleStageVictory() {
             saveGame(true);
             return;
         }
-
-        if (faction.id === 'ter') {
-            if (!state.unlockedFactions.includes('corp')) state.unlockedFactions.push('corp');
-            if (!state.unlockedFactions.includes('gew')) state.unlockedFactions.push('gew');
-
-            if (state.loopStage) {
-                rollStageWeather(state.stage, faction.id, true);
-                showToast(`🏆 ${faction.name} 制圧！(+${formatMoney(clearBonus)})${keyMsg} 周回継続${ticketMsg}`);
-            } else {
-                showToast(`🚩 国家統治崩壊！「世界企業連合」とテロ組織「Gewinner」が同時に出現！${keyMsg}${ticketMsg}`);
-                switchFaction('corp', true);
-            }
-            showEnemyPreviewTemporarily();
-            updateHeaderUI();
-            renderCurrentTab();
-            saveGame(true);
-            return;
-        }
-
-        let nextFactionId = null;
-        if (faction.id === 'pol') nextFactionId = 'un';
-        else if (faction.id === 'un') nextFactionId = 'usa';
-        else if (faction.id === 'usa') nextFactionId = 'chn';
-        else if (faction.id === 'chn') nextFactionId = 'isl';
-        else if (faction.id === 'isl') nextFactionId = 'rus';
-        else if (faction.id === 'rus') nextFactionId = 'eu';
-        else if (faction.id === 'eu') nextFactionId = 'ter';
-        else if (faction.id === 'corp') nextFactionId = state.unlockedFactions.includes('gew') && !state.clearedFactions.includes('gew') ? 'gew' : (unlockedAntarctica ? 'ant' : 'endless');
-        else if (faction.id === 'gew') nextFactionId = unlockedAntarctica || state.unlockedFactions.includes('ant') ? 'ant' : (state.unlockedFactions.includes('corp') && !state.clearedFactions.includes('corp') ? 'corp' : 'endless');
-        else if (faction.id === 'ant') nextFactionId = 'gew_beacon';
-        else if (faction.id === 'gew_beacon') nextFactionId = 'dark_abyss';
-        else if (faction.id === 'dark_abyss') nextFactionId = 'dark_endless';
 
         const nextFaction = nextFactionId ? FACTIONS.find(f => f.id === nextFactionId) : null;
         if (nextFaction && !state.unlockedFactions.includes(nextFaction.id)) {
@@ -6293,7 +6259,7 @@ function renderWorldTab() {
         if ((f.world || 'real') !== state.currentWorldTab) return false;
         if (f.secretUntilUnlocked && !state.unlockedFactions.includes(f.id)) return false;
         return true;
-    });
+    }).sort((a, b) => (Number.isFinite(a.campaignOrder) ? a.campaignOrder : 999) - (Number.isFinite(b.campaignOrder) ? b.campaignOrder : 999));
 
     visibleFactions.forEach(f => {
         const unlocked = state.unlockedFactions.includes(f.id);
@@ -7284,11 +7250,6 @@ function loadGame() {
             if (!state.maxReachedStages[fid]) state.maxReachedStages[fid] = 1;
         });
 
-        if (state.clearedFactions.includes('ter')) {
-            if (!state.unlockedFactions.includes('corp')) state.unlockedFactions.push('corp');
-            if (!state.unlockedFactions.includes('gew')) state.unlockedFactions.push('gew');
-        }
-
         if (!state.beaconKeys || typeof state.beaconKeys !== 'object') {
             state.beaconKeys = {};
         }
@@ -7299,29 +7260,22 @@ function loadGame() {
         });
 
         checkAndUnlockAntarcticBase(false);
+
+        // キャンペーン順（campaignOrder）に沿って解放状態を復元する。
+        const campaignOrderList = (typeof FACTION_CAMPAIGN_ORDER !== 'undefined')
+            ? FACTION_CAMPAIGN_ORDER
+            : FACTIONS.map(f => f.id);
+        campaignOrderList.forEach((fid, idx) => {
+            if (!state.clearedFactions.includes(fid)) return;
+            const nextId = campaignOrderList[idx + 1];
+            if (nextId && !state.unlockedFactions.includes(nextId)) {
+                state.unlockedFactions.push(nextId);
+            }
+        });
+        // 南極基地クリアと同時に暗黒世界を開放。
         if (state.clearedFactions.includes('ant')) {
             state.darkWorldUnlocked = true;
             if (!state.unlockedFactions.includes('gew_beacon')) state.unlockedFactions.push('gew_beacon');
-            // 南米方面軍は南極基地の制圧で出現する。
-            if (!state.unlockedFactions.includes('saf')) state.unlockedFactions.push('saf');
-        }
-        if (state.clearedFactions.includes('gew_beacon')) {
-            if (!state.unlockedFactions.includes('dark_abyss')) state.unlockedFactions.push('dark_abyss');
-        }
-        if (state.clearedFactions.includes('dark_abyss')) {
-            if (!state.unlockedFactions.includes('dark_endless')) state.unlockedFactions.push('dark_endless');
-        }
-        // 追加勢力の解放（後方互換: 既存の解放条件はそのまま維持）
-        if (state.clearedFactions.includes('ter')) {
-            ['atl', 'seh', 'afn'].forEach(fid => {
-                if (!state.unlockedFactions.includes(fid)) state.unlockedFactions.push(fid);
-            });
-        }
-        if (state.clearedFactions.includes('ant') && !state.unlockedFactions.includes('dpf')) {
-            state.unlockedFactions.push('dpf');
-        }
-        if (state.clearedFactions.includes('dark_abyss') && !state.unlockedFactions.includes('ohw')) {
-            state.unlockedFactions.push('ohw');
         }
 
         if (!state.skillLevels || typeof state.skillLevels !== 'object') {

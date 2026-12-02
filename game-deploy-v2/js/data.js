@@ -1932,6 +1932,28 @@ const FACTIONS = [
     }
 ];
 
+// ==========================================================
+// キャンペーン進行順（ユーザー指定）
+// FACTIONS 配列の順序は難易度計算に使われるため変更せず、
+// 表示順・進行チェーンだけを campaignOrder で制御する。
+//   real: pol→un→afn→isl→chn→rus→eu→atl→usa→ter→corp→gew→ant→endless
+//   dark: gew_beacon→saf→ohw→dpf→seh→dark_abyss→dark_endless
+// ==========================================================
+const FACTION_CAMPAIGN_ORDER = [
+    'pol', 'un', 'afn', 'isl', 'chn', 'rus', 'eu', 'atl', 'usa', 'ter', 'corp',
+    'gew', 'ant', 'endless',
+    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'dark_abyss', 'dark_endless'
+];
+FACTIONS.forEach((f, i) => {
+    const idx = FACTION_CAMPAIGN_ORDER.indexOf(f.id);
+    f.campaignOrder = idx >= 0 ? idx : 1000 + i;
+});
+// 世界の振り分け（新指定）: 南米方面軍・第二次神聖帝国は暗黒世界へ
+['saf', 'seh'].forEach(id => {
+    const f = FACTIONS.find(x => x.id === id);
+    if (f) f.world = 'dark';
+});
+
 // プレステージ「セフィロトの樹」10ノード定義
 const SEPHIROTH_TREE_NODES = [
     {
