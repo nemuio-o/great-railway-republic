@@ -5229,10 +5229,44 @@ function getEscortUpgradeCost(bossId, lv) {
     if (!Number.isFinite(cost)) return Infinity;
     return Math.max(60, Math.ceil(cost));
 }
+// ボスごとの「本来のステージ倍率」を求めるための対応表。
+// 複数勢力に使い回されるボスは、より低い（本来の）通し番号を採用する。
+let _bossSellTierCache = null;
+function buildBossSellTierCache() {
+    const cache = {};
+    const RANK_STAGE = { mid: 5, n10: 10, n20: 20, final: 30 };
+    FACTIONS.forEach(f => {
+        const bosses = f.bosses || {};
+        const maxStage = f.stageCount || 30;
+        Object.keys(RANK_STAGE).forEach(rank => {
+            const id = bosses[rank];
+            if (!id) return;
+            const stage = Math.min(RANK_STAGE[rank], maxStage);
+            const n = getGlobalStageNumber(f, stage);
+            if (!Number.isFinite(n)) return;
+            const cur = cache[id];
+            if (!cur || n < cur.n) cache[id] = { n, stage, factionId: f.id };
+        });
+    });
+    return cache;
+}
+
+// 売却額のスケール係数。ステージ倍率（指数的）の平方根にして、
+// 深層でも tier 相応に上がるが、通常rewardほど爆発しないようにする。
+function getBossSellStageFactor(bossId) {
+    if (!_bossSellTierCache) _bossSellTierCache = buildBossSellTierCache();
+    const info = _bossSellTierCache[bossId];
+    if (!info) return 1;
+    const mult = getGlobalStageMult({ id: info.factionId }, info.stage);
+    return Number.isFinite(mult) && mult > 0 ? Math.sqrt(mult) : 1;
+}
+
 function getEscortSellPrice(bossId) {
     const base = ENEMY_TYPES[bossId];
     const lv = state.escortLevels[bossId] || 1;
-    return Math.max(80, Math.round((base ? base.reward : 100) * (1.2 + lv * 0.5)));
+    const factor = getBossSellStageFactor(bossId);
+    const price = (base ? base.reward : 100) * (1.2 + lv * 0.5) * factor;
+    return Math.max(80, Math.round(price));
 }
 
 function renderEscortTab() {
