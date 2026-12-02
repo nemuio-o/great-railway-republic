@@ -1140,7 +1140,7 @@ const ENEMY_TYPES = {
     drk_mid: { id: 'drk_mid', name: '【暗黒中ボス】深淵の黒鉄装甲獣・ベヒモス・オルタ', attr: 'LAND', hp: 43200, speed: 0.54, reward: 2200, damage: 792, color: '#a855f7', radius: 40, isBoss: true },
     drk_n10: { id: 'drk_n10', name: '【暗黒ネームド】虚無海溝の魔艦・カオス・アビス', attr: 'SEA', hp: 88200, speed: 0.42, reward: 4300, damage: 1170, color: '#9333ea', radius: 48, isBoss: true },
     drk_n20: { id: 'drk_n20', name: '【暗黒ネームド】堕天の黒翼熾天使・ルシファー・ノワール', attr: 'AIR', hp: 148500, speed: 0.72, reward: 6600, damage: 1602, color: '#e879f9', radius: 46, isBoss: true },
-    drk_final: { id: 'drk_final', name: '【暗黒大ボス】暗黒世界統治神・クリフォトの王', attr: 'AIR', hp: 468000, speed: 0.35, reward: 24000, damage: 3060, color: '#f43f5e', radius: 60, isBoss: true, isGrandBoss: true },
+    drk_final: { id: 'drk_final', name: '【暗黒大ボス】暗黒世界統治神・クリフォトの王', attr: 'AIR', hp: 324000, speed: 0.35, reward: 24000, damage: 3060, color: '#f43f5e', radius: 60, isBoss: true, isGrandBoss: true },
 
     // ===== アメリカ大西洋艦隊 (atl) =====
     atl_mid: { id: 'atl_mid', name: '【中ボス】原子力潜水艦 USS ネプチューン', attr: 'SEA', hp: 1800, speed: 0.34, reward: 420, damage: 48, color: '#164e63', radius: 35, isBoss: true },
@@ -1152,7 +1152,7 @@ const ENEMY_TYPES = {
     seh_mid: { id: 'seh_mid', name: '【中ボス】黒鋼要塞戦車「ヴァルハイト」', attr: 'LAND', hp: 18500, speed: 0.28, reward: 5200, damage: 430, color: '#202b3a', radius: 34, isBoss: true },
     seh_n10: { id: 'seh_n10', name: '【ネームド】帝国機動要塞戦車「グロース・カイザー」', attr: 'LAND', hp: 28500, speed: 0.24, reward: 8200, damage: 620, color: '#111827', radius: 42, isBoss: true },
     seh_n20: { id: 'seh_n20', name: '【ネームド】黒翼戦略爆撃機「アーベントシュテルン」', attr: 'AIR', hp: 31000, speed: 0.42, reward: 9000, damage: 650, color: '#172033', radius: 40, isBoss: true },
-    seh_final: { id: 'seh_final', name: '【大ボス】天空機動皇都「ノイエ・ヒンメルブルク」', attr: 'AIR', hp: 52000, speed: 0.26, reward: 16000, damage: 950, color: '#0b1220', radius: 50, isBoss: true, isGrandBoss: true },
+    seh_final: { id: 'seh_final', name: '【大ボス】天空機動皇都「ノイエ・ヒンメルブルク」', attr: 'AIR', hp: 324000, speed: 0.26, reward: 16000, damage: 950, color: '#0b1220', radius: 50, isBoss: true, isGrandBoss: true },
 
     // ===== アフリカ諸国連合 (afn) =====
     afn_mid: { id: 'afn_mid', name: '【中ボス】砂漠迷彩重戦車・サハラ・ガーディアン', attr: 'LAND', hp: 1450, speed: 0.34, reward: 460, damage: 38, color: '#a8843d', radius: 34, isBoss: true },
@@ -1164,13 +1164,13 @@ const ENEMY_TYPES = {
     dpf_mid: { id: 'dpf_mid', name: '【中ボス】ディーゼル重装甲戦車・ブラック・タール', attr: 'LAND', hp: 1550, speed: 0.32, reward: 480, damage: 42, color: '#78350f', radius: 35, isBoss: true },
     dpf_n10: { id: 'dpf_n10', name: '【ネームド】超重ディーゼル突破戦車・ヘルファイア・ドーザー', attr: 'LAND', hp: 2350, speed: 0.28, reward: 760, damage: 62, color: '#92400e', radius: 40, isBoss: true },
     dpf_n20: { id: 'dpf_n20', name: '【ネームド】多発ディーゼル重爆撃機・ナイトメア・ハウラー', attr: 'AIR', hp: 2850, speed: 0.38, reward: 940, damage: 72, color: '#52525b', radius: 42, isBoss: true },
-    dpf_final: { id: 'dpf_final', name: '【大ボス】超大型ディーゼル採掘機動要塞・アビス・デリック', attr: 'LAND', hp: 4650, speed: 0.22, reward: 1550, damage: 102, color: '#292524', radius: 52, isBoss: true, isGrandBoss: true },
+    dpf_final: { id: 'dpf_final', name: '【大ボス】超大型ディーゼル採掘機動要塞・アビス・デリック', attr: 'LAND', hp: 324000, speed: 0.22, reward: 1550, damage: 102, color: '#292524', radius: 52, isBoss: true, isGrandBoss: true },
 
     // ===== 国際連合世界高速道路オーシャンハイウェイ (ohw) =====
     ohw_mid: { id: 'ohw_mid', name: '【中ボス】異界国連海軍・重巡洋艦アトランティス', attr: 'SEA', hp: 50400, speed: 0.46, reward: 2500, damage: 900, color: '#14b8a6', radius: 42, isBoss: true },
     ohw_n10: { id: 'ohw_n10', name: '【ネームド】異界国連海軍総旗艦・超大型航空母艦ブルー・ホライゾン', attr: 'SEA', hp: 108000, speed: 0.42, reward: 5200, damage: 1350, color: '#0ea5e9', radius: 48, isBoss: true },
     ohw_n20: { id: 'ohw_n20', name: '【ネームド】異界国連空軍・高高度戦略迎撃機セラフィム・ランサー', attr: 'AIR', hp: 186000, speed: 0.72, reward: 8500, damage: 1920, color: '#60a5fa', radius: 46, isBoss: true },
-    ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 540000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true }
+    ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 324000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true }
 };
 
 // 各大ボスの固有特性。属性相性とは別に、攻略のリズムを変える修飾効果を持たせる。
