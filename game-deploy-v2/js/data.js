@@ -1960,8 +1960,10 @@ FACTIONS.forEach((f, i) => {
 const FACTION_STAGE_OFFSETS = {
     pol: 0, un: 10, afn: 40, isl: 70, chn: 100, rus: 130, eu: 160,
     atl: 190, usa: 220, ter: 250, corp: 280, gew: 310, ant: 340, endless: 370,
-    gew_beacon: 380, saf: 410, ohw: 440, dpf: 470, seh: 500,
-    dark_abyss: 530, dark_endless: 560
+    // 暗黒はビーコン基地を Gewinner と実HPで同水準に合わせ（基礎HP差を補正して 304）、
+    // 以降は同じ倍率（+30間隔）で上昇させる。
+    gew_beacon: 304, saf: 334, ohw: 364, dpf: 394, seh: 424,
+    dark_abyss: 454, dark_endless: 484
 };
 FACTIONS.forEach(f => {
     if (Object.prototype.hasOwnProperty.call(FACTION_STAGE_OFFSETS, f.id)) {
