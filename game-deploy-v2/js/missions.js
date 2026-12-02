@@ -9,11 +9,14 @@ const NIGHT_WATCH_URL = 'minigames/night-watch/index.html';
 const AIN_SOPH_NET_URL = 'minigames/ain-soph-net/index.html';
 const GUN_TURRET_URL = 'minigames/gun-turret/index.html';
 
-// 第4銃座防衛戦（WAVE耐久＋スコア）。WAVE 5 到達で初回クリア報酬。
+// 第4銃座防衛戦（WAVE耐久＋スコア）。
+// 他ミニゲームと同水準：初回は通常50、以降は毎回通常10、WAVE10初到達でレア100。
 const GUN_TURRET_REWARD = {
     goalWave: 5,
-    firstClearNormal: 30,
-    firstClearRare: 10
+    clearNormal: 10,
+    firstClearNormal: 50,
+    milestoneWave: 10,
+    milestoneRare: 100
 };
 
 // 報酬。依頼の指定どおり。
@@ -60,10 +63,11 @@ function getAinSophNetProgress() {
 
 function getGunTurretProgress() {
     if (!state.gunTurret || typeof state.gunTurret !== 'object') {
-        state.gunTurret = { cleared: false, bestScore: 0, bestWave: 0, log: [] };
+        state.gunTurret = { cleared: false, milestoneRewarded: false, bestScore: 0, bestWave: 0, log: [] };
     }
     const p = state.gunTurret;
     if (typeof p.cleared !== 'boolean') p.cleared = false;
+    if (typeof p.milestoneRewarded !== 'boolean') p.milestoneRewarded = false;
     if (!Number.isFinite(Number(p.bestScore))) p.bestScore = 0;
     if (!Number.isFinite(Number(p.bestWave))) p.bestWave = 0;
     if (!Array.isArray(p.log)) p.log = [];
@@ -240,7 +244,9 @@ function handleAinSophNetClear(payload) {
     renderMissionTab();
 }
 
-// 第4銃座防衛戦の終了通知。スコア/WAVEを記録し、WAVE5到達の初回のみ報酬。
+// 第4銃座防衛戦の終了通知。
+// 他ミニゲームと同じく、目標WAVE到達ごとに報酬（初回は通常50、以降は毎回通常10）。
+// WAVE10 の初到達だけレア100を追加。
 function handleGunTurretOver(payload) {
     const score = Math.max(0, Math.floor(Number(payload && payload.score) || 0));
     const wave = Math.max(0, Math.floor(Number(payload && payload.wave) || 0));
@@ -250,19 +256,28 @@ function handleGunTurretOver(payload) {
 
     let normal = 0;
     let rare = 0;
-    if (!progress.cleared && wave >= GUN_TURRET_REWARD.goalWave) {
-        progress.cleared = true;
-        normal = GUN_TURRET_REWARD.firstClearNormal;
-        rare = GUN_TURRET_REWARD.firstClearRare;
+    if (wave >= GUN_TURRET_REWARD.goalWave) {
+        if (!progress.cleared) {
+            progress.cleared = true;
+            normal = GUN_TURRET_REWARD.firstClearNormal;
+        } else {
+            normal = GUN_TURRET_REWARD.clearNormal;
+        }
+        if (wave >= GUN_TURRET_REWARD.milestoneWave && !progress.milestoneRewarded) {
+            progress.milestoneRewarded = true;
+            rare = GUN_TURRET_REWARD.milestoneRare;
+        }
         if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
             state.gachaTickets = { normal: 0, rare: 0 };
         }
         state.gachaTickets.normal = toNonNegativeInt(state.gachaTickets.normal) + normal;
         state.gachaTickets.rare = toNonNegativeInt(state.gachaTickets.rare) + rare;
         SoundEngine.playUI('upgrade');
-        showToast(`🔫 第4銃座 防衛成功（WAVE ${wave}）🎟 通常×${normal} / レア×${rare}`);
+        const parts = [`通常×${normal}`];
+        if (rare > 0) parts.push(`レア×${rare}`);
+        showToast(`🔫 第4銃座 防衛完了（WAVE ${wave}）🎟 ${parts.join(' / ')}`);
     } else {
-        showToast(`🔫 第4銃座 記録: WAVE ${wave} / SCORE ${score.toLocaleString()}`);
+        showToast(`🔫 第4銃座 記録: WAVE ${wave} / SCORE ${score.toLocaleString()}（目標 WAVE ${GUN_TURRET_REWARD.goalWave} 未達）`);
     }
 
     progress.log.unshift({ at: Date.now(), score, wave, normal, rare });
