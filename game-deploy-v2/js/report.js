@@ -279,11 +279,36 @@ function buildReportPayload() {
     };
 }
 
+// 送信間隔の下限（1時間）。自動送信はこの間隔を空ける。
+const REPORT_MIN_INTERVAL_MS = 60 * 60 * 1000;
+
+function getLastReportAt() {
+    return Math.max(0, Number(state && state.lastReportAt) || 0);
+}
+
+function shouldAutoSendReport() {
+    return Date.now() - getLastReportAt() >= REPORT_MIN_INTERVAL_MS;
+}
+
+// 送信成功時刻をセーブデータ（state）に記録する。次回起動でも引き継ぐ。
+function markReportSent() {
+    if (!state) return;
+    state.lastReportAt = Date.now();
+    if (typeof saveGame === 'function') {
+        try { saveGame(true); } catch (e) {}
+    }
+}
+
 // 自動送信。失敗してもゲームには影響させない。
 let reportSendQueue = Promise.resolve();
 
 function sendPlayerReport(options = {}) {
     const { silent = false, manual = false } = options;
+
+    // 自動送信は直近1時間以内ならスキップ（手動送信は常に送る）。
+    if (!manual && !shouldAutoSendReport()) {
+        return Promise.resolve(false);
+    }
 
     // 計測なので、多重送信は直列化して順に流す。
     reportSendQueue = reportSendQueue.then(async () => {
@@ -296,6 +321,7 @@ function sendPlayerReport(options = {}) {
                 keepalive: true
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            markReportSent();
             if (!silent) showToast('📡 プレイ情報を送信しました');
             return true;
         } catch (e) {
@@ -308,15 +334,16 @@ function sendPlayerReport(options = {}) {
     return manual ? reportSendQueue : Promise.resolve(true);
 }
 
-// 起動時・プレステージ後・一定時間ごとに静かに送る。
+// 起動時・プレステージ後・一定時間ごとに「前回送信から1時間以上」なら静かに送る。
 function startReportHeartbeat() {
+    const trySend = () => { if (shouldAutoSendReport()) sendPlayerReport({ silent: true }); };
     // 起動直後は読み込みが落ち着いてから。
-    setTimeout(() => sendPlayerReport({ silent: true }), 8000);
-    // 5分ごと。
-    setInterval(() => sendPlayerReport({ silent: true }), 5 * 60 * 1000);
-    // 離脱時に最後の状態を送る（keepalive なので送信が完了しやすい）。
+    setTimeout(trySend, 8000);
+    // 1分ごとにチェック（実際に送るのは前回送信から1時間以上経過したときだけ）。
+    setInterval(trySend, 60 * 1000);
+    // 離脱時も1時間以上経っていれば送る（keepalive なので送信が完了しやすい）。
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') sendPlayerReport({ silent: true });
+        if (document.visibilityState === 'hidden') trySend();
     });
 }
 

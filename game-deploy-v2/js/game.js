@@ -1281,7 +1281,10 @@ function handleEnemyDefeated(enemy) {
         triggerSephirahBossKillCallout(enemy);
 
         if (state.soldEscorts.includes(enemy.id)) {
-            const sellBonus = Math.max(50, Math.round(enemy.reward * 1.5));
+            // 自動売却は手動売却（getEscortSellPrice）と同じ「基礎reward」基準にする。
+            // 以前はステージで指数関数的に増える最終rewardを使っていたため、
+            // 深層ステージを周回すると資金が爆発する不具合になっていた。
+            const sellBonus = Math.max(50, getEscortSellPrice(enemy.id));
             state.gold += sellBonus;
             showToast(`💰 ロック中機体「${enemy.name.replace(/【.*?】/, '')}」を即時自動売却 (+${formatMoney(sellBonus)})`);
         } else {
