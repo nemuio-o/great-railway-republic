@@ -66,6 +66,8 @@ let state = {
     // 研究開発タブの武装絞り込み。'all' か武装ID。
     rdWeaponFilter: 'all',
     enhanceMaterials: 0,
+    // 暗黒無限で貯まる「熱」。元の上限を超える強化にだけ使う。
+    heat: 0,
     escortEnhanceModules: 0,
     escortModuleLevels: {},
     weaponInstances: [],
@@ -326,7 +328,7 @@ const ESCORT_SOFT_GROWTH = 1.03;
 const ESCORT_HP_COST_WEIGHT = 0.01;
 
 function getEscortLevelMult(level) {
-    const lv = Math.max(1, Math.min(ESCORT_MAX_LEVEL, Math.floor(level) || 1));
+    const lv = Math.max(1, Math.min(getEscortMaxLevel(), Math.floor(level) || 1));
     if (lv <= ESCORT_SOFT_CAP_LEVEL) return Math.pow(1.18, lv - 1);
     const soft = Math.pow(1.18, ESCORT_SOFT_CAP_LEVEL - 1);
     return soft * Math.pow(ESCORT_SOFT_GROWTH, lv - ESCORT_SOFT_CAP_LEVEL);
@@ -335,7 +337,7 @@ function getEscortLevelMult(level) {
 function getEscortStatsAtLevel(bossId, lv) {
     const base = ENEMY_TYPES[bossId];
     if (!base) return null;
-    const level = Math.max(1, Math.min(ESCORT_MAX_LEVEL, Math.floor(lv) || 1));
+    const level = Math.max(1, Math.min(getEscortMaxLevel(), Math.floor(lv) || 1));
     const lvMult = getEscortLevelMult(level);
     const netzachMult = getNetzachEscortMult();
     const malkuthMult = 1 + getMalkuthEscortBonus();
@@ -420,6 +422,25 @@ const UPGRADE_PRESTIGE_COST_RATE = 0.10;
 const WEAPON_MAX_LEVEL = 1500;
 const SEPHIRAH_MAX_LEVEL = 1500;
 const ARMOR_MAX_LEVEL = 4000;
+// 暗黒無限（熱モード）で解禁される元の上限のさらに上。熱を使って伸ばす。
+const SEPHIRAH_HEAT_MAX_LEVEL = 3000;
+const ESCORT_HEAT_MAX_LEVEL = 300;
+const WEAPON_HEAT_EXTRA_LEVELS = 100;
+// 暗黒無限に到達すると熱モード。元の上限を超える強化に熱を使える。
+function isHeatMode() {
+    return !!(typeof state !== 'undefined' && Array.isArray(state.unlockedFactions) && state.unlockedFactions.includes('dark_endless'));
+}
+function getSephirahMaxLevel() {
+    return isHeatMode() ? SEPHIRAH_HEAT_MAX_LEVEL : SEPHIRAH_MAX_LEVEL;
+}
+function getEscortMaxLevel() {
+    return isHeatMode() ? ESCORT_HEAT_MAX_LEVEL : ESCORT_MAX_LEVEL;
+}
+// 元の上限を超えた分の熱コスト。段階ごとに必要数が増える（周回前提）。
+function getHeatUpgradeCost(level, originalCap, perStep, base = 1) {
+    const over = Math.max(0, (Math.floor(level) || 0) - originalCap);
+    return Math.max(1, Math.floor(base + over / perStep));
+}
 // 転生ごとの成長上乗せ。ハードキャップ（+40%で打ち止め）だと上限に達した瞬間に
 // 成長が止まり体感が悪いため、漸近するソフトギャップにする。
 //   bonus = MAX * (1 - EXP(-prestige / SCALE))

@@ -1279,6 +1279,11 @@ function handleEnemyDefeated(enemy) {
     const gainGold = Math.max(1, Math.round(enemy.reward * getActiveSkillGoldMult()));
     state.gold += gainGold;
 
+    // 暗黒無限のボス撃破で「熱」を落とす（上限を超える強化の資源）。
+    if (enemy.isBoss && getCurrentFaction().id === 'dark_endless') {
+        state.heat = (Number(state.heat) || 0) + 1;
+    }
+
     floatingTexts.push({
         x: enemy.x,
         y: enemy.y - enemy.radius - 18,
@@ -1355,6 +1360,12 @@ function handleStageVictory() {
     // ステージクリア報酬も、敵の勢力倍率と同じ報酬補正で伸ばす
     const clearBonus = Math.round((40 + state.stage * 22) * getEnemyFactionMult(faction, null).rewardMult * getPrestigeGoldMult() * getActiveSkillGoldMult() * getPrestigeEnemyScaling().rewardMult * stageRewardMult);
     state.gold += clearBonus;
+
+    // 暗黒無限のステージクリアで「熱」を獲得（周回で上限を伸ばす）。
+    if (faction.id === 'dark_endless') {
+        state.heat = (Number(state.heat) || 0) + 2;
+        showToast('🔥 熱 +2（上限を超える強化に使えます）');
+    }
 
     // 勝利時は最大HPの30%だけ回復する（全回復はしない）
     state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.30));
@@ -4356,6 +4367,9 @@ function updateHeaderUI() {
     document.querySelectorAll('.ui-gold-display').forEach(el => {
         el.textContent = formatNumber(state.gold);
     });
+    document.querySelectorAll('.ui-heat-display').forEach(el => {
+        el.textContent = formatNumber(Number(state.heat) || 0);
+    });
 
     const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
     const hpEl = document.getElementById('ui-hp');
@@ -4670,6 +4684,28 @@ function renderLoadoutSummary() {
 function upgradeWeaponFromTrain(uid) {
     const inst = getWeaponInstanceByUid(uid);
     if (!inst) return;
+    const baseMax = getWeaponInstanceMaxLevel(inst);
+    // 熱モード: 元の上限（レア度上限＋＋値）を超える強化は「熱」で行う。
+    if (isHeatMode() && inst.level >= baseMax) {
+        const heatMax = baseMax + WEAPON_HEAT_EXTRA_LEVELS;
+        if (inst.level >= heatMax) {
+            showToast(`熱での上限Lv.${heatMax}まで強化済みです`);
+            return;
+        }
+        const heatCost = getHeatUpgradeCost(inst.level, baseMax, 5, 1);
+        if ((Number(state.heat) || 0) < heatCost) {
+            showToast(`🔥 熱が不足しています（${heatCost}必要）`);
+            return;
+        }
+        state.heat = Math.max(0, (Number(state.heat) || 0) - heatCost);
+        inst.level += 1;
+        SoundEngine.playUI('upgrade');
+        updateHeaderUI();
+        renderTrainSlots();
+        showToast(`🔧 ${getWeaponName(inst.weaponId, inst.rarity)} を Lv.${inst.level} に強化しました（🔥${heatCost}）`);
+        saveGame(true);
+        return;
+    }
     const unlocked = getWeaponInstanceUnlockedMaxLevel(inst);
     if (inst.level >= unlocked) {
         showToast('上限到達です。研究開発で上限突破してください');
@@ -4691,7 +4727,28 @@ function upgradeWeaponFromTrain(uid) {
 
 function upgradeSephirahFromTrain(sephId) {
     if (!state.hiredSephiroth.includes(sephId)) return;
-    if (state.sephirahLevels[sephId] >= SEPHIRAH_MAX_LEVEL) {
+    const sephLv = state.sephirahLevels[sephId] || 1;
+    // 熱モード: 元の上限（1500）を超える強化は「熱」で行う。
+    if (isHeatMode() && sephLv >= SEPHIRAH_MAX_LEVEL) {
+        if (sephLv >= SEPHIRAH_HEAT_MAX_LEVEL) {
+            showToast(`このセフィラは最大Lv.${SEPHIRAH_HEAT_MAX_LEVEL}です`);
+            return;
+        }
+        const heatCost = getHeatUpgradeCost(sephLv, SEPHIRAH_MAX_LEVEL, 50, 1);
+        if ((Number(state.heat) || 0) < heatCost) {
+            showToast(`🔥 熱が不足しています（${heatCost}必要）`);
+            return;
+        }
+        state.heat = Math.max(0, (Number(state.heat) || 0) - heatCost);
+        state.sephirahLevels[sephId] = sephLv + 1;
+        SoundEngine.playUI('upgrade');
+        updateHeaderUI();
+        renderTrainSlots();
+        showToast(`👤 ${SEPHIROTH.find(s => s.id === sephId).name.split(' ')[0]} を Lv.${state.sephirahLevels[sephId]} に強化しました（🔥${heatCost}）`);
+        saveGame(true);
+        return;
+    }
+    if (sephLv >= SEPHIRAH_MAX_LEVEL) {
         showToast('このセフィラは上限まで強化済みです');
         return;
     }
@@ -4851,16 +4908,25 @@ function renderTrainSlots() {
             if (!w) { btn.hidden = true; return; }
 
             if (inst) {
-                const wMax = inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
-                const wCost = wMax ? Infinity : getWeaponInstanceUpgradeCost(inst);
-                const canAfford = Number.isFinite(wCost) && state.gold >= wCost;
+                const baseMax = getWeaponInstanceMaxLevel(inst);
+                const heatUpgrade = isHeatMode() && inst.level >= baseMax;
+                const heatMax = baseMax + WEAPON_HEAT_EXTRA_LEVELS;
+                const wMax = heatUpgrade
+                    ? inst.level >= heatMax
+                    : inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
+                const wCost = heatUpgrade
+                    ? (wMax ? Infinity : getHeatUpgradeCost(inst.level, baseMax, 5, 1))
+                    : (wMax ? Infinity : getWeaponInstanceUpgradeCost(inst));
+                const canAfford = heatUpgrade
+                    ? (Number(state.heat) || 0) >= wCost
+                    : (Number.isFinite(wCost) && state.gold >= wCost);
                 btn.hidden = false;
                 btn.disabled = wMax;
                 delete btn.dataset.upgradeRailgun;
                 btn.dataset.upgradeWeapon = inst.uid;
                 btn.classList.toggle('is-short', !wMax && !canAfford);
-                btn.textContent = wMax ? 'MAX' : `+${formatMoney(wCost)}`;
-                btn.setAttribute('aria-label', `${w.name}をLv.${inst.level + 1}へ強化。${Number.isFinite(wCost) ? `${formatMoney(wCost)}必要` : '上限'}`);
+                btn.textContent = wMax ? 'MAX' : (heatUpgrade ? `🔥${wCost}` : `+${formatMoney(wCost)}`);
+                btn.setAttribute('aria-label', `${w.name}をLv.${inst.level + 1}へ強化。${wMax ? '上限' : (heatUpgrade ? `熱${wCost}必要` : `${formatMoney(wCost)}必要`)}`);
             } else if (isRailgunWeapon(weaponId)) {
                 const rLv = getRailgunLevel();
                 const rMax = getRailgunMaxLevel();
@@ -5914,8 +5980,8 @@ function getEscortCostHpAtLevel(bossId, level) {
 
 function getEscortUpgradeCost(bossId, lv) {
     if (!ENEMY_TYPES[bossId]) return Infinity;
-    const level = Math.max(1, Math.min(ESCORT_MAX_LEVEL, Math.floor(lv) || 1));
-    if (level >= ESCORT_MAX_LEVEL) return Infinity;
+    const level = Math.max(1, Math.min(getEscortMaxLevel(), Math.floor(lv) || 1));
+    if (level >= getEscortMaxLevel()) return Infinity;
     const dpsGain = getEscortCostDpsAtLevel(bossId, level + 1) - getEscortCostDpsAtLevel(bossId, level);
     const hpGain = getEscortCostHpAtLevel(bossId, level + 1) - getEscortCostHpAtLevel(bossId, level);
     const gain = dpsGain + hpGain * ESCORT_HP_COST_WEIGHT;
@@ -6117,6 +6183,26 @@ function toggleEquipEscort(bossId) {
 
 function upgradeEscort(bossId) {
     const lv = state.escortLevels[bossId] || 1;
+    // 熱モード: 元の上限（200）を超える強化は「熱」で行う。
+    if (isHeatMode() && lv >= ESCORT_MAX_LEVEL) {
+        if (lv >= ESCORT_HEAT_MAX_LEVEL) {
+            showToast(`鹵獲機は最大Lv.${ESCORT_HEAT_MAX_LEVEL}です`);
+            return;
+        }
+        const heatCost = getHeatUpgradeCost(lv, ESCORT_MAX_LEVEL, 10, 1);
+        if ((Number(state.heat) || 0) < heatCost) {
+            showToast(`🔥 熱が不足しています（${heatCost}必要）`);
+            return;
+        }
+        state.heat = Math.max(0, (Number(state.heat) || 0) - heatCost);
+        state.escortLevels[bossId] = lv + 1;
+        SoundEngine.playUI('upgrade');
+        updateHeaderUI();
+        renderEscortTab();
+        showToast(`♻️ 鹵獲機を Lv.${lv + 1} に強化しました（🔥${heatCost}）`);
+        saveGame(true);
+        return;
+    }
     if (lv >= ESCORT_MAX_LEVEL) {
         showToast(`鹵獲機は最大Lv.${ESCORT_MAX_LEVEL}です`);
         return;
@@ -7174,7 +7260,7 @@ function loadGame() {
         if (!state.sephirahLevels || typeof state.sephirahLevels !== 'object') state.sephirahLevels = {};
         Object.keys(state.sephirahLevels).forEach(id => {
             const v = Number(state.sephirahLevels[id]);
-            state.sephirahLevels[id] = Number.isFinite(v) && v >= 1 ? Math.min(SEPHIRAH_MAX_LEVEL, Math.floor(v)) : 1;
+            state.sephirahLevels[id] = Number.isFinite(v) && v >= 1 ? Math.min(getSephirahMaxLevel(), Math.floor(v)) : 1;
         });
         if (!state.bossRecords || typeof state.bossRecords !== 'object') state.bossRecords = {};
         if (typeof state.muteBossCutscene !== 'boolean') state.muteBossCutscene = false;
@@ -7182,7 +7268,7 @@ function loadGame() {
         if (!state.escortLevels || typeof state.escortLevels !== 'object') state.escortLevels = {};
         Object.keys(state.escortLevels).forEach(id => {
             const v = Number(state.escortLevels[id]);
-            state.escortLevels[id] = Number.isFinite(v) && v >= 1 ? Math.min(ESCORT_MAX_LEVEL, Math.floor(v)) : 1;
+            state.escortLevels[id] = Number.isFinite(v) && v >= 1 ? Math.min(getEscortMaxLevel(), Math.floor(v)) : 1;
         });
         if (!state.escortDuplicateCounts || typeof state.escortDuplicateCounts !== 'object') state.escortDuplicateCounts = {};
         Object.keys(state.escortDuplicateCounts).forEach(id => {
@@ -7215,6 +7301,7 @@ function loadGame() {
         });
         if (!Array.isArray(state.hiredSephiroth)) state.hiredSephiroth = ['tiphareth'];
         if (typeof state.gold !== 'number' || !isFinite(state.gold)) state.gold = 300;
+        if (typeof state.heat !== 'number' || !isFinite(state.heat) || state.heat < 0) state.heat = 0;
         if (typeof state.stage !== 'number' || state.stage < 1) state.stage = 1;
         if (typeof state.armorLevel !== 'number' || state.armorLevel < 1) state.armorLevel = 1;
         state.armorLevel = Math.min(ARMOR_MAX_LEVEL, Math.floor(state.armorLevel));

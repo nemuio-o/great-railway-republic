@@ -266,7 +266,9 @@ function getWeaponInstanceBonus(inst) {
     const ratio = max > 1 ? (level - 1) / (max - 1) : 0;
     const cappedRatio = Math.min(1, Math.max(0, ratio));
     const plus = clampInt(inst.plus, 0, WEAPON_MAX_PLUS, 0);
-    return data.bonusAtCap * (0.20 + 0.80 * cappedRatio) + plus * WEAPON_PLUS_DAMAGE_BONUS;
+    // 熱で元の上限を超えた分は、1Lvごとに+2%の火力を加算する。
+    const overflow = Math.max(0, level - max);
+    return data.bonusAtCap * (0.20 + 0.80 * cappedRatio) + plus * WEAPON_PLUS_DAMAGE_BONUS + overflow * 0.02;
 }
 
 function getBestWeaponInstanceInList(list) {
@@ -1462,8 +1464,11 @@ function normalizeGachaState() {
         const plus = clampInt(raw.plus, 0, WEAPON_MAX_PLUS, 0);
         const data = getRarityData(raw.weaponId, raw.rarity);
         const max = data.maxLevel + plus * WEAPON_PLUS_MAX_LEVEL_BONUS;
-        const unlocked = clampInt(raw.unlockedMaxLevel, 1, max, max);
-        const level = clampInt(raw.level, 1, unlocked, 1);
+        const heatExtra = (typeof isHeatMode === 'function' && isHeatMode() && typeof WEAPON_HEAT_EXTRA_LEVELS === 'number')
+            ? WEAPON_HEAT_EXTRA_LEVELS : 0;
+        const heatMax = max + heatExtra;
+        const unlocked = clampInt(raw.unlockedMaxLevel, 1, heatMax, max);
+        const level = clampInt(raw.level, 1, heatMax, 1);
         let uid = Math.floor(Number(raw.uid));
         if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) {
             uid = nextUid++;
