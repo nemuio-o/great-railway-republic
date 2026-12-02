@@ -718,7 +718,7 @@ function triggerGrandBossUltimate(boss, isEntranceCast = false) {
         }
     } else {
         // 護衛機がいなければ本体へ
-        finalTrainDmg = capEnemyAttackDamage(calcGrandBossUltimateDamage(boss, ult));
+        finalTrainDmg = calcGrandBossUltimateDamage(boss, ult);
         state.hp = Math.max(0, state.hp - finalTrainDmg);
 
         floatingTexts.push({
@@ -880,18 +880,6 @@ function getMaxAliveEnemies() {
 // 0.28 → 0.20 へ引き下げてボスHPを約29%軽くした。
 const ENEMY_BOSS_HP_SCALE = 0.20;
 
-// 1発の被ダメージ上限（最大HPに対する割合）。
-// プレイ情報では装甲が低い/prestige直後の端末がボスの1発で即死していた
-// （例: 最大HP1,000に対して被弾約5,900）。最大HPの40%で頭打ちにして、
-// 装甲が育っていない状態でも理不尽な即死を防ぐ。
-const MAX_SINGLE_HIT_HP_RATE = 0.40;
-function capEnemyAttackDamage(dmg) {
-    const raw = Math.max(1, Math.round(Number(dmg) || 0));
-    const maxHp = Math.max(1, Number(state.maxHp) || 0);
-    const cap = Math.max(1, Math.round(maxHp * MAX_SINGLE_HIT_HP_RATE));
-    return Math.min(raw, cap);
-}
-
 function getFactionTier(faction) {
     return Math.max(0, FACTIONS.findIndex(f => f.id === faction.id));
 }
@@ -986,8 +974,7 @@ function getEnemyFactionMult(faction, tmpl) {
         : getGlobalStageMult(faction, state.stage);
     const hpMult = stageMult * bossScale * ENEMY_POWER_SCALE;
     // 攻撃力はHPほど急がせない（HPの平方根相当）。急に即死させないため。
-    // 被弾が重いというプレイ情報を受けて係数を 1.15 → 1.05 に微調整。
-    const dmgMult = Math.sqrt(stageMult) * 1.05 * ENEMY_POWER_SCALE;
+    const dmgMult = Math.sqrt(stageMult) * 1.15 * ENEMY_POWER_SCALE;
 
     return {
         hpMult,
@@ -1869,7 +1856,7 @@ function updateSimulation() {
             e.attackCd = (e.attackCd || 0) - 1;
             if (e.attackCd <= 0) {
                 const rawDmg = e.damage * traitContactMult * getActiveSkillDamageTakenMult();
-                const finalDmg = capEnemyAttackDamage(Math.max(1, Math.round(rawDmg)));
+                const finalDmg = Math.max(1, Math.round(rawDmg));
                 state.hp = Math.max(0, state.hp - finalDmg);
                 e.attackCd = Math.max(1, Math.round(48 * traitAttackIntervalMult));
                 SoundEngine.playTrainDamage();
