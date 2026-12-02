@@ -957,10 +957,9 @@ function getGlobalStageNumber(faction, stage) {
 }
 
 // 敵軍の強化を全体で軟化する係数。HP・攻撃力の両方に掛ける。
-// 1.0 が従来の強さ。0.7 で「現在の約70%の手応え」になる。
 // 報酬は据え置きなので、同じ敵から得られる資金は相対的に増える。
-// 全勢力の敵を5%弱体化（0.70 × 0.95 = 0.665）。
-const ENEMY_POWER_SCALE = 0.665;
+// 全勢力の敵の強化係数。0.5（0.7比で約71%の手応え）。
+const ENEMY_POWER_SCALE = 0.5;
 
 function getGlobalStageMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);
@@ -6665,7 +6664,7 @@ function openPrestigeConfirmModal() {
         <div class="bg-slate-800 p-3 rounded border border-slate-700 text-xs space-y-1">
             <div class="text-red-300 font-bold">【リセットされる項目】</div>
             <div>・所持資金、ステージ・勢力進行（<strong class="text-cyan-300">国連防衛軍 STAGE 1</strong>へ）</div>
-            <div>・兵装の開発状態・レベル、セフィラの雇用状態・レベル、車体装甲レベル（転生回数に応じた下限までは維持）</div>
+            <div>・兵装の開発状態・レベル、セフィラの雇用状態・レベル、車体装甲レベル（装甲は資金で強化。下限は最大Lv20）</div>
             <div class="text-emerald-300 font-bold pt-1">【永続引き継ぎされる項目】</div>
             <div>・セフィロトの木の欠片、欠片による永続強化レベル（出撃枠含む）、ボス図鑑・鹵獲記録</div>
             <div>・解放済み戦線・ビーコンキー・収集品・暗黒世界</div>
@@ -6711,9 +6710,9 @@ function executePrestige() {
 
     const fIndex = Math.max(0, FACTIONS.findIndex(f => f.id === resumeFactionId));
     state.gold = 300 + state.prestigeCount * 150 + fIndex * 250;
-    // A案: 転生直後の装甲を「転生回数に応じた下限」まで維持する。
-    // 装甲1のまま中盤の敵に即死するのを防ぐ。以降の強化・上限は従来どおり。
-    state.armorLevel = Math.min(ARMOR_MAX_LEVEL, Math.max(1, Math.floor(state.prestigeCount * 2)));
+    // 転生直後の装甲下限はごく控えめに（1/転生・最大20）。
+    // 装甲は資金を稼いで強化する前提なので、ここでは装甲1の即死だけを避ける。
+    state.armorLevel = Math.min(20, Math.max(1, Math.floor(state.prestigeCount)));
     state.maxHp = calcMaxHp();
     state.hp = state.maxHp;
     state.inWave = false;
