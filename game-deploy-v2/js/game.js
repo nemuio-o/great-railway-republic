@@ -933,7 +933,9 @@ function getTutorialStageMult(stage) {
 // 相対的に重くなり、周回して稼ぐ必要が出てくる。
 // 370ステージ通しても最終倍率は ×4.0e18 程度に収まる。
 // ============================================================
-const GLOBAL_STAGE_STEP = 1.12;
+// キャンペーンを新順序で右肩上がりにするため、1ステージ倍率を 1.12→1.08 に圧縮。
+// 南極(ant)の大ボスが 8aa4932 の実力で「ぎりぎり」になるよう調整。
+const GLOBAL_STAGE_STEP = 1.08;
 
 // 通しステージ番号を返す（チュートリアルの10ステージを含む）
 function getGlobalStageNumber(faction, stage) {
@@ -976,7 +978,7 @@ function getGlobalStageMult(faction, stage) {
 //
 // もしコインが敵HPより速く伸びると（例: コイン1.15 / 敵1.12）、進むほど
 // 楽になって壁が消え、周回が一度も発生しなくなる。
-const REWARD_STAGE_STEP = 1.12;
+const REWARD_STAGE_STEP = 1.08;
 
 function getGlobalRewardMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);

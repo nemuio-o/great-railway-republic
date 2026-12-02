@@ -1954,6 +1954,21 @@ FACTIONS.forEach((f, i) => {
     if (f) f.world = 'dark';
 });
 
+// 新キャンペーン順に沿った「通しステージ開始番号」。
+// これで順番どおり後半ほど強くなる（既存の個別オフセットは上書き）。
+// real: pol..ant, endless / dark: gew_beacon..dark_endless（暗黒は上限開放前提でさらに上）。
+const FACTION_STAGE_OFFSETS = {
+    pol: 0, un: 10, afn: 40, isl: 70, chn: 100, rus: 130, eu: 160,
+    atl: 190, usa: 220, ter: 250, corp: 280, gew: 310, ant: 340, endless: 370,
+    gew_beacon: 380, saf: 410, ohw: 440, dpf: 470, seh: 500,
+    dark_abyss: 530, dark_endless: 560
+};
+FACTIONS.forEach(f => {
+    if (Object.prototype.hasOwnProperty.call(FACTION_STAGE_OFFSETS, f.id)) {
+        f.globalStageOffset = FACTION_STAGE_OFFSETS[f.id];
+    }
+});
+
 // プレステージ「セフィロトの樹」10ノード定義
 const SEPHIROTH_TREE_NODES = [
     {
