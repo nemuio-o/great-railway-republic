@@ -1140,7 +1140,37 @@ const ENEMY_TYPES = {
     drk_mid: { id: 'drk_mid', name: '【暗黒中ボス】深淵の黒鉄装甲獣・ベヒモス・オルタ', attr: 'LAND', hp: 43200, speed: 0.54, reward: 2200, damage: 792, color: '#a855f7', radius: 40, isBoss: true },
     drk_n10: { id: 'drk_n10', name: '【暗黒ネームド】虚無海溝の魔艦・カオス・アビス', attr: 'SEA', hp: 88200, speed: 0.42, reward: 4300, damage: 1170, color: '#9333ea', radius: 48, isBoss: true },
     drk_n20: { id: 'drk_n20', name: '【暗黒ネームド】堕天の黒翼熾天使・ルシファー・ノワール', attr: 'AIR', hp: 148500, speed: 0.72, reward: 6600, damage: 1602, color: '#e879f9', radius: 46, isBoss: true },
-    drk_final: { id: 'drk_final', name: '【暗黒大ボス】暗黒世界統治神・クリフォトの王', attr: 'AIR', hp: 468000, speed: 0.35, reward: 24000, damage: 3060, color: '#f43f5e', radius: 60, isBoss: true, isGrandBoss: true }
+    drk_final: { id: 'drk_final', name: '【暗黒大ボス】暗黒世界統治神・クリフォトの王', attr: 'AIR', hp: 468000, speed: 0.35, reward: 24000, damage: 3060, color: '#f43f5e', radius: 60, isBoss: true, isGrandBoss: true },
+
+    // ===== アメリカ大西洋艦隊 (atl) =====
+    atl_mid: { id: 'atl_mid', name: '【中ボス】原子力潜水艦 USS ネプチューン', attr: 'SEA', hp: 1800, speed: 0.34, reward: 420, damage: 48, color: '#164e63', radius: 35, isBoss: true },
+    atl_n10: { id: 'atl_n10', name: '【ネームド】巨大原子力重巡洋艦 USS アトラス', attr: 'SEA', hp: 2600, speed: 0.27, reward: 620, damage: 60, color: '#334155', radius: 44, isBoss: true },
+    atl_n20: { id: 'atl_n20', name: '【ネームド】巨大原子力空母 USS コンステレーション', attr: 'SEA', hp: 3500, speed: 0.24, reward: 850, damage: 70, color: '#1e3a8a', radius: 48, isBoss: true },
+    atl_final: { id: 'atl_final', name: '【大ボス】原子力海中要塞 USS リヴァイアサン', attr: 'SEA', hp: 4800, speed: 0.20, reward: 1300, damage: 85, color: '#0c4a6e', radius: 50, isBoss: true, isGrandBoss: true },
+
+    // ===== 第二次ヨーロッパ神聖帝国 (seh) =====
+    seh_mid: { id: 'seh_mid', name: '【中ボス】黒鋼要塞戦車「ヴァルハイト」', attr: 'LAND', hp: 18500, speed: 0.28, reward: 5200, damage: 430, color: '#202b3a', radius: 34, isBoss: true },
+    seh_n10: { id: 'seh_n10', name: '【ネームド】帝国機動要塞戦車「グロース・カイザー」', attr: 'LAND', hp: 28500, speed: 0.24, reward: 8200, damage: 620, color: '#111827', radius: 42, isBoss: true },
+    seh_n20: { id: 'seh_n20', name: '【ネームド】黒翼戦略爆撃機「アーベントシュテルン」', attr: 'AIR', hp: 31000, speed: 0.42, reward: 9000, damage: 650, color: '#172033', radius: 40, isBoss: true },
+    seh_final: { id: 'seh_final', name: '【大ボス】天空機動皇都「ノイエ・ヒンメルブルク」', attr: 'AIR', hp: 52000, speed: 0.26, reward: 16000, damage: 950, color: '#0b1220', radius: 50, isBoss: true, isGrandBoss: true },
+
+    // ===== アフリカ諸国連合 (afn) =====
+    afn_mid: { id: 'afn_mid', name: '【中ボス】砂漠迷彩重戦車・サハラ・ガーディアン', attr: 'LAND', hp: 1450, speed: 0.34, reward: 460, damage: 38, color: '#a8843d', radius: 34, isBoss: true },
+    afn_n10: { id: 'afn_n10', name: '【ネームド】砂嵐突破重戦車・サンドストーム・レックス', attr: 'LAND', hp: 2250, speed: 0.31, reward: 720, damage: 58, color: '#c49a45', radius: 39, isBoss: true },
+    afn_n20: { id: 'afn_n20', name: '【ネームド】多脚式超長距離重砲兵器・バアル・シージウォーカー', attr: 'LAND', hp: 3150, speed: 0.27, reward: 980, damage: 76, color: '#8b7650', radius: 43, isBoss: true },
+    afn_final: { id: 'afn_final', name: '【大ボス】地中潜航型巨大蛇行兵器・アペプ・アンダーデューン', attr: 'LAND', hp: 4400, speed: 0.24, reward: 1450, damage: 96, color: '#66502d', radius: 50, isBoss: true, isGrandBoss: true },
+
+    // ===== 暗黒帝国石油採掘プラント基地 (dpf) =====
+    dpf_mid: { id: 'dpf_mid', name: '【中ボス】ディーゼル重装甲戦車・ブラック・タール', attr: 'LAND', hp: 1550, speed: 0.32, reward: 480, damage: 42, color: '#78350f', radius: 35, isBoss: true },
+    dpf_n10: { id: 'dpf_n10', name: '【ネームド】超重ディーゼル突破戦車・ヘルファイア・ドーザー', attr: 'LAND', hp: 2350, speed: 0.28, reward: 760, damage: 62, color: '#92400e', radius: 40, isBoss: true },
+    dpf_n20: { id: 'dpf_n20', name: '【ネームド】多発ディーゼル重爆撃機・ナイトメア・ハウラー', attr: 'AIR', hp: 2850, speed: 0.38, reward: 940, damage: 72, color: '#52525b', radius: 42, isBoss: true },
+    dpf_final: { id: 'dpf_final', name: '【大ボス】超大型ディーゼル採掘機動要塞・アビス・デリック', attr: 'LAND', hp: 4650, speed: 0.22, reward: 1550, damage: 102, color: '#292524', radius: 52, isBoss: true, isGrandBoss: true },
+
+    // ===== 国際連合世界高速道路オーシャンハイウェイ (ohw) =====
+    ohw_mid: { id: 'ohw_mid', name: '【中ボス】異界国連海軍・重巡洋艦アトランティス', attr: 'SEA', hp: 50400, speed: 0.46, reward: 2500, damage: 900, color: '#14b8a6', radius: 42, isBoss: true },
+    ohw_n10: { id: 'ohw_n10', name: '【ネームド】異界国連海軍総旗艦・超大型航空母艦ブルー・ホライゾン', attr: 'SEA', hp: 108000, speed: 0.42, reward: 5200, damage: 1350, color: '#0ea5e9', radius: 48, isBoss: true },
+    ohw_n20: { id: 'ohw_n20', name: '【ネームド】異界国連空軍・高高度戦略迎撃機セラフィム・ランサー', attr: 'AIR', hp: 186000, speed: 0.72, reward: 8500, damage: 1920, color: '#60a5fa', radius: 46, isBoss: true },
+    ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 540000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true }
 };
 
 // 各大ボスの固有特性。属性相性とは別に、攻略のリズムを変える修飾効果を持たせる。
@@ -1202,6 +1232,26 @@ const BOSS_TRAITS = {
         name: '虚無の帳', desc: '被ダメージ -20% / 8秒ごとに2%回復 / HP40%以下で攻撃力 +80%。',
         damageTakenMult: 0.80, regenPct: 0.02, regenInterval: 480,
         enrageHp: 0.40, enrageAtkMult: 1.80
+    },
+    atl_final: {
+        name: '深海原子炉・絶対防衛機構', desc: '被ダメージ25%軽減。8秒ごとに最大HPの2%を自己修復する。',
+        damageTakenMult: 0.75, regenPct: 0.02, regenInterval: 480
+    },
+    seh_final: {
+        name: '皇都防衛シールド', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。',
+        damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45
+    },
+    dpf_final: {
+        name: '深淵ディーゼル炉心', desc: '被ダメージを20%軽減。HP40%以下で攻撃力が大幅に上昇する。',
+        damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.60
+    },
+    afn_final: {
+        name: '地中潜航多層装甲', desc: '被ダメージを15%軽減する。',
+        damageTakenMult: 0.85
+    },
+    ohw_final: {
+        name: '異界統合防空管制網', desc: '被ダメージ -12%。さらに攻撃間隔を10%短縮する。',
+        damageTakenMult: 0.88, attackIntervalMult: 0.90
     }
 };
 
@@ -1361,6 +1411,61 @@ const GRAND_BOSS_ULTIMATES = {
         healRatio: 0.10,
         entranceQuote: '「セフィロトの樹の逆位にして暗黒世界の王――クリフォトの深淵が貴様らの鉄路を飲み込む！」',
         castQuote: '「生命の樹の反転――終焉の黙示録発動！」'
+    },
+    atl_final: {
+        name: '深海核融合砲・アビスブレイカー',
+        style: 'beam',
+        color: '#0891b2',
+        secondaryColor: '#67e8f9',
+        interval: 350,
+        dmgMult: 2.15,
+        healRatio: 0.08,
+        entranceQuote: '「こちらは大西洋艦隊旗艦、リヴァイアサン。深海原子炉、臨界出力に到達。海底より浮上する絶対防衛要塞の力を思い知れ！」',
+        castQuote: '「全原子炉出力を主砲へ集中――深海核融合砲・アビスブレイカー！！」'
+    },
+    seh_final: {
+        name: '皇都全砲門解放・ブルーコメット',
+        style: 'missiles',
+        color: '#38bdf8',
+        secondaryColor: '#0f172a',
+        interval: 360,
+        dmgMult: 1.90,
+        healRatio: 0,
+        entranceQuote: '「天空機動皇都ノイエ・ヒンメルブルク、作戦空域に到達。帝国の全防衛機構を起動する！」',
+        castQuote: '「全砲門、目標を捕捉。青き流星の雨を降らせよ――ブルーコメット発射！」'
+    },
+    dpf_final: {
+        name: 'アビス・デリック重油圧壊爆撃',
+        style: 'missiles',
+        color: '#f97316',
+        secondaryColor: '#a8a29e',
+        interval: 350,
+        dmgMult: 2.00,
+        healRatio: 0.05,
+        entranceQuote: '「暗黒帝国石油採掘プラント基地、最終採掘兵器アビス・デリック起動。大地の底に眠る黒い血脈ごと、貴様らを飲み込んでやろう！」',
+        castQuote: '「主機関、臨界過給！採掘ドリル展開、重油圧壊弾頭――アビス・デリック、フルバースト！！」'
+    },
+    afn_final: {
+        name: 'アンダーデューン・サンドブレイク',
+        style: 'nova',
+        color: '#b8873b',
+        secondaryColor: '#f4d28a',
+        interval: 360,
+        dmgMult: 2.00,
+        healRatio: 0.04,
+        entranceQuote: '「アフリカ諸国連合防衛軍、最終防衛兵器アペプを解放する。砂の下に潜むものの恐怖を、その身で知るがいい！」',
+        castQuote: '「地中推進機関、最大出力――地殻破砕、アンダーデューン・サンドブレイク！！」'
+    },
+    ohw_final: {
+        name: 'オーシャン・オーバーラン・ミサイルストーム',
+        style: 'missiles',
+        color: '#22d3ee',
+        secondaryColor: '#60a5fa',
+        interval: 330,
+        dmgMult: 2.25,
+        healRatio: 0,
+        entranceQuote: '「異界国際連合最高防衛司令部より通告する。オーシャンハイウェイ全域の防衛権限を最終段階へ移行――アストラル・ノア、戦闘空域へ展開！」',
+        castQuote: '「全航空母艦・全戦略航空隊へ命令！全ミサイル発射管制を同期せよ――オーシャン・オーバーラン、発動！」'
     }
 };
 
@@ -1430,7 +1535,32 @@ const BOSS_LORE = {
     drk_mid: { rank: '暗黒中ボス (STAGE 5/15/25)', lore: '暗黒世界の負のエーテルを纏った黒鉄の重装獣。現実世界の兵器常識を覆す圧倒的な質量と再生能力を持つ。' },
     drk_n10: { rank: '暗黒ネームド (STAGE 10)', lore: '暗黒世界の黒い海を航行する呪われた超弩級戦艦。無数の砲門から深淵のエネルギー弾を斉射する。' },
     drk_n20: { rank: '暗黒ネームド (STAGE 20)', lore: '12枚の漆黒の翼を持つ暗黒世界の空の支配者。光の速度に匹敵する軌跡を描きながら空襲を仕掛ける。' },
-    drk_final: { rank: '暗黒大ボス (STAGE 30)', lore: '暗黒世界統治神。必殺技【クリフォト深淵・終焉の黙示録】で終末の深淵波動と自己再生を発動する。' }
+    drk_final: { rank: '暗黒大ボス (STAGE 30)', lore: '暗黒世界統治神。必殺技【クリフォト深淵・終焉の黙示録】で終末の深淵波動と自己再生を発動する。' },
+
+    atl_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '原子力潜水艦。複数方向へ魚雷を放つ海軍特化の中ボス。' },
+    atl_n10: { rank: 'ネームド (STAGE 10)', lore: '巨大原子力重巡洋艦。前後主砲塔から時間差で重砲斉射を行う。' },
+    atl_n20: { rank: 'ネームド (STAGE 20)', lore: '巨大原子力空母。艦載機による波状攻撃で前線を制圧する。' },
+    atl_final: { rank: '大ボス (STAGE 30)', lore: '原子力海中要塞。深海核融合砲【アビスブレイカー】で戦場を薙ぎ払う。' },
+
+    seh_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '黒鋼の要塞戦車。基地管制塔のような上部構造を持つ重戦車。' },
+    seh_n10: { rank: 'ネームド (STAGE 10)', lore: '帝国機動要塞戦車。多層装甲と複数砲塔を備えた移動基地。' },
+    seh_n20: { rank: 'ネームド (STAGE 20)', lore: '黒翼戦略爆撃機。全翼機の中央に青いコックピットを備える。' },
+    seh_final: { rank: '大ボス (STAGE 30)', lore: '天空機動皇都。必殺技【ブルーコメット】で全砲門を解放する。' },
+
+    afn_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '砂漠迷彩の重戦車。砂塵に紛れて進軍する。' },
+    afn_n10: { rank: 'ネームド (STAGE 10)', lore: '砂嵐突破の強化型重戦車。長砲身で遠距離から撃ち抜く。' },
+    afn_n20: { rank: 'ネームド (STAGE 20)', lore: '多脚式超長距離重砲。複数の脚で大地を掴み砲撃する。' },
+    afn_final: { rank: '大ボス (STAGE 30)', lore: '地中潜航型巨大蛇行兵器。必殺技【アンダーデューン・サンドブレイク】で地殻を破砕する。' },
+
+    dpf_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'ディーゼル重装甲戦車。重油機関を装甲で覆った重量級車体。' },
+    dpf_n10: { rank: 'ネームド (STAGE 10)', lore: '超重ディーゼル突破戦車。前面排土ブレードで陣地を押し潰す。' },
+    dpf_n20: { rank: 'ネームド (STAGE 20)', lore: '多発ディーゼル重爆撃機。多数のエンジンポッドを備える。' },
+    dpf_final: { rank: '大ボス (STAGE 30)', lore: '超大型ディーゼル採掘機動要塞。必殺技【アビス・デリック重油圧壊爆撃】で大地ごと破壊する。' },
+
+    ohw_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '異界国連海軍の重巡洋艦。前後主砲で海上封鎖を行う。' },
+    ohw_n10: { rank: 'ネームド (STAGE 10)', lore: '異界国連海軍総旗艦の超大型空母。艦載機を次々と発進させる。' },
+    ohw_n20: { rank: 'ネームド (STAGE 20)', lore: '高高度戦略迎撃機。翼端ミサイルで広域を制圧する。' },
+    ohw_final: { rank: '大ボス (STAGE 30)', lore: '超大型空中戦略要塞。必殺技【オーシャン・オーバーラン】で全ミサイルを斉射する。' }
 };
 
 // 1. レリック（勢力制圧報酬：すべて「○○のビーコンキー」・バフ効果なし）
@@ -1711,6 +1841,89 @@ const FACTIONS = [
         bosses: { mid: 'gwb_mid', n10: 'gwb_final', n20: 'drk_n20', final: 'drk_final' },
         cutinQuote: '「暗黒の深淵そのものが貴様らを試している――終わりなき暗黒の戦場へようこそ、アイン・ソフ・オウル！」',
         desc: '【暗黒世界エンドコンテンツ】暗黒世界のボスたちが幾重にも重なって襲来する極限の無限戦場！'
+    },
+    // ===== 追加勢力 =====
+    // globalStageOffset により、既存勢力の通しステージ番号を変えずに難度を個別設定する。
+    {
+        id: 'atl',
+        world: 'real',
+        name: 'アメリカ大西洋艦隊',
+        subtitle: 'UNITED STATES ATLANTIC FLEET',
+        stageCount: 30,
+        globalStageOffset: 10,
+        powerMult: 2.2,
+        rewardMult: 2.0,
+        themeColor: '#2563eb',
+        skyTop: '#050b18',
+        skyBottom: '#12304b',
+        bosses: { mid: 'atl_mid', n10: 'atl_n10', n20: 'atl_n20', final: 'atl_final' },
+        cutinQuote: '「こちらはアメリカ大西洋艦隊。全艦、戦闘配置につけ。原子力艦隊の力を見せてやれ――大西洋の制海権は決して渡さん！」',
+        desc: 'アメリカ合衆国の大西洋方面を管轄する強大な海軍戦力。原子力潜水艦、巨大原子力重巡洋艦、原子力空母、そして海中要塞を擁する海軍特化型艦隊。'
+    },
+    {
+        id: 'seh',
+        world: 'real',
+        name: '第二次ヨーロッパ神聖帝国',
+        subtitle: 'SECOND HOLY EMPIRE OF EUROPE',
+        stageCount: 30,
+        globalStageOffset: 25,
+        powerMult: 4.2,
+        rewardMult: 3.8,
+        themeColor: '#38bdf8',
+        skyTop: '#050914',
+        skyBottom: '#17243a',
+        bosses: { mid: 'seh_mid', n10: 'seh_n10', n20: 'seh_n20', final: 'seh_final' },
+        cutinQuote: '「帝国中枢より全軍へ通達。黒鋼の機動要塞を前進させよ。天空の翼も展開、我らの新秩序を鉄路の果てまで知らしめるのだ！」',
+        desc: '黒い近未来装甲と青い発光窓を備えた移動要塞戦車、そして重武装航空部隊を擁する新生帝国。地上の機動基地と空中要塞を連携させ、圧倒的な火力で戦場を制圧する。'
+    },
+    {
+        id: 'afn',
+        world: 'real',
+        name: 'アフリカ諸国連合',
+        subtitle: 'AFRICAN NATIONS UNION DEFENSE FORCES',
+        stageCount: 30,
+        globalStageOffset: 10,
+        powerMult: 2.4,
+        rewardMult: 2.2,
+        themeColor: '#d6a84f',
+        skyTop: '#17130d',
+        skyBottom: '#604321',
+        bosses: { mid: 'afn_mid', n10: 'afn_n10', n20: 'afn_n20', final: 'afn_final' },
+        cutinQuote: '「アフリカ諸国連合防衛軍、全戦線へ通達。砂漠の防衛線を突破させるな。重戦車隊、多脚砲兵隊、地中機動兵器――全戦力を展開せよ！」',
+        desc: 'アフリカ大陸の諸国が共同防衛のために結成した統合軍。砂漠用重戦車と多脚式重砲、地中潜航型の巨大兵器を中核とする陸上戦力を展開する。'
+    },
+    {
+        id: 'dpf',
+        world: 'dark',
+        name: '暗黒帝国石油採掘プラント基地',
+        subtitle: 'DARK EMPIRE PETROLEUM EXTRACTION COMPLEX',
+        stageCount: 30,
+        globalStageOffset: 40,
+        powerMult: 2.6,
+        rewardMult: 2.3,
+        themeColor: '#d97706',
+        skyTop: '#090909',
+        skyBottom: '#3b2415',
+        bosses: { mid: 'dpf_mid', n10: 'dpf_n10', n20: 'dpf_n20', final: 'dpf_final' },
+        cutinQuote: '「暗黒帝国石油採掘プラント基地、全機関始動。燃料供給は無制限、装甲部隊と航空打撃群を発進させよ。すべてを黒煙の底へ沈めるのだ！」',
+        desc: '暗黒帝国が石油採掘・精製施設を軍事要塞化した巨大拠点。重油駆動の陸上装甲兵器と多発ディーゼル航空兵器を主力とし、最終兵器として採掘設備を転用した超大型機動要塞を投入する。'
+    },
+    {
+        id: 'ohw',
+        world: 'dark',
+        secretUntilUnlocked: true,
+        name: '国際連合世界高速道路オーシャンハイウェイ',
+        subtitle: 'UNITED NATIONS INTERWORLD OCEAN HIGHWAY DEFENSE FORCE',
+        stageCount: 30,
+        globalStageOffset: 385,
+        powerMult: 92000.0,
+        rewardMult: 13000.0,
+        themeColor: '#22d3ee',
+        skyTop: '#03131f',
+        skyBottom: '#07506b',
+        bosses: { mid: 'ohw_mid', n10: 'ohw_n10', n20: 'ohw_n20', final: 'ohw_final' },
+        cutinQuote: '「こちらは異界国際連合・世界高速道路防衛司令部。海上高速路『オーシャンハイウェイ』は全異界市民を結ぶ生命線である。侵入列車アイン・ソフ・オウルを敵性勢力と認定――海空統合防衛網、全域交戦開始！」',
+        desc: '【異世界海洋戦線・全30ステージ】異世界の国際連合が管理する世界規模の海上高速道路「オーシャンハイウェイ」を守る防衛軍。海軍の大型艦艇と空軍の高高度航空戦力を組み合わせた海空統合防衛体制を敷いている。'
     }
 ];
 

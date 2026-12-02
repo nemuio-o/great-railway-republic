@@ -262,6 +262,18 @@ function getStageWaveConfig(faction, stage) {
         return { queue, previewCounts };
     }
 
+    // アメリカ大西洋艦隊は「海軍のみ」。共通雑魚のうち海軍系は destroyer のみのため、
+    // 通常ウェーブを駆逐艦だけで構成する（他勢力には影響しない）。
+    if (faction.id === 'atl') {
+        const destroyerOnly = 3 + Math.floor(stage * 0.35);
+        for (let w = 0; w < destroyerOnly; w++) addUnit('destroyer', 1);
+        if (stage === 30) addUnit(faction.bosses.final, 1);
+        else if (stage === 20) addUnit(faction.bosses.n20, 1);
+        else if (stage === 10) addUnit(faction.bosses.n10, 1);
+        else if (stage % 5 === 0) addUnit(faction.bosses.mid, 1);
+        return { queue, previewCounts };
+    }
+
     // 1ウェーブあたりの総数。終盤でも 40体前後に収め、処理落ちを避ける。
     const infCount = 4 + Math.floor(Math.min(6, tierFactor * 0.5)) + Math.floor(stage * 0.26);
     const jetCount = (stage >= 2 || tierFactor >= 1) ? (2 + Math.floor(Math.min(4, tierFactor * 0.35)) + Math.floor(stage * 0.18)) : 0;
@@ -832,7 +844,12 @@ const FACTION_DISTRICTS = {
     endless: ['現実無限戦区', '因果外縁帯', '終端座標区'],
     gew_beacon: ['反転ビーコン回廊', '暗黒橋頭堡区', '次元境界帯'],
     dark_abyss: ['クリフォト深層線', '深淵エーテル帯', '虚無海溝区'],
-    dark_endless: ['暗黒無限領域', '終焉座標帯', 'オメガ区']
+    dark_endless: ['暗黒無限領域', '終焉座標帯', 'オメガ区'],
+    atl: ['北大西洋哨戒海域', 'バミューダ防衛海域', '大西洋深海要塞区域'],
+    seh: ['ライン黒鋼工業防衛区', 'アルプス帝国航空要塞区', '北海皇都機動防衛圏'],
+    afn: ['サハラ砂漠横断線', 'サヘル防衛回廊', '東アフリカ大地溝帯戦区'],
+    dpf: ['黒油田第七採掘区', '暗黒帝国重油精製回廊', '深淵ディーゼル機関要塞区'],
+    ohw: ['東方環海高速航路', '中央大洋連絡線', '異界環状海上高速路']
 };
 
 function getDistrictName(faction, stage, meters) {
@@ -918,6 +935,12 @@ const GLOBAL_STAGE_STEP = 1.12;
 
 // 通しステージ番号を返す（チュートリアルの10ステージを含む）
 function getGlobalStageNumber(faction, stage) {
+    // 追加勢力は globalStageOffset で難度を個別指定する。
+    // これにより、既存勢力の通し番号（＝難易度カーブ）を一切変えずに追加できる。
+    const explicitOffset = Number(faction && faction.globalStageOffset);
+    if (Number.isFinite(explicitOffset)) {
+        return Math.max(1, Math.floor(explicitOffset) + Math.max(1, Math.floor(stage) || 1));
+    }
     let n = 0;
     for (const f of FACTIONS) {
         if (f.id === faction.id || f.isEndless) {
@@ -1350,6 +1373,19 @@ function handleStageVictory() {
         if (!Array.isArray(state.runClearedFactions)) state.runClearedFactions = [];
         if (!state.runClearedFactions.includes(faction.id)) {
             state.runClearedFactions.push(faction.id);
+        }
+
+        // 追加勢力の解放（既存勢力の進行・解放条件には影響させない）
+        if (faction.id === 'ter') {
+            ['atl', 'seh', 'afn'].forEach(fid => {
+                if (!state.unlockedFactions.includes(fid)) state.unlockedFactions.push(fid);
+            });
+        }
+        if (faction.id === 'ant' && !state.unlockedFactions.includes('dpf')) {
+            state.unlockedFactions.push('dpf');
+        }
+        if (faction.id === 'dark_abyss' && !state.unlockedFactions.includes('ohw')) {
+            state.unlockedFactions.push('ohw');
         }
 
         const keyItem = BEACON_KEYS.find(k => k.factionId === faction.id);
@@ -2701,6 +2737,686 @@ function drawEnemySprite(ctx, unit, x, y, faction) {
             }
             ctx.fillStyle = '#09090b';
             ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+            break;
+        }
+        case 'atl_mid': {
+            ctx.fillStyle = '#164e63';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.25, 0);
+            ctx.lineTo(-r * 0.85, -r * 0.42);
+            ctx.lineTo(r * 0.85, -r * 0.42);
+            ctx.lineTo(r * 1.3, 0);
+            ctx.lineTo(r * 0.85, r * 0.42);
+            ctx.lineTo(-r * 0.85, r * 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#0e7490';
+            ctx.fillRect(-r * 0.25, -r * 0.75, r * 0.55, r * 0.36);
+            ctx.fillStyle = '#67e8f9';
+            ctx.fillRect(-r * 0.12, -r * 0.83, r * 0.28, r * 0.12);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(r * 0.75, -r * 0.20, r * 0.35, r * 0.12);
+            ctx.fillRect(r * 0.75, r * 0.08, r * 0.35, r * 0.12);
+            ctx.fillStyle = '#083344';
+            ctx.fillRect(-r * 1.30, -r * 0.12, r * 0.22, r * 0.24);
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.arc(-r * 0.1, 0, r * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'atl_n10': {
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.35, 0);
+            ctx.lineTo(-r * 1.05, -r * 0.42);
+            ctx.lineTo(r * 1.05, -r * 0.42);
+            ctx.lineTo(r * 1.35, 0);
+            ctx.lineTo(r * 1.05, r * 0.42);
+            ctx.lineTo(-r * 1.05, r * 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-r * 0.95, -r * 0.35, r * 1.9, r * 0.55);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(r * 0.35, -r * 0.65, r * 0.45, r * 0.30);
+            ctx.fillRect(r * 0.65, -r * 0.58, r * 0.55, r * 0.10);
+            ctx.fillRect(r * 0.65, -r * 0.45, r * 0.55, r * 0.10);
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-r * 0.90, -r * 0.60, r * 0.42, r * 0.30);
+            ctx.fillRect(-r * 1.10, -r * 0.55, r * 0.38, r * 0.09);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-r * 0.25, -r * 0.85, r * 0.55, r * 0.45);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 0.08, -r * 0.98, r * 0.20, r * 0.12);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-r * 0.20, r * 0.12, r * 0.50, r * 0.20);
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.arc(0, r * 0.25, r * 0.10, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'atl_n20': {
+            ctx.fillStyle = '#1e3a8a';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.45, 0);
+            ctx.lineTo(-r * 1.10, -r * 0.38);
+            ctx.lineTo(r * 1.15, -r * 0.38);
+            ctx.lineTo(r * 1.45, 0);
+            ctx.lineTo(r * 1.15, r * 0.38);
+            ctx.lineTo(-r * 1.10, r * 0.38);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-r * 1.30, -r * 0.48, r * 2.55, r * 0.30);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(-r * 1.10, -r * 0.38, r * 2.10, r * 0.035);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-r * 0.15, -r * 0.95, r * 0.48, r * 0.46);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 0.02, -r * 1.12, r * 0.18, r * 0.18);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.85, -r * 0.18);
+            ctx.lineTo(-r * 0.55, -r * 0.25);
+            ctx.lineTo(-r * 0.45, -r * 0.18);
+            ctx.lineTo(-r * 0.55, -r * 0.11);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(r * 0.45, -r * 0.18);
+            ctx.lineTo(r * 0.75, -r * 0.25);
+            ctx.lineTo(r * 0.85, -r * 0.18);
+            ctx.lineTo(r * 0.75, -r * 0.11);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.arc(0, r * 0.20, r * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'atl_final': {
+            ctx.fillStyle = '#082f49';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.45, 0);
+            ctx.lineTo(-r * 1.15, -r * 0.65);
+            ctx.lineTo(r * 1.10, -r * 0.65);
+            ctx.lineTo(r * 1.45, 0);
+            ctx.lineTo(r * 1.10, r * 0.65);
+            ctx.lineTo(-r * 1.15, r * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#164e63';
+            ctx.fillRect(-r * 0.85, -r * 0.85, r * 1.65, r * 0.45);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-r * 0.30, -r * 1.12, r * 0.65, r * 0.30);
+            ctx.fillStyle = '#67e8f9';
+            ctx.fillRect(-r * 0.12, -r * 1.25, r * 0.30, r * 0.13);
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(r * 0.75, -r * 0.40, r * 0.45, r * 0.20);
+            ctx.fillRect(r * 0.75, -r * 0.10, r * 0.45, r * 0.20);
+            ctx.fillRect(r * 0.75, r * 0.20, r * 0.45, r * 0.20);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-r * 1.10, -r * 0.45, r * 0.42, r * 0.90);
+            ctx.fillStyle = '#155e75';
+            ctx.fillRect(-r * 0.75, -r * 0.55, r * 1.45, r * 0.14);
+            ctx.fillRect(-r * 0.75, r * 0.40, r * 1.45, r * 0.14);
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
+            ctx.stroke();
+            break;
+        }
+        case 'seh_mid': {
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(-r * 1.15, -5, r * 2.3, 17);
+            ctx.fillStyle = '#273449';
+            ctx.fillRect(-r * 0.72, -15, r * 1.45, 11);
+            ctx.fillRect(-r * 0.28, -23, r * 0.72, 9);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 0.58, -12, r * 0.34, 4);
+            ctx.fillRect(r * 0.12, -12, r * 0.34, 4);
+            ctx.fillRect(-r * 1.35, -2, r * 0.7, 4);
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.9, 13);
+            ctx.lineTo(r * 0.9, 13);
+            ctx.stroke();
+            break;
+        }
+        case 'seh_n10': {
+            ctx.fillStyle = '#080d18';
+            ctx.fillRect(-r * 1.28, -3, r * 2.56, 18);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-r * 0.92, -15, r * 1.84, 13);
+            ctx.fillRect(-r * 0.42, -27, r * 0.9, 13);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(-r * 1.42, -11, r * 0.78, 6);
+            ctx.fillRect(r * 0.64, -11, r * 0.78, 6);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 0.27, -23, r * 0.56, 5);
+            ctx.fillRect(-r * 0.78, -11, r * 0.38, 4);
+            ctx.fillRect(r * 0.40, -11, r * 0.38, 4);
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-r * 1.48, 11, r * 2.96, 4);
+            break;
+        }
+        case 'seh_n20': {
+            ctx.fillStyle = '#080d18';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.35, 0);
+            ctx.lineTo(-r * 0.35, -r * 0.52);
+            ctx.lineTo(r * 0.72, -r * 0.88);
+            ctx.lineTo(r * 0.48, -r * 0.18);
+            ctx.lineTo(r * 1.18, 0);
+            ctx.lineTo(r * 0.48, r * 0.18);
+            ctx.lineTo(r * 0.72, r * 0.88);
+            ctx.lineTo(-r * 0.35, r * 0.52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 0.18, -5, r * 0.48, 10);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-r * 0.75, -r * 0.28, r * 0.28, 5);
+            ctx.fillRect(-r * 0.75, r * 0.18, r * 0.28, 5);
+            break;
+        }
+        case 'seh_final': {
+            ctx.fillStyle = '#050914';
+            ctx.fillRect(-r * 1.25, -r * 0.22, r * 2.5, r * 0.72);
+            ctx.fillStyle = '#111c2e';
+            ctx.fillRect(-r * 0.92, -r * 0.62, r * 0.72, r * 0.42);
+            ctx.fillRect(-r * 0.12, -r * 0.78, r * 0.82, r * 0.58);
+            ctx.fillRect(r * 0.72, -r * 0.48, r * 0.42, r * 0.28);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-r * 1.42, r * 0.28, r * 2.84, r * 0.18);
+            ctx.fillStyle = '#38bdf8';
+            for (let i = 0; i < 5; i++) {
+                ctx.fillRect(-r * 0.82 + i * r * 0.34, -r * 0.48, r * 0.16, r * 0.09);
+                ctx.fillRect(-r * 0.82 + i * r * 0.34, -r * 0.02, r * 0.16, r * 0.08);
+            }
+            ctx.fillRect(-r * 0.02, -r * 0.68, r * 0.42, r * 0.10);
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.08, r * 1.32, r * 0.34, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#0b1220';
+            ctx.fillRect(-r * 0.92, r * 0.48, r * 0.34, r * 0.18);
+            ctx.fillRect(r * 0.58, r * 0.48, r * 0.34, r * 0.18);
+            break;
+        }
+        case 'afn_mid': {
+            ctx.fillStyle = '#59452b';
+            ctx.fillRect(-r * 1.25, 5, r * 2.5, 13);
+            ctx.fillStyle = '#b08a43';
+            ctx.fillRect(-r * 1.15, 8, r * 2.3, 5);
+            ctx.fillStyle = '#a8843d';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.65, 5);
+            ctx.lineTo(-r * 0.48, -r * 0.38);
+            ctx.lineTo(r * 0.48, -r * 0.38);
+            ctx.lineTo(r * 0.68, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#d6b66c';
+            ctx.fillRect(r * 0.35, -r * 0.30, r * 1.05, 5);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(-r * 0.12, -r * 0.25, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'afn_n10': {
+            ctx.fillStyle = '#493820';
+            ctx.fillRect(-r * 1.35, 6, r * 2.7, 15);
+            ctx.fillStyle = '#d0a34b';
+            ctx.fillRect(-r * 1.25, 9, r * 2.5, 5);
+            ctx.fillStyle = '#70532c';
+            ctx.fillRect(-r * 1.05, 4, r * 2.1, 4);
+            ctx.fillStyle = '#9a7438';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.72, 6);
+            ctx.lineTo(-r * 0.58, -r * 0.55);
+            ctx.lineTo(r * 0.48, -r * 0.55);
+            ctx.lineTo(r * 0.78, 4);
+            ctx.lineTo(r * 0.45, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#d6b66c';
+            ctx.fillRect(r * 0.35, -r * 0.42, r * 1.35, 6);
+            ctx.fillStyle = '#ead39a';
+            ctx.fillRect(r * 1.55, -r * 0.46, r * 0.18, 8);
+            ctx.fillStyle = '#6b512d';
+            ctx.fillRect(-r * 0.95, -r * 0.78, r * 0.48, 8);
+            ctx.fillRect(-r * 0.95, -r * 0.58, r * 0.48, 8);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(-r * 0.12, -r * 0.45, 4, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'afn_n20': {
+            ctx.strokeStyle = '#6b5738';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.35, 0);
+            ctx.lineTo(-r * 0.92, r * 0.55);
+            ctx.lineTo(-r * 1.28, r * 0.48);
+            ctx.moveTo(-r * 0.28, 2);
+            ctx.lineTo(-r * 0.72, r * 0.88);
+            ctx.lineTo(-r * 1.05, r * 0.92);
+            ctx.moveTo(r * 0.35, 0);
+            ctx.lineTo(r * 0.92, r * 0.55);
+            ctx.lineTo(r * 1.28, r * 0.48);
+            ctx.moveTo(r * 0.28, 2);
+            ctx.lineTo(r * 0.72, r * 0.88);
+            ctx.lineTo(r * 1.05, r * 0.92);
+            ctx.moveTo(-r * 0.35, -2);
+            ctx.lineTo(-r * 0.92, -r * 0.55);
+            ctx.lineTo(-r * 1.25, -r * 0.62);
+            ctx.moveTo(r * 0.35, -2);
+            ctx.lineTo(r * 0.92, -r * 0.55);
+            ctx.lineTo(r * 1.25, -r * 0.62);
+            ctx.stroke();
+            ctx.fillStyle = '#b08a43';
+            ctx.fillRect(-r * 1.38, r * 0.40, 12, 7);
+            ctx.fillRect(-r * 1.15, r * 0.84, 12, 7);
+            ctx.fillRect(r * 1.18, r * 0.40, 12, 7);
+            ctx.fillRect(r * 0.95, r * 0.84, 12, 7);
+            ctx.fillRect(-r * 1.35, -r * 0.72, 12, 7);
+            ctx.fillRect(r * 1.12, -r * 0.72, 12, 7);
+            ctx.fillStyle = '#51432d';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.78, r * 0.28);
+            ctx.lineTo(-r * 0.58, -r * 0.48);
+            ctx.lineTo(r * 0.55, -r * 0.48);
+            ctx.lineTo(r * 0.82, r * 0.25);
+            ctx.lineTo(r * 0.45, r * 0.55);
+            ctx.lineTo(-r * 0.48, r * 0.55);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#c4a15c';
+            ctx.fillRect(-r * 0.12, -r * 0.83, r * 0.28, r * 0.48);
+            ctx.fillRect(-r * 0.05, -r * 1.08, r * 0.14, r * 0.32);
+            ctx.fillStyle = '#d6b66c';
+            ctx.fillRect(-r * 0.82, -r * 0.22, r * 0.48, 5);
+            ctx.fillRect(r * 0.34, -r * 0.22, r * 0.48, 5);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'afn_final': {
+            ctx.fillStyle = '#3f3524';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.30, 8);
+            ctx.lineTo(-r * 1.08, -r * 0.35);
+            ctx.lineTo(-r * 0.72, -r * 0.58);
+            ctx.lineTo(-r * 0.38, -r * 0.22);
+            ctx.lineTo(-r * 0.05, -r * 0.62);
+            ctx.lineTo(r * 0.28, -r * 0.28);
+            ctx.lineTo(r * 0.62, -r * 0.55);
+            ctx.lineTo(r * 0.92, -r * 0.12);
+            ctx.lineTo(r * 1.25, 4);
+            ctx.lineTo(r * 0.88, r * 0.48);
+            ctx.lineTo(r * 0.48, r * 0.24);
+            ctx.lineTo(r * 0.12, r * 0.58);
+            ctx.lineTo(-r * 0.22, r * 0.22);
+            ctx.lineTo(-r * 0.58, r * 0.55);
+            ctx.lineTo(-r * 0.92, r * 0.18);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#b08a43';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.90, -r * 0.30);
+            ctx.lineTo(-r * 0.72, r * 0.22);
+            ctx.moveTo(-r * 0.35, -r * 0.30);
+            ctx.lineTo(-r * 0.20, r * 0.22);
+            ctx.moveTo(r * 0.18, -r * 0.28);
+            ctx.lineTo(r * 0.30, r * 0.22);
+            ctx.moveTo(r * 0.62, -r * 0.28);
+            ctx.lineTo(r * 0.72, r * 0.20);
+            ctx.stroke();
+            ctx.fillStyle = '#8b6b35';
+            ctx.beginPath();
+            ctx.moveTo(r * 0.78, -r * 0.42);
+            ctx.lineTo(r * 1.48, -r * 0.08);
+            ctx.lineTo(r * 1.18, r * 0.42);
+            ctx.lineTo(r * 0.62, r * 0.26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#e0bd70';
+            ctx.beginPath();
+            ctx.moveTo(r * 1.35, -r * 0.16);
+            ctx.lineTo(r * 1.72, 0);
+            ctx.lineTo(r * 1.35, r * 0.16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(r * 1.05, -r * 0.02, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#70532c';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.92, -r * 0.22);
+            ctx.lineTo(-r * 1.35, -r * 0.70);
+            ctx.lineTo(-r * 1.18, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.88, r * 0.18);
+            ctx.lineTo(-r * 1.30, r * 0.70);
+            ctx.lineTo(-r * 1.12, 0);
+            ctx.closePath();
+            ctx.fill();
+            break;
+        }
+        case 'dpf_mid': {
+            ctx.fillStyle = '#292524';
+            ctx.fillRect(-r * 1.25, 5, r * 2.5, 14);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-r * 1.12, 9, r * 2.24, 5);
+            ctx.fillStyle = '#57534e';
+            ctx.fillRect(-r * 0.72, -r * 0.42, r * 1.28, r * 0.78);
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(-r * 0.48, -r * 0.58, r * 0.72, r * 0.18);
+            ctx.fillStyle = '#a8a29e';
+            ctx.fillRect(r * 0.38, -r * 0.25, r * 1.0, 6);
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(-r * 0.82, -r * 0.82, 7, r * 0.48);
+            ctx.fillRect(-r * 0.52, -r * 0.92, 7, r * 0.58);
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(-r * 0.12, -r * 0.18, 4, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'dpf_n10': {
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(-r * 1.35, 6, r * 2.7, 16);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-r * 1.18, 10, r * 2.36, 6);
+            ctx.fillStyle = '#a8a29e';
+            ctx.beginPath();
+            ctx.moveTo(r * 0.78, -r * 0.05);
+            ctx.lineTo(r * 1.48, -r * 0.42);
+            ctx.lineTo(r * 1.52, r * 0.48);
+            ctx.lineTo(r * 0.78, r * 0.34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#44403c';
+            ctx.fillRect(-r * 0.62, -r * 0.62, r * 1.42, r * 0.92);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(-r * 0.42, -r * 0.78, r * 0.95, r * 0.18);
+            ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(r * 0.20, -r * 0.42, r * 0.92, 5);
+            ctx.fillRect(r * 0.20, -r * 0.22, r * 0.82, 5);
+            ctx.fillStyle = '#0c0a09';
+            ctx.fillRect(-r * 0.88, -r * 1.02, 9, r * 0.55);
+            ctx.fillRect(-r * 0.56, -r * 0.92, 9, r * 0.45);
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(-r * 0.02, -r * 0.18, 6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'dpf_n20': {
+            ctx.fillStyle = '#27272a';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.35, 0);
+            ctx.lineTo(-r * 0.48, -r * 0.24);
+            ctx.lineTo(r * 1.18, -r * 0.20);
+            ctx.lineTo(r * 1.38, 0);
+            ctx.lineTo(r * 1.18, r * 0.20);
+            ctx.lineTo(-r * 0.48, r * 0.24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#52525b';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.45, -r * 0.12);
+            ctx.lineTo(-r * 0.05, -r * 0.92);
+            ctx.lineTo(r * 0.42, -r * 0.82);
+            ctx.lineTo(r * 0.55, -r * 0.12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.45, r * 0.12);
+            ctx.lineTo(-r * 0.05, r * 0.92);
+            ctx.lineTo(r * 0.42, r * 0.82);
+            ctx.lineTo(r * 0.55, r * 0.12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(-r * 0.25, -r * 0.48, r * 0.42, 9);
+            ctx.fillRect(r * 0.34, -r * 0.42, r * 0.42, 9);
+            ctx.fillRect(-r * 0.25, r * 0.32, r * 0.42, 9);
+            ctx.fillRect(r * 0.34, r * 0.26, r * 0.42, 9);
+            ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(r * 0.88, -4, r * 0.42, 8);
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(r * 0.78, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'dpf_final': {
+            ctx.fillStyle = '#0c0a09';
+            ctx.fillRect(-r * 1.42, 8, r * 2.84, 18);
+            ctx.fillStyle = '#57534e';
+            ctx.fillRect(-r * 1.25, 12, r * 2.5, 7);
+            ctx.fillStyle = '#292524';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.82, 8);
+            ctx.lineTo(-r * 0.72, -r * 0.58);
+            ctx.lineTo(-r * 0.35, -r * 0.82);
+            ctx.lineTo(r * 0.52, -r * 0.82);
+            ctx.lineTo(r * 0.82, -r * 0.35);
+            ctx.lineTo(r * 0.78, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-r * 0.18, -r * 1.42, r * 0.36, r * 0.78);
+            ctx.fillRect(-r * 0.62, -r * 1.20, r * 1.24, 7);
+            ctx.fillStyle = '#a8a29e';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.32, -r * 1.42);
+            ctx.lineTo(0, -r * 1.78);
+            ctx.lineTo(r * 0.32, -r * 1.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#090909';
+            ctx.fillRect(-r * 0.92, -r * 1.08, 10, r * 0.72);
+            ctx.fillRect(-r * 0.62, -r * 1.02, 10, r * 0.66);
+            ctx.fillRect(r * 0.62, -r * 1.02, 10, r * 0.66);
+            ctx.fillRect(r * 0.92, -r * 1.08, 10, r * 0.72);
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(-r * 1.18, -r * 0.18, r * 0.42, r * 0.58);
+            ctx.fillRect(r * 0.76, -r * 0.18, r * 0.42, r * 0.58);
+            ctx.fillStyle = '#d6d3d1';
+            ctx.beginPath();
+            ctx.moveTo(r * 0.78, -r * 0.22);
+            ctx.lineTo(r * 1.48, 0);
+            ctx.lineTo(r * 0.78, r * 0.22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(0, -r * 0.12, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-r * 0.38, r * 0.02, 7, 5);
+            ctx.fillRect(r * 0.25, r * 0.02, 7, 5);
+            break;
+        }
+        case 'ohw_mid': {
+            ctx.fillStyle = '#134e4a';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.35, 5);
+            ctx.lineTo(-r * 1.15, -7);
+            ctx.lineTo(r * 0.95, -7);
+            ctx.lineTo(r * 1.35, 2);
+            ctx.lineTo(r * 0.95, 9);
+            ctx.lineTo(-r * 1.1, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#5eead4';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#0f766e';
+            ctx.fillRect(-r * 0.85, -15, 15, 8);
+            ctx.fillRect(-r * 0.55, -19, 19, 5);
+            ctx.fillRect(r * 0.35, -15, 15, 8);
+            ctx.fillRect(r * 0.55, -19, 19, 5);
+            ctx.fillStyle = '#99f6e4';
+            ctx.fillRect(-r * 0.15, -25, 13, 10);
+            ctx.fillRect(-r * 0.05, -31, 5, 6);
+            ctx.fillStyle = '#f0fdfa';
+            ctx.beginPath();
+            ctx.arc(r * 0.95, 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+        case 'ohw_n10': {
+            ctx.fillStyle = '#082f49';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.35, 5);
+            ctx.lineTo(-r * 1.2, -9);
+            ctx.lineTo(r * 1.25, -9);
+            ctx.lineTo(r * 1.4, 2);
+            ctx.lineTo(r * 1.05, 10);
+            ctx.lineTo(-r * 1.15, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#0e7490';
+            ctx.fillRect(-r * 1.25, -13, r * 2.5, 5);
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.95, -11);
+            ctx.lineTo(r * 0.95, -11);
+            ctx.stroke();
+            ctx.fillStyle = '#164e63';
+            ctx.fillRect(r * 0.35, -29, 17, 16);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(r * 0.42, -26, 10, 3);
+            ctx.fillRect(r * 0.42, -20, 10, 3);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(r * 0.53, -36, 3, 7);
+            ctx.fillStyle = '#7dd3fc';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.75, -16);
+            ctx.lineTo(-r * 0.35, -19);
+            ctx.lineTo(-r * 0.15, -16);
+            ctx.lineTo(-r * 0.35, -13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.15, -16);
+            ctx.lineTo(r * 0.25, -19);
+            ctx.lineTo(r * 0.45, -16);
+            ctx.lineTo(r * 0.25, -13);
+            ctx.closePath();
+            ctx.fill();
+            break;
+        }
+        case 'ohw_n20': {
+            ctx.fillStyle = '#1e40af';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.3, 0);
+            ctx.lineTo(-r * 0.2, -r * 0.85);
+            ctx.lineTo(r * 0.95, -r * 0.55);
+            ctx.lineTo(r * 1.3, 0);
+            ctx.lineTo(r * 0.95, r * 0.55);
+            ctx.lineTo(-r * 0.2, r * 0.85);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#93c5fd';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#dbeafe';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.85, -4);
+            ctx.lineTo(r * 1.25, 0);
+            ctx.lineTo(-r * 0.85, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-r * 1.1, -r * 0.3, 9, 5);
+            ctx.fillRect(-r * 1.1, r * 0.15, 9, 5);
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(r * 0.65, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#60a5fa';
+            ctx.fillRect(-r * 0.25, -r * 0.83, 13, 3);
+            ctx.fillRect(-r * 0.25, r * 0.80, 13, 3);
+            break;
+        }
+        case 'ohw_final': {
+            ctx.fillStyle = '#164e63';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.65, -8);
+            ctx.lineTo(-r * 1.4, -r * 0.75);
+            ctx.lineTo(-r * 0.15, -r * 0.55);
+            ctx.lineTo(r * 0.15, -8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.65, 8);
+            ctx.lineTo(-r * 1.4, r * 0.75);
+            ctx.lineTo(-r * 0.15, r * 0.55);
+            ctx.lineTo(r * 0.15, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#0e7490';
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.1, 0);
+            ctx.lineTo(-r * 0.75, -r * 0.42);
+            ctx.lineTo(r * 0.75, -r * 0.42);
+            ctx.lineTo(r * 1.35, 0);
+            ctx.lineTo(r * 0.75, r * 0.42);
+            ctx.lineTo(-r * 0.75, r * 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#155e75';
+            ctx.fillRect(-r * 0.25, -r * 0.72, r * 0.65, r * 0.3);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(-r * 0.12, -r * 0.66, r * 0.38, 4);
+            ctx.fillStyle = '#a5f3fc';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#083344';
+            ctx.fillRect(-r * 1.05, -r * 0.52, r * 0.42, 9);
+            ctx.fillRect(-r * 1.05, r * 0.38, r * 0.42, 9);
+            ctx.fillStyle = '#cffafe';
+            ctx.fillRect(r * 0.75, -5, r * 0.65, 10);
+            ctx.fillStyle = '#67e8f9';
+            ctx.beginPath();
+            ctx.arc(r * 1.35, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
             break;
         }
         case 'drk_final':
@@ -5985,8 +6701,8 @@ function executePrestige() {
     state.runClearedFactions = ['pol'];
 
     state.currentFactionId = resumeFactionId;
-    state.factionStages = { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
-    state.maxReachedStages = { pol: 10, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1 };
+    state.factionStages = { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1 };
+    state.maxReachedStages = { pol: 10, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1 };
     state.stage = 1;
     rollStageWeather(1, resumeFactionId, false);
 
@@ -6559,7 +7275,7 @@ function loadGame() {
             state.gameSpeed = clamped || allowedSpeeds[0];
         }
 
-        ['corp', 'gew', 'ant', 'saf', 'gew_beacon', 'dark_abyss', 'dark_endless'].forEach(fid => {
+        ['corp', 'gew', 'ant', 'saf', 'gew_beacon', 'dark_abyss', 'dark_endless', 'atl', 'seh', 'afn', 'dpf', 'ohw'].forEach(fid => {
             if (!state.factionStages[fid]) state.factionStages[fid] = 1;
             if (!state.maxReachedStages[fid]) state.maxReachedStages[fid] = 1;
         });
@@ -6590,6 +7306,18 @@ function loadGame() {
         }
         if (state.clearedFactions.includes('dark_abyss')) {
             if (!state.unlockedFactions.includes('dark_endless')) state.unlockedFactions.push('dark_endless');
+        }
+        // 追加勢力の解放（後方互換: 既存の解放条件はそのまま維持）
+        if (state.clearedFactions.includes('ter')) {
+            ['atl', 'seh', 'afn'].forEach(fid => {
+                if (!state.unlockedFactions.includes(fid)) state.unlockedFactions.push(fid);
+            });
+        }
+        if (state.clearedFactions.includes('ant') && !state.unlockedFactions.includes('dpf')) {
+            state.unlockedFactions.push('dpf');
+        }
+        if (state.clearedFactions.includes('dark_abyss') && !state.unlockedFactions.includes('ohw')) {
+            state.unlockedFactions.push('ohw');
         }
 
         if (!state.skillLevels || typeof state.skillLevels !== 'object') {
