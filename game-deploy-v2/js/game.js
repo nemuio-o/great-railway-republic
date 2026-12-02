@@ -6664,7 +6664,7 @@ function openPrestigeConfirmModal() {
         <div class="bg-slate-800 p-3 rounded border border-slate-700 text-xs space-y-1">
             <div class="text-red-300 font-bold">【リセットされる項目】</div>
             <div>・所持資金、ステージ・勢力進行（<strong class="text-cyan-300">国連防衛軍 STAGE 1</strong>へ）</div>
-            <div>・兵装の開発状態・レベル、セフィラの雇用状態・レベル、車体装甲レベル</div>
+            <div>・兵装の開発状態・レベル、セフィラの雇用状態・レベル、車体装甲レベル（転生回数に応じた下限までは維持）</div>
             <div class="text-emerald-300 font-bold pt-1">【永続引き継ぎされる項目】</div>
             <div>・セフィロトの木の欠片、欠片による永続強化レベル（出撃枠含む）、ボス図鑑・鹵獲記録</div>
             <div>・解放済み戦線・ビーコンキー・収集品・暗黒世界</div>
@@ -6710,7 +6710,9 @@ function executePrestige() {
 
     const fIndex = Math.max(0, FACTIONS.findIndex(f => f.id === resumeFactionId));
     state.gold = 300 + state.prestigeCount * 150 + fIndex * 250;
-    state.armorLevel = 1;
+    // A案: 転生直後の装甲を「転生回数に応じた下限」まで維持する。
+    // 装甲1のまま中盤の敵に即死するのを防ぐ。以降の強化・上限は従来どおり。
+    state.armorLevel = Math.min(ARMOR_MAX_LEVEL, Math.max(1, Math.floor(state.prestigeCount * 2)));
     state.maxHp = calcMaxHp();
     state.hp = state.maxHp;
     state.inWave = false;
