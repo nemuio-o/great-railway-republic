@@ -4692,7 +4692,8 @@ function upgradeWeaponFromTrain(uid) {
             showToast(`熱での上限Lv.${heatMax}まで強化済みです`);
             return;
         }
-        const heatCost = getHeatUpgradeCost(inst.level, baseMax, 5, 1);
+        // 周回前提: 実質1熱/Lv（500Lvごとに+1）。
+        const heatCost = getHeatUpgradeCost(inst.level, baseMax, 500, 1);
         if ((Number(state.heat) || 0) < heatCost) {
             showToast(`🔥 熱が不足しています（${heatCost}必要）`);
             return;
@@ -4734,7 +4735,7 @@ function upgradeSephirahFromTrain(sephId) {
             showToast(`このセフィラは最大Lv.${SEPHIRAH_HEAT_MAX_LEVEL}です`);
             return;
         }
-        const heatCost = getHeatUpgradeCost(sephLv, SEPHIRAH_MAX_LEVEL, 50, 1);
+        const heatCost = getHeatUpgradeCost(sephLv, SEPHIRAH_MAX_LEVEL, 500, 1);
         if ((Number(state.heat) || 0) < heatCost) {
             showToast(`🔥 熱が不足しています（${heatCost}必要）`);
             return;
@@ -4915,7 +4916,7 @@ function renderTrainSlots() {
                     ? inst.level >= heatMax
                     : inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
                 const wCost = heatUpgrade
-                    ? (wMax ? Infinity : getHeatUpgradeCost(inst.level, baseMax, 5, 1))
+                    ? (wMax ? Infinity : getHeatUpgradeCost(inst.level, baseMax, 500, 1))
                     : (wMax ? Infinity : getWeaponInstanceUpgradeCost(inst));
                 const canAfford = heatUpgrade
                     ? (Number(state.heat) || 0) >= wCost
@@ -6189,7 +6190,7 @@ function upgradeEscort(bossId) {
             showToast(`鹵獲機は最大Lv.${ESCORT_HEAT_MAX_LEVEL}です`);
             return;
         }
-        const heatCost = getHeatUpgradeCost(lv, ESCORT_MAX_LEVEL, 10, 1);
+        const heatCost = getHeatUpgradeCost(lv, ESCORT_MAX_LEVEL, 500, 1);
         if ((Number(state.heat) || 0) < heatCost) {
             showToast(`🔥 熱が不足しています（${heatCost}必要）`);
             return;
