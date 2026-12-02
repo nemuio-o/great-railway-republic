@@ -876,7 +876,9 @@ function getMaxAliveEnemies() {
 // ============================================================
 // ボス種別の重さ（中ボス・ネームド・大ボス共通の係数）。
 // テンプレHPがネームドで突出しているため、係数で平準化する。
-const ENEMY_BOSS_HP_SCALE = 0.28;
+// プレイ情報ではボスだけが残HP約100%のまま長時間残る事例が目立ったため、
+// 0.28 → 0.20 へ引き下げてボスHPを約29%軽くした。
+const ENEMY_BOSS_HP_SCALE = 0.20;
 
 function getFactionTier(faction) {
     return Math.max(0, FACTIONS.findIndex(f => f.id === faction.id));
