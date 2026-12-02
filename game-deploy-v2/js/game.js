@@ -226,8 +226,10 @@ function getStageWaveConfig(faction, stage) {
         const allBossIds = Object.keys(ENEMY_TYPES).filter(k => {
             const t = ENEMY_TYPES[k];
             if (!t.isBoss || t.isWeatherBoss) return false;
-            if (faction.world === 'dark') return k.startsWith('drk_') || k.startsWith('gwb_');
-            return !k.startsWith('drk_') && !k.startsWith('gwb_');
+            // 暗黒世界所属ボス（drk_ / gwb_ / dpf_ / ohw_）は暗黒の無限戦区にのみ出す。
+            const isDarkBoss = k.startsWith('drk_') || k.startsWith('gwb_') || k.startsWith('dpf_') || k.startsWith('ohw_');
+            if (faction.world === 'dark') return isDarkBoss;
+            return !isDarkBoss;
         });
         const darkBonus = faction.world === 'dark' ? 3 : 0;
         const bossCount = Math.min(5, 2 + Math.floor(stage / 4));
