@@ -1754,6 +1754,9 @@ const FACTIONS = [
         name: 'Gewinner南極基地',
         subtitle: 'GEWINNER ANTARCTIC FORTRESS // DIMENSIONAL BEACON',
         stageCount: 30,
+        // ビーコン解放型の秘密勢力。既存勢力の通し番号を変えずに難度を補正する
+        // （ビーコンで早期解放されても、本来の進行度に近い強さで挑めるように）。
+        globalStageOffset: 200,
         powerMult: 16500.0,
         rewardMult: 2400.0,
         themeColor: '#38bdf8',
@@ -1770,6 +1773,8 @@ const FACTIONS = [
         name: '地球連邦防衛軍 南米方面軍',
         subtitle: 'SOUTH AMERICAN THEATER COMMAND',
         stageCount: 30,
+        // 南極基地の制圧で出現する南米方面軍も、本来の進行度に合わせて補正する。
+        globalStageOffset: 230,
         powerMult: 16500.0,
         rewardMult: 2400.0,
         themeColor: '#a3a34a',
