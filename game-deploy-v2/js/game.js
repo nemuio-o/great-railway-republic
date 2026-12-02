@@ -959,7 +959,8 @@ function getGlobalStageNumber(faction, stage) {
 // 敵軍の強化を全体で軟化する係数。HP・攻撃力の両方に掛ける。
 // 1.0 が従来の強さ。0.7 で「現在の約70%の手応え」になる。
 // 報酬は据え置きなので、同じ敵から得られる資金は相対的に増える。
-const ENEMY_POWER_SCALE = 0.7;
+// 全勢力の敵を5%弱体化（0.70 × 0.95 = 0.665）。
+const ENEMY_POWER_SCALE = 0.665;
 
 function getGlobalStageMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);
