@@ -24,6 +24,12 @@ const int = v => {
     return Number.isFinite(n) ? Math.trunc(n) : null;
 };
 
+// 巨大なHP/ダメージ/資金はINTEGERに収まらないことがあるためREAL向けに保持する。
+const num = v => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+};
+
 const bool01 = v => (v === true || v === 1 || v === '1' ? 1 : 0);
 
 const str = (v, max = 200) => {
@@ -84,9 +90,10 @@ export async function onRequestPost({ request, env }) {
                 faction_id, faction_name, stage, max_reached,
                 prestige_tab_unlocked, prestige_can, prestige_gain, prestige_blocked_by, prestige_raw_score,
                 in_wave, wave_queue_remaining, enemies_alive,
+                hp, max_hp, hp_pct, wave_elapsed_ms, total_defeats, damage_taken_total, fleet_dps,
                 viewport_w, viewport_h, user_agent, is_standalone,
                 game_speed, auto_march, weather, extra_json
-            ) VALUES (?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?)
+            ) VALUES (?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?)
         `).bind(
             installId,
             int(body.reportSeq) ?? 1,
@@ -108,6 +115,13 @@ export async function onRequestPost({ request, env }) {
             bool01(battle.inWave),
             int(battle.waveQueueRemaining) ?? 0,
             int(battle.enemiesAlive) ?? 0,
+            num(body.hp),
+            num(body.maxHp),
+            num(body.hpPct),
+            int(body.waveElapsedMs) ?? 0,
+            int(body.totalDefeats) ?? 0,
+            num(body.damageTakenTotal),
+            num(body.fleetDps),
             int(body.viewportW),
             int(body.viewportH),
             str(body.userAgent, 300),

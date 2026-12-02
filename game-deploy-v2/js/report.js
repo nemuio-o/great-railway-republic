@@ -134,13 +134,20 @@ function collectLevels() {
         };
     });
 
+    const relicLevels = {};
+    Object.keys(state.relics || {}).forEach(id => {
+        const lv = Number(state.relics[id]) || 0;
+        if (lv > 0) relicLevels[id] = lv;
+    });
+
     return {
         armorLevel: state.armorLevel,
         weaponLevels,
         sephirahLevels,
         skillLevels,
         escortLevels,
-        prestigeTree: { ...(state.prestigeUpgrades || {}) }
+        prestigeTree: { ...(state.prestigeUpgrades || {}) },
+        relicLevels
     };
 }
 
@@ -238,6 +245,13 @@ function buildReportPayload() {
         });
     });
     levels.push({ category: 'armor', itemId: 'armor', itemName: '装甲', level: r.levels.armorLevel });
+    Object.entries(r.levels.prestigeTree || {}).forEach(([id, lv]) => {
+        levels.push({ category: 'tree', itemId: id, itemName: id, level: lv });
+    });
+    Object.entries(r.levels.relicLevels || {}).forEach(([id, lv]) => {
+        const item = (typeof COLLECTIBLES !== 'undefined' ? COLLECTIBLES : []).find(c => c.id === id);
+        levels.push({ category: 'relic', itemId: id, itemName: item ? item.name : id, level: lv });
+    });
 
     return {
         installId: getInstallId(),
@@ -248,6 +262,13 @@ function buildReportPayload() {
         prestigeCount: r.prestigeCount,
         sephirothShards: r.sephirothShards,
         gold: r.gold,
+        hp: r.hp,
+        maxHp: r.maxHp,
+        hpPct: r.hpPct,
+        waveElapsedMs: r.waveElapsedMs,
+        totalDefeats: r.totalDefeats,
+        damageTakenTotal: r.damageTakenTotal,
+        fleetDps: r.fleetDps,
         factionId: r.lastStage.factionId,
         factionName: r.lastStage.factionName,
         stage: r.lastStage.stage,
@@ -358,6 +379,14 @@ function collectPlayerReport() {
         prestigeCount: state.prestigeCount || 0,
         sephirothShards: state.sephirothShards || 0,
         gold: state.gold,
+        // 生存性・攻撃圧力の計測用。
+        hp: state.hp,
+        maxHp: state.maxHp,
+        hpPct: state.maxHp > 0 ? (state.hp / state.maxHp) * 100 : 0,
+        waveElapsedMs: (state.inWave && state.waveStartedAt) ? Math.max(0, Date.now() - state.waveStartedAt) : 0,
+        totalDefeats: state.totalDefeats || 0,
+        damageTakenTotal: state.totalDamageTaken || 0,
+        fleetDps: (typeof getLoadoutSummary === 'function' ? getLoadoutSummary().totalDps : 0),
         currentFaction: faction
             ? { id: faction.id, name: faction.name, stage: state.stage }
             : null,

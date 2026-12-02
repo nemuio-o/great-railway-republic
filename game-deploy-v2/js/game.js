@@ -605,6 +605,7 @@ function startWave() {
     waveSpawnQueue = [...queue];
     stormSlipTimer = 60;
     state.inWave = true;
+    state.waveStartedAt = Date.now();
 
     spawnAllyEscorts();
 
@@ -720,6 +721,7 @@ function triggerGrandBossUltimate(boss, isEntranceCast = false) {
         // 護衛機がいなければ本体へ
         finalTrainDmg = calcGrandBossUltimateDamage(boss, ult);
         state.hp = Math.max(0, state.hp - finalTrainDmg);
+        state.totalDamageTaken = (state.totalDamageTaken || 0) + finalTrainDmg;
 
         floatingTexts.push({
             x: trainMidX,
@@ -1203,6 +1205,7 @@ function damageEnemy(enemy, dmg, hitColor = '#fbbf24') {
         // 太陽炉などの反射特性。撃破時は反射しない。
         const reflected = Math.max(1, Math.round(finalDmg * enemy.trait.reflectPct * getActiveSkillDamageTakenMult()));
         state.hp = Math.max(0, state.hp - reflected);
+        state.totalDamageTaken = (state.totalDamageTaken || 0) + reflected;
         floatingTexts.push({
             x: getCarX(1),
             y: (canvas.height || 260) * 0.58,
@@ -1309,6 +1312,7 @@ function handleEnemyDefeated(enemy) {
 
 function handleStageVictory() {
     state.inWave = false;
+    state.waveStartedAt = 0;
     SoundEngine.playStageClear();
 
     const faction = getCurrentFaction();
@@ -1453,6 +1457,8 @@ function handleStageVictory() {
 
 function handleStageDefeat() {
     state.inWave = false;
+    state.totalDefeats = (state.totalDefeats || 0) + 1;
+    state.waveStartedAt = 0;
     enemies = [];
     projectiles = [];
     waveSpawnQueue = [];
@@ -1581,6 +1587,7 @@ function updateSimulation() {
 
             const trainSlip = Math.max(1, Math.round(state.maxHp * 0.025 * getActiveSkillDamageTakenMult() * allyResistMult));
             state.hp = Math.max(0, state.hp - trainSlip);
+            state.totalDamageTaken = (state.totalDamageTaken || 0) + trainSlip;
             floatingTexts.push({ x: getCarX(1), y: h * 0.58, text: `⛈️-${trainSlip}`, color: '#c084fc', life: 34 });
             if (state.hp <= 0) {
                 handleStageDefeat();
@@ -1859,6 +1866,7 @@ function updateSimulation() {
                 const rawDmg = e.damage * traitContactMult * getActiveSkillDamageTakenMult();
                 const finalDmg = Math.max(1, Math.round(rawDmg));
                 state.hp = Math.max(0, state.hp - finalDmg);
+                state.totalDamageTaken = (state.totalDamageTaken || 0) + finalDmg;
                 e.attackCd = Math.max(1, Math.round(48 * traitAttackIntervalMult));
                 SoundEngine.playTrainDamage();
                 screenShake = Math.max(screenShake, e.isBoss ? 8 : 3);

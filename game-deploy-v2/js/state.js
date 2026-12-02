@@ -17,6 +17,10 @@ let state = {
     hp: 1000,
     maxHp: 1000,
     armorLevel: 1,
+    // 計測用: 累計の敗北回数・被ダメージ・現在ウェーブの開始時刻(ms)。
+    totalDefeats: 0,
+    totalDamageTaken: 0,
+    waveStartedAt: 0,
     inWave: false,
     autoMarch: false,
     autoMarchTimer: 0,

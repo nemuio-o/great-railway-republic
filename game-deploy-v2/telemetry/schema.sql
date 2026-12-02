@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS play_reports (
     wave_queue_remaining INTEGER NOT NULL DEFAULT 0,
     enemies_alive INTEGER NOT NULL DEFAULT 0,
 
+    -- 生存性・攻撃圧力（バランス調整用）
+    hp REAL,
+    max_hp REAL,
+    hp_pct REAL,
+    wave_elapsed_ms INTEGER NOT NULL DEFAULT 0,
+    total_defeats INTEGER NOT NULL DEFAULT 0,
+    damage_taken_total REAL,
+    fleet_dps REAL,
+
     -- 画面環境（レイアウト不具合の切り分けに必要）
     viewport_w INTEGER,
     viewport_h INTEGER,
