@@ -6393,7 +6393,8 @@ function selectSephirothTreeNode(nodeId) {
 // 一度でも転生したら、以後は条件を問わずいつでも実行できる（永続解禁）。
 // 未転生のうちだけ、到達戦線で解禁する。
 //   例: 0回目=アメリカ / 2〜3回目=中華 / 4〜5回目=イスラム …
-const PRESTIGE_REQUIRE_FACTIONS = ['usa', 'chn', 'isl', 'rus', 'eu', 'ter', 'corp', 'gew', 'ant'];
+// 転生条件の勢力（新キャンペーン順。最初の条件をアメリカ→アフリカに変更）。
+const PRESTIGE_REQUIRE_FACTIONS = ['afn', 'isl', 'chn', 'rus', 'eu', 'atl', 'usa', 'ter', 'corp', 'gew', 'ant'];
 
 function isPrestigeUnlocked() {
     return (Number(state.prestigeCount) || 0) > 0;
