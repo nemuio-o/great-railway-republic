@@ -5569,8 +5569,11 @@ function renderRdWeapons() {
             if (!best) return;
             const meta = getRarityMeta(group.rarity);
             const bonusPct = Math.round(getWeaponInstanceBonus(best) * 100);
-            const levelCost = getWeaponInstanceUpgradeCost(best);
-            const unlockedMax = getWeaponInstanceUnlockedMaxLevel(best);
+            const rdBaseMax = getWeaponInstanceMaxLevel(best);
+            const rdHeatUpgrade = isHeatMode() && best.level >= rdBaseMax;
+            const rdHeatMax = rdBaseMax + WEAPON_HEAT_EXTRA_LEVELS;
+            const unlockedMax = rdHeatUpgrade ? rdHeatMax : getWeaponInstanceUnlockedMaxLevel(best);
+            const levelCost = rdHeatUpgrade ? getHeatUpgradeCost(best.level, rdBaseMax, 500, 1) : getWeaponInstanceUpgradeCost(best);
             const atLevelCap = best.level >= unlockedMax;
             const canMerge = group.count >= 3 && group.plus < WEAPON_MAX_PLUS;
 
@@ -5614,7 +5617,9 @@ function renderRdWeapons() {
                 <div class="rd-merge-hint">${mergeHint}</div>
                 <div class="rd-weapon-actions">
                     <button type="button" class="rd-btn-upgrade" ${atLevelCap ? 'disabled' : ''}>
-                        ${atLevelCap ? '上限突破が必要' : `レベルアップ ${Number.isFinite(levelCost) ? formatMoney(levelCost) : '不可'}`}
+                        ${atLevelCap
+                            ? (rdHeatUpgrade ? `熱上限 Lv.${rdHeatMax}` : '上限突破が必要')
+                            : (rdHeatUpgrade ? `🔥 レベルアップ ${levelCost}` : `レベルアップ ${Number.isFinite(levelCost) ? formatMoney(levelCost) : '不可'}`)}
                     </button>
                     <button type="button" class="rd-btn-merge" ${canMerge ? '' : 'disabled'}>
                         ${canMerge ? 'マージ' : 'マージ不可'}
@@ -6056,8 +6061,10 @@ function renderEscortTab() {
         const isEquipped = state.equippedEscorts.includes(bid);
         const stats = getEscortStats(bid);
         if (!stats) return;
-        const isMax = stats.lv >= ESCORT_MAX_LEVEL;
-        const upgCost = isMax ? Infinity : getEscortUpgradeCost(bid, stats.lv);
+        const heatUpgrade = isHeatMode() && stats.lv >= ESCORT_MAX_LEVEL;
+        const levelCap = heatUpgrade ? ESCORT_HEAT_MAX_LEVEL : ESCORT_MAX_LEVEL;
+        const isMax = stats.lv >= levelCap;
+        const upgCost = isMax ? Infinity : (heatUpgrade ? getHeatUpgradeCost(stats.lv, ESCORT_MAX_LEVEL, 500, 1) : getEscortUpgradeCost(bid, stats.lv));
         const sellPrice = getEscortSellPrice(bid);
         const nextStats = isMax ? stats : getEscortStatsAtLevel(bid, stats.lv + 1);
         const moduleLv = clampInt((state.escortModuleLevels || {})[bid], 0, ESCORT_MODULE_MAX_LEVEL, 0);
@@ -6086,7 +6093,7 @@ function renderEscortTab() {
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isEquipped ? 'bg-cyan-900 text-cyan-200' : 'bg-emerald-950 text-emerald-300'}">
                             ${isEquipped ? `★ 出撃編成中（${stats.attr === 'AIR' ? '空域' : stats.attr === 'SEA' ? '海域' : '地上'}）` : '● 保有・待機中'}
                         </span>
-                        <span class="text-xs tech-font text-amber-300 font-bold">Lv.${stats.lv}/${ESCORT_MAX_LEVEL}${isMax ? ' MAX' : ''}</span>
+                        <span class="text-xs tech-font text-amber-300 font-bold">Lv.${stats.lv}/${levelCap}${isMax ? ' MAX' : ''}</span>
                     </div>
                     <div class="relative mt-1.5 h-20 w-full bg-slate-950 rounded border ${isEquipped ? 'border-cyan-500/70' : 'border-slate-700'} overflow-hidden flex items-center justify-center">
                         <div class="hq-scanlines absolute inset-0 pointer-events-none opacity-40"></div>
@@ -6111,7 +6118,7 @@ function renderEscortTab() {
                                 `<span class="escort-pip${i < dupCount ? ' is-filled' : ''}"></span>`).join('')}
                         </div>
                         <div class="escort-break-note">${isMax
-                            ? `Lv.${ESCORT_MAX_LEVEL} に到達済み`
+                            ? `Lv.${levelCap} に到達済み`
                             : `あと<b>${10 - dupCount}</b>体で Lv.${stats.lv + 1} へ 1凸`}</div>
                     </div>
                 </div>
@@ -6130,10 +6137,10 @@ function renderEscortTab() {
                     </button>
                     ${isMax ? `
                     <button disabled class="bg-slate-900 text-slate-500 font-bold py-1.5 rounded text-[11px] tech-font cursor-not-allowed">
-                        MAX Lv.${ESCORT_MAX_LEVEL}
+                        MAX Lv.${levelCap}
                     </button>` : `
                     <button onclick="upgradeEscort('${bid}')" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-1.5 rounded text-[11px] tech-font transition">
-                        強化 ${Number.isFinite(upgCost) ? formatMoney(upgCost) : '不可'}
+                        ${heatUpgrade ? '🔥 ' : ''}強化 ${Number.isFinite(upgCost) ? (heatUpgrade ? upgCost : formatMoney(upgCost)) : '不可'}
                     </button>`}
                     <button onclick="sellEscort('${bid}')" class="bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-600/70 py-1.5 rounded text-[11px] tech-font transition">
                         売却 +${formatMoney(sellPrice)}

@@ -1326,6 +1326,27 @@ function executeBulkMergeAll() {
 function upgradeWeaponInstanceByUid(uid) {
     const inst = (state.weaponInstances || []).find(item => item.uid === uid);
     if (!inst || isRailgunWeapon(inst.weaponId)) return;
+    // 熱モード: 元の上限を超える強化は「熱」で行う。
+    const baseMax = getWeaponInstanceMaxLevel(inst);
+    if (isHeatMode() && inst.level >= baseMax) {
+        const heatMax = baseMax + WEAPON_HEAT_EXTRA_LEVELS;
+        if (inst.level >= heatMax) {
+            showToast(`熱での上限Lv.${heatMax}まで強化済みです`);
+            return;
+        }
+        const heatCost = getHeatUpgradeCost(inst.level, baseMax, 500, 1);
+        if ((Number(state.heat) || 0) < heatCost) {
+            showToast(`🔥 熱が不足しています（${heatCost}必要）`);
+            return;
+        }
+        state.heat = Math.max(0, (Number(state.heat) || 0) - heatCost);
+        inst.level += 1;
+        SoundEngine.playUI('upgrade');
+        updateHeaderUI();
+        renderWeaponsTab();
+        saveGame(true);
+        return;
+    }
     const unlocked = getWeaponInstanceUnlockedMaxLevel(inst);
     if (inst.level >= unlocked) {
         showToast('上限突破が必要です');
