@@ -76,7 +76,9 @@ let state = {
     // 任務（Night Watch 夜間警備）の進行と報酬履歴。
     nightWatch: { clearedDays: [], rewardedFirst: [], log: [] },
     // 任務（AIN SOPH NET 駅員端末）の進行と報酬履歴。難易度ごとに記録する。
-    ainSophNet: { cleared: [], rewardedFirst: [], log: [] }
+    ainSophNet: { cleared: [], rewardedFirst: [], log: [] },
+    // 任務（第4銃座防衛戦）の進行・最高記録・履歴。
+    gunTurret: { cleared: false, bestScore: 0, bestWave: 0, log: [] }
 };
 
 function checkAndUnlockAntarcticBase(notify = true) {

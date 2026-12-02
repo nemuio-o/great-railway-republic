@@ -7,6 +7,14 @@
 
 const NIGHT_WATCH_URL = 'minigames/night-watch/index.html';
 const AIN_SOPH_NET_URL = 'minigames/ain-soph-net/index.html';
+const GUN_TURRET_URL = 'minigames/gun-turret/index.html';
+
+// 第4銃座防衛戦（WAVE耐久＋スコア）。WAVE 5 到達で初回クリア報酬。
+const GUN_TURRET_REWARD = {
+    goalWave: 5,
+    firstClearNormal: 30,
+    firstClearRare: 10
+};
 
 // 報酬。依頼の指定どおり。
 // - 手動（非オート）クリア: 通常チケット 10枚
@@ -50,7 +58,19 @@ function getAinSophNetProgress() {
     return p;
 }
 
-// どちらのミニゲームも同じ入れ物（オーバーレイ）を使い回す。
+function getGunTurretProgress() {
+    if (!state.gunTurret || typeof state.gunTurret !== 'object') {
+        state.gunTurret = { cleared: false, bestScore: 0, bestWave: 0, log: [] };
+    }
+    const p = state.gunTurret;
+    if (typeof p.cleared !== 'boolean') p.cleared = false;
+    if (!Number.isFinite(Number(p.bestScore))) p.bestScore = 0;
+    if (!Number.isFinite(Number(p.bestWave))) p.bestWave = 0;
+    if (!Array.isArray(p.log)) p.log = [];
+    return p;
+}
+
+// どのミニゲームも同じ入れ物（オーバーレイ）を使い回す。
 let activeMinigameId = null;
 
 function openMinigame(id, url, title, accent) {
@@ -100,6 +120,10 @@ function openAinSophNet() {
     openMinigame('ain-soph-net', AIN_SOPH_NET_URL, 'AIN SOPH NET', '#67e8f9');
 }
 
+function openGunTurret() {
+    openMinigame('gun-turret', GUN_TURRET_URL, 'GUN TURRET // 第4銃座防衛戦', '#fbbf24');
+}
+
 // 旧名の互換（HTML 側に closeNightWatch が残っていても動くように）。
 function closeNightWatch() {
     closeMinigame();
@@ -116,6 +140,8 @@ window.addEventListener('message', event => {
         handleNightWatchClear(Number(data.day) || 0, !!data.auto);
     } else if (data.type === 'ain-soph-net-clear') {
         handleAinSophNetClear(data);
+    } else if (data.type === 'gun-turret-over') {
+        handleGunTurretOver(data);
     }
 });
 
@@ -214,17 +240,56 @@ function handleAinSophNetClear(payload) {
     renderMissionTab();
 }
 
+// 第4銃座防衛戦の終了通知。スコア/WAVEを記録し、WAVE5到達の初回のみ報酬。
+function handleGunTurretOver(payload) {
+    const score = Math.max(0, Math.floor(Number(payload && payload.score) || 0));
+    const wave = Math.max(0, Math.floor(Number(payload && payload.wave) || 0));
+    const progress = getGunTurretProgress();
+    progress.bestScore = Math.max(Number(progress.bestScore) || 0, score);
+    progress.bestWave = Math.max(Number(progress.bestWave) || 0, wave);
+
+    let normal = 0;
+    let rare = 0;
+    if (!progress.cleared && wave >= GUN_TURRET_REWARD.goalWave) {
+        progress.cleared = true;
+        normal = GUN_TURRET_REWARD.firstClearNormal;
+        rare = GUN_TURRET_REWARD.firstClearRare;
+        if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
+            state.gachaTickets = { normal: 0, rare: 0 };
+        }
+        state.gachaTickets.normal = toNonNegativeInt(state.gachaTickets.normal) + normal;
+        state.gachaTickets.rare = toNonNegativeInt(state.gachaTickets.rare) + rare;
+        SoundEngine.playUI('upgrade');
+        showToast(`🔫 第4銃座 防衛成功（WAVE ${wave}）🎟 通常×${normal} / レア×${rare}`);
+    } else {
+        showToast(`🔫 第4銃座 記録: WAVE ${wave} / SCORE ${score.toLocaleString()}`);
+    }
+
+    progress.log.unshift({ at: Date.now(), score, wave, normal, rare });
+    progress.log = progress.log.slice(0, 20);
+    updateHeaderUI();
+    saveGame(true);
+    renderMissionTab();
+}
+
 // 任務タブの描画。カード部分は静的なので、数値だけ更新する。
 function renderMissionTab() {
     const host = document.getElementById('mission-reward-log');
     if (!host) return;
     const progress = getNightWatchProgress();
     const netProgress = getAinSophNetProgress();
+    const gunProgress = getGunTurretProgress();
 
     const countEl = document.getElementById('mission-cleared-count');
     if (countEl) countEl.textContent = String(progress.clearedDays.length);
     const netCountEl = document.getElementById('net-cleared-count');
     if (netCountEl) netCountEl.textContent = String(netProgress.cleared.length);
+    const gunClearedEl = document.getElementById('gun-cleared-count');
+    if (gunClearedEl) gunClearedEl.textContent = gunProgress.cleared ? '1' : '0';
+    const gunBestWaveEl = document.getElementById('gun-best-wave');
+    if (gunBestWaveEl) gunBestWaveEl.textContent = String(gunProgress.bestWave || 0);
+    const gunBestScoreEl = document.getElementById('gun-best-score');
+    if (gunBestScoreEl) gunBestScoreEl.textContent = Number(gunProgress.bestScore || 0).toLocaleString();
 
     // 2つの任務の履歴を新しい順にまとめて出す。
     const entries = [];
@@ -243,11 +308,19 @@ function renderMissionTab() {
         rare: e.rare || 0,
         muted: false
     }));
+    gunProgress.log.forEach(e => entries.push({
+        at: e.at || 0,
+        label: `銃座 WAVE ${e.wave} / SCORE ${Number(e.score || 0).toLocaleString()}`,
+        normal: e.normal || 0,
+        rare: e.rare || 0,
+        note: '記録',
+        muted: !(e.normal || e.rare)
+    }));
     entries.sort((a, b) => b.at - a.at);
 
     if (!entries.length) {
         host.innerHTML = `<div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3 text-[11px] text-slate-400 text-center">
-            まだ任務実績がありません。どちらかの任務に入り、最初の夜を明けましょう。
+            まだ任務実績がありません。いずれかの任務に入り、最初の夜を明けましょう。
         </div>`;
         return;
     }
