@@ -1120,7 +1120,7 @@ const ENEMY_TYPES = {
 
     // Gewinner南極基地（全ビーコンキー所持で解放）
     ant_mid: { id: 'ant_mid', name: '【中ボス】南極氷床掘削重機・ヨルムンガンド', attr: 'LAND', hp: 25200, speed: 0.50, reward: 1200, damage: 468, color: '#38bdf8', radius: 38, isBoss: true },
-    ant_n10: { id: 'ant_n10', name: '【ネームド】氷海砕氷核ミサイル艦・ニヴルヘイム', attr: 'SEA', hp: 34000, speed: 0.38, reward: 2500, damage: 711, color: '#0284c7', radius: 46, isBoss: true },
+    ant_n10: { id: 'ant_n10', name: '【ネームド】氷海砕氷核ミサイル艦・ニヴルヘイム', attr: 'SEA', hp: 52200, speed: 0.38, reward: 2500, damage: 711, color: '#0284c7', radius: 46, isBoss: true },
     ant_n20: { id: 'ant_n20', name: '【ネームド】極光次元干渉機・ラグナロク・ゼロ', attr: 'AIR', hp: 86400, speed: 0.68, reward: 3900, damage: 972, color: '#818cf8', radius: 44, isBoss: true },
     ant_final: { id: 'ant_final', name: '【大ボス】南極次元ゲート守護神・アポフィスΩ', attr: 'AIR', hp: 261000, speed: 0.32, reward: 13000, damage: 1890, color: '#c084fc', radius: 58, isBoss: true, isGrandBoss: true },
 
