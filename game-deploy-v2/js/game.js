@@ -910,7 +910,8 @@ function getFactionTier(faction) {
 const TUTORIAL_START_SCALE = 0.35;   // 初期装備で ST1-2 を突破できる強さ
 
 function getTutorialStageMult(stage) {
-    const endMult = getGlobalStageMult({ id: 'pol' }, 10);  // ST10 で合流する倍率
+    const polFaction = FACTIONS.find(f => f.id === 'pol');
+    const endMult = getGlobalStageMult(polFaction || { id: 'pol', globalStageOffset: 0 }, 10);  // ST10 で合流する倍率
     if (stage <= 1) return TUTORIAL_START_SCALE;
     if (stage === 2) return TUTORIAL_START_SCALE * 1.15;
     // ST3 以降: 初期係数 → ST10倍率 へ指数的に収束（ST3で段差、以降なだらか）
@@ -6096,8 +6097,11 @@ function buildBossSellTierCache() {
 function getBossSellStageFactor(bossId) {
     if (!_bossSellTierCache) _bossSellTierCache = buildBossSellTierCache();
     const info = _bossSellTierCache[bossId];
-    if (!info) return 1;
-    const mult = getGlobalStageMult({ id: info.factionId }, info.stage);
+    if (!info || !Number.isFinite(info.n)) return 1;
+    // キャッシュした通し番号(info.n)から直接倍率を出す。
+    // ダミー勢力({ id })で再計算すると FACTIONS の並び順に引きずられ、
+    // 新規勢力（配列末尾）で n が約480に化けて売却額が約1e7倍に爆発する。
+    const mult = Math.pow(GLOBAL_STAGE_STEP, info.n - 1);
     return Number.isFinite(mult) && mult > 0 ? Math.sqrt(mult) : 1;
 }
 
