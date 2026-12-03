@@ -723,6 +723,36 @@
                         🔫 第4銃座に就く
                     </button>
                 </div>
+
+                <!-- 任務4: 入国審査局（AIN SOPH AUR） -->
+                <div class="bg-slate-900/85 border border-yellow-700/70 rounded-lg p-3">
+                    <div class="flex items-start justify-between gap-3 flex-wrap">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold bg-yellow-900 text-yellow-200 rounded">審査任務</span>
+                                <h3 class="text-sm sm:text-base font-bold text-yellow-200">入国審査局 ― AIN SOPH AUR</h3>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-relaxed">
+                                アイン・ソフ・オウル居住区画の入国審査官として、乗客の切符と経歴を審査します。条件に一つでも異変があれば居住区画へ通してはなりません。全10日の勤務を完遂せよ。
+                            </p>
+                            <ul class="text-[11px] text-slate-400 mt-1.5 leading-relaxed list-disc pl-4">
+                                <li>全10日 勤務完遂: 初回 通常チケット <strong class="text-amber-300">50枚</strong> ／ 以降は毎回 通常 <strong class="text-amber-300">10枚</strong></li>
+                                <li>正答率95%以上（RANK S）の初回: レアチケット <strong class="text-cyan-300">100枚</strong></li>
+                            </ul>
+                            <div class="text-[10px] tech-font text-slate-400 mt-1">
+                                最高記録: SCORE <span id="aur-best-score" class="text-yellow-300 font-bold">0</span> / 正答率 <span id="aur-best-accuracy" class="text-yellow-300 font-bold">0</span>%
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 text-right">
+                            <div class="text-[10px] tech-font text-slate-400">初回クリア</div>
+                            <div class="text-lg font-black tech-font text-yellow-300"><span id="aur-cleared-count">0</span><span class="text-xs text-slate-500">/1</span></div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-start-aur" onclick="openAinSophAur()"
+                        class="mt-3 w-full min-h-[48px] rounded bg-yellow-700 hover:bg-yellow-600 text-white font-black text-sm tracking-wider transition border border-yellow-500 shadow-lg">
+                        🛂 入国審査に就く
+                    </button>
+                </div>
             </div>
         </div>
     </section>

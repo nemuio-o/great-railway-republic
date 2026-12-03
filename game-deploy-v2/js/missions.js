@@ -8,6 +8,7 @@
 const NIGHT_WATCH_URL = 'minigames/night-watch/index.html';
 const AIN_SOPH_NET_URL = 'minigames/ain-soph-net/index.html';
 const GUN_TURRET_URL = 'minigames/gun-turret/index.html';
+const AIN_SOPH_AUR_URL = 'minigames/ain-soph-aur/index.html';
 
 // 第4銃座防衛戦（WAVE耐久＋スコア）。
 // 他ミニゲームと同水準：初回は通常50、以降は毎回通常10、WAVE10初到達でレア100。
@@ -16,6 +17,15 @@ const GUN_TURRET_REWARD = {
     clearNormal: 10,
     firstClearNormal: 50,
     milestoneWave: 10,
+    milestoneRare: 100
+};
+
+// 入国審査局（AIN SOPH AUR）。全10日の勤務完遂でクリア。
+// 他ミニゲームと同水準：初回は通常50、以降は毎回通常10。正答率95%以上（RANK S）の初回はレア100。
+const AIN_SOPH_AUR_REWARD = {
+    clearNormal: 10,
+    firstClearNormal: 50,
+    milestoneAccuracy: 95,
     milestoneRare: 100
 };
 
@@ -74,6 +84,19 @@ function getGunTurretProgress() {
     return p;
 }
 
+function getAinSophAurProgress() {
+    if (!state.ainSophAur || typeof state.ainSophAur !== 'object') {
+        state.ainSophAur = { cleared: false, milestoneRewarded: false, bestScore: 0, bestAccuracy: 0, log: [] };
+    }
+    const p = state.ainSophAur;
+    if (typeof p.cleared !== 'boolean') p.cleared = false;
+    if (typeof p.milestoneRewarded !== 'boolean') p.milestoneRewarded = false;
+    if (!Number.isFinite(Number(p.bestScore))) p.bestScore = 0;
+    if (!Number.isFinite(Number(p.bestAccuracy))) p.bestAccuracy = 0;
+    if (!Array.isArray(p.log)) p.log = [];
+    return p;
+}
+
 // どのミニゲームも同じ入れ物（オーバーレイ）を使い回す。
 let activeMinigameId = null;
 
@@ -128,6 +151,10 @@ function openGunTurret() {
     openMinigame('gun-turret', GUN_TURRET_URL, 'GUN TURRET // 第4銃座防衛戦', '#fbbf24');
 }
 
+function openAinSophAur() {
+    openMinigame('ain-soph-aur', AIN_SOPH_AUR_URL, 'AIN SOPH AUR // 入国審査局', '#d4af37');
+}
+
 // 旧名の互換（HTML 側に closeNightWatch が残っていても動くように）。
 function closeNightWatch() {
     closeMinigame();
@@ -146,6 +173,8 @@ window.addEventListener('message', event => {
         handleAinSophNetClear(data);
     } else if (data.type === 'gun-turret-over') {
         handleGunTurretOver(data);
+    } else if (data.type === 'ain-soph-aur-over') {
+        handleAinSophAurOver(data);
     }
 });
 
@@ -287,6 +316,52 @@ function handleGunTurretOver(payload) {
     renderMissionTab();
 }
 
+// 入国審査局（AIN SOPH AUR）の終了通知。
+// 全10日勤務を完遂（clear / ten-day）で報酬。罷免（gameover）は記録のみ。
+function handleAinSophAurOver(payload) {
+    const score = Math.max(0, Math.floor(Number(payload && payload.score) || 0));
+    const accuracy = Math.max(0, Math.min(100, Math.floor(Number(payload && payload.accuracy) || 0)));
+    const kind = String((payload && payload.kind) || '');
+    const day = Math.max(0, Math.floor(Number(payload && payload.day) || 0));
+    const processed = Math.max(0, Math.floor(Number(payload && payload.processed) || 0));
+    const progress = getAinSophAurProgress();
+    progress.bestScore = Math.max(Number(progress.bestScore) || 0, score);
+    progress.bestAccuracy = Math.max(Number(progress.bestAccuracy) || 0, accuracy);
+
+    const cleared = (kind === 'clear' || kind === 'ten-day');
+    let normal = 0;
+    let rare = 0;
+    if (cleared) {
+        if (!progress.cleared) {
+            progress.cleared = true;
+            normal = AIN_SOPH_AUR_REWARD.firstClearNormal;
+        } else {
+            normal = AIN_SOPH_AUR_REWARD.clearNormal;
+        }
+        if (accuracy >= AIN_SOPH_AUR_REWARD.milestoneAccuracy && !progress.milestoneRewarded) {
+            progress.milestoneRewarded = true;
+            rare = AIN_SOPH_AUR_REWARD.milestoneRare;
+        }
+        if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
+            state.gachaTickets = { normal: 0, rare: 0 };
+        }
+        state.gachaTickets.normal = toNonNegativeInt(state.gachaTickets.normal) + normal;
+        state.gachaTickets.rare = toNonNegativeInt(state.gachaTickets.rare) + rare;
+        SoundEngine.playUI('upgrade');
+        const parts = [`通常×${normal}`];
+        if (rare > 0) parts.push(`レア×${rare}`);
+        showToast(`🛂 入国審査 完遂（正答率${accuracy}%）🎟 ${parts.join(' / ')}`);
+    } else {
+        showToast(`🛂 入国審査 終了（${kind === 'gameover' ? '罷免' : '記録'}）SCORE ${score.toLocaleString()} / 正答率${accuracy}%（報酬なし）`);
+    }
+
+    progress.log.unshift({ at: Date.now(), kind, score, accuracy, day, processed, normal, rare });
+    progress.log = progress.log.slice(0, 20);
+    updateHeaderUI();
+    saveGame(true);
+    renderMissionTab();
+}
+
 // 任務タブの描画。カード部分は静的なので、数値だけ更新する。
 function renderMissionTab() {
     const host = document.getElementById('mission-reward-log');
@@ -294,6 +369,7 @@ function renderMissionTab() {
     const progress = getNightWatchProgress();
     const netProgress = getAinSophNetProgress();
     const gunProgress = getGunTurretProgress();
+    const aurProgress = getAinSophAurProgress();
 
     const countEl = document.getElementById('mission-cleared-count');
     if (countEl) countEl.textContent = String(progress.clearedDays.length);
@@ -305,6 +381,12 @@ function renderMissionTab() {
     if (gunBestWaveEl) gunBestWaveEl.textContent = String(gunProgress.bestWave || 0);
     const gunBestScoreEl = document.getElementById('gun-best-score');
     if (gunBestScoreEl) gunBestScoreEl.textContent = Number(gunProgress.bestScore || 0).toLocaleString();
+    const aurClearedEl = document.getElementById('aur-cleared-count');
+    if (aurClearedEl) aurClearedEl.textContent = aurProgress.cleared ? '1' : '0';
+    const aurBestScoreEl = document.getElementById('aur-best-score');
+    if (aurBestScoreEl) aurBestScoreEl.textContent = Number(aurProgress.bestScore || 0).toLocaleString();
+    const aurBestAccEl = document.getElementById('aur-best-accuracy');
+    if (aurBestAccEl) aurBestAccEl.textContent = String(aurProgress.bestAccuracy || 0);
 
     // 2つの任務の履歴を新しい順にまとめて出す。
     const entries = [];
@@ -326,6 +408,14 @@ function renderMissionTab() {
     gunProgress.log.forEach(e => entries.push({
         at: e.at || 0,
         label: `銃座 WAVE ${e.wave} / SCORE ${Number(e.score || 0).toLocaleString()}`,
+        normal: e.normal || 0,
+        rare: e.rare || 0,
+        note: '記録',
+        muted: !(e.normal || e.rare)
+    }));
+    aurProgress.log.forEach(e => entries.push({
+        at: e.at || 0,
+        label: `審査 ${e.kind === 'gameover' ? '罷免' : '完遂'} SCORE ${Number(e.score || 0).toLocaleString()} / ${e.accuracy || 0}%`,
         normal: e.normal || 0,
         rare: e.rare || 0,
         note: '記録',
