@@ -3599,12 +3599,15 @@
             return Math.floor(Math.max(1, w) / 5);
         }
 
+        // 5WAVE毎の敵「大幅強化」を30%低下させる（tier由来の上昇分を0.7倍）。
+        const TIER_BUFF_SCALE = 0.7;
+
         // ターン経過＋5WAVE毎の大幅強化による敵耐久力倍率
         function getEnemyHpMultiplier(w) {
             const n = Math.max(1, w) - 1;
             const tier = getEnemyTier(w);
             const base = 1 + n * 0.14 + Math.pow(n, 1.25) * 0.03;
-            const tierBoost = Math.pow(1.45, tier);
+            const tierBoost = 1 + (Math.pow(1.45, tier) - 1) * TIER_BUFF_SCALE;
             return base * tierBoost;
         }
 
@@ -3612,20 +3615,20 @@
         function getEnemyDamageMultiplier(w) {
             const n = Math.max(1, w) - 1;
             const tier = getEnemyTier(w);
-            return (1 + n * 0.04) * (1 + tier * 0.35);
+            return (1 + n * 0.04) * (1 + tier * 0.35 * TIER_BUFF_SCALE);
         }
 
         // 5WAVE毎の敵進軍速度強化倍率
         function getEnemySpeedMultiplier(w) {
             const n = Math.max(1, w) - 1;
             const tier = getEnemyTier(w);
-            return Math.min(2.2, (1 + n * 0.02) * (1 + tier * 0.12));
+            return Math.min(2.2, (1 + n * 0.02) * (1 + tier * 0.12 * TIER_BUFF_SCALE));
         }
 
         // 5WAVE毎の攻撃チャージ短縮倍率（値が小さいほど速く撃ってくる）
         function getEnemyAimDurationMultiplier(w) {
             const tier = getEnemyTier(w);
-            return Math.max(0.55, Math.pow(0.9, tier));
+            return Math.max(0.55, Math.pow(0.9, tier * TIER_BUFF_SCALE));
         }
 
         // 強化敵撃破時のスコア補正倍率

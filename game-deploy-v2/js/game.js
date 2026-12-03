@@ -1938,6 +1938,12 @@ function drawEnemySprite(ctx, unit, x, y, faction) {
     const id = unit.id;
     const color = unit.color || '#94a3b8';
 
+    // 新規追加勢力（atl/seh/afn/dpf/ohw）は素体が右向きで描かれているため、
+    // 既存勢力に合わせて左向きに反転する（鹵獲機が敵に背を向ける問題の修正）。
+    if (typeof id === 'string' && /^(atl|seh|afn|dpf|ohw)_/.test(id)) {
+        ctx.scale(-1, 1);
+    }
+
     if (!unit.isBoss) {
         switch (id) {
             case 'infantry':
