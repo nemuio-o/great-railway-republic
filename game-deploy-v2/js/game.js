@@ -4839,6 +4839,7 @@ function renderTrainSlots() {
                 btn.addEventListener('click', ev => {
                     ev.stopPropagation();
                     if (btn.dataset.upgradeRailgun) { upgradeRailgun(); return; }
+                    if (btn.dataset.capUnlock) { unlockWeaponInstanceCap(Number(btn.dataset.capUnlock)); return; }
                     const wid = btn.dataset.upgradeWeapon;
                     if (wid) upgradeWeaponFromTrain(wid);
                 });
@@ -4910,24 +4911,40 @@ function renderTrainSlots() {
 
             if (inst) {
                 const baseMax = getWeaponInstanceMaxLevel(inst);
+                const unlockedNow = getWeaponInstanceUnlockedMaxLevel(inst);
                 const heatUpgrade = isHeatMode() && inst.level >= baseMax;
+                // 暗黒世界で旧上限（現在の解禁上限）に達している場合は、既存ボタンを上限突破に差し替える。
+                const capUnlock = isHeatMode() && !heatUpgrade && inst.level >= unlockedNow && unlockedNow < baseMax;
                 const heatMax = baseMax + WEAPON_HEAT_EXTRA_LEVELS;
+                const capCost = capUnlock ? getWeaponInstanceCapUnlockCost(inst) : Infinity;
                 const wMax = heatUpgrade
                     ? inst.level >= heatMax
-                    : inst.level >= getWeaponInstanceUnlockedMaxLevel(inst);
+                    : (capUnlock ? false : inst.level >= unlockedNow);
                 const wCost = heatUpgrade
                     ? (wMax ? Infinity : getHeatUpgradeCost(inst.level, baseMax, 500, 1))
                     : (wMax ? Infinity : getWeaponInstanceUpgradeCost(inst));
                 const canAfford = heatUpgrade
                     ? (Number(state.heat) || 0) >= wCost
-                    : (Number.isFinite(wCost) && state.gold >= wCost);
+                    : capUnlock
+                        ? toNonNegativeInt(state.enhanceMaterials) >= capCost
+                        : (Number.isFinite(wCost) && state.gold >= wCost);
                 btn.hidden = false;
-                btn.disabled = wMax;
+                btn.disabled = wMax || (capUnlock && !Number.isFinite(capCost));
                 delete btn.dataset.upgradeRailgun;
-                btn.dataset.upgradeWeapon = inst.uid;
+                delete btn.dataset.capUnlock;
+                if (capUnlock) {
+                    btn.dataset.capUnlock = inst.uid;
+                    delete btn.dataset.upgradeWeapon;
+                } else {
+                    btn.dataset.upgradeWeapon = inst.uid;
+                }
                 btn.classList.toggle('is-short', !wMax && !canAfford);
-                btn.textContent = wMax ? 'MAX' : (heatUpgrade ? `🔥${wCost}` : `+${formatMoney(wCost)}`);
-                btn.setAttribute('aria-label', `${w.name}をLv.${inst.level + 1}へ強化。${wMax ? '上限' : (heatUpgrade ? `熱${wCost}必要` : `${formatMoney(wCost)}必要`)}`);
+                btn.textContent = wMax ? 'MAX'
+                    : capUnlock ? `上限突破(素材${capCost})`
+                    : heatUpgrade ? `🔥${wCost}` : `+${formatMoney(wCost)}`;
+                btn.setAttribute('aria-label', capUnlock
+                    ? `${w.name}の上限を突破。強化素材${capCost}必要`
+                    : `${w.name}をLv.${inst.level + 1}へ強化。${wMax ? '上限' : (heatUpgrade ? `熱${wCost}必要` : `${formatMoney(wCost)}必要`)}`);
             } else if (isRailgunWeapon(weaponId)) {
                 const rLv = getRailgunLevel();
                 const rMax = getRailgunMaxLevel();
@@ -5595,11 +5612,15 @@ function renderRdWeapons() {
             const meta = getRarityMeta(group.rarity);
             const bonusPct = Math.round(getWeaponInstanceBonus(best) * 100);
             const rdBaseMax = getWeaponInstanceMaxLevel(best);
+            const rdUnlocked = getWeaponInstanceUnlockedMaxLevel(best);
             const rdHeatUpgrade = isHeatMode() && best.level >= rdBaseMax;
+            // 暗黒世界で旧上限（現在の解禁上限）に達している場合は上限突破ボタンに差し替える。
+            const rdCapUnlock = isHeatMode() && !rdHeatUpgrade && best.level >= rdUnlocked && rdUnlocked < rdBaseMax;
             const rdHeatMax = rdBaseMax + WEAPON_HEAT_EXTRA_LEVELS;
-            const unlockedMax = rdHeatUpgrade ? rdHeatMax : getWeaponInstanceUnlockedMaxLevel(best);
+            const rdCapCost = rdCapUnlock ? getWeaponInstanceCapUnlockCost(best) : Infinity;
+            const unlockedMax = rdHeatUpgrade ? rdHeatMax : rdUnlocked;
             const levelCost = rdHeatUpgrade ? getHeatUpgradeCost(best.level, rdBaseMax, 500, 1) : getWeaponInstanceUpgradeCost(best);
-            const atLevelCap = best.level >= unlockedMax;
+            const atLevelCap = !rdCapUnlock && best.level >= unlockedMax;
             const canMerge = group.count >= 3 && group.plus < WEAPON_MAX_PLUS;
 
             let mergeHint;
@@ -5641,19 +5662,29 @@ function renderRdWeapons() {
                 </div>
                 <div class="rd-merge-hint">${mergeHint}</div>
                 <div class="rd-weapon-actions">
-                    <button type="button" class="rd-btn-upgrade" ${atLevelCap ? 'disabled' : ''}>
-                        ${atLevelCap
-                            ? (rdHeatUpgrade ? `熱上限 Lv.${rdHeatMax}` : '上限突破が必要')
-                            : (rdHeatUpgrade ? `🔥 レベルアップ ${levelCost}` : `レベルアップ ${Number.isFinite(levelCost) ? formatMoney(levelCost) : '不可'}`)}
-                    </button>
+                    ${rdCapUnlock
+                        ? `<button type="button" class="rd-btn-upgrade" data-cap-unlock="${best.uid}" ${toNonNegativeInt(state.enhanceMaterials) >= rdCapCost && Number.isFinite(rdCapCost) ? '' : 'disabled'}>
+                            上限突破（素材${Number.isFinite(rdCapCost) ? rdCapCost : '—'}）
+                        </button>`
+                        : `<button type="button" class="rd-btn-upgrade" ${atLevelCap ? 'disabled' : ''}>
+                            ${atLevelCap
+                                ? (rdHeatUpgrade ? `熱上限 Lv.${rdHeatMax}` : '上限突破が必要')
+                                : (rdHeatUpgrade ? `🔥 レベルアップ ${levelCost}` : `レベルアップ ${Number.isFinite(levelCost) ? formatMoney(levelCost) : '不可'}`)}
+                        </button>`}
                     <button type="button" class="rd-btn-merge" ${canMerge ? '' : 'disabled'}>
                         ${canMerge ? 'マージ' : 'マージ不可'}
                     </button>
                 </div>
             `;
             drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), id);
-            card.querySelector('.rd-btn-upgrade')
-                .addEventListener('click', () => upgradeWeaponInstanceByUid(best.uid));
+            const rdUpgradeBtn = card.querySelector('.rd-btn-upgrade');
+            if (rdUpgradeBtn) {
+                if (rdUpgradeBtn.dataset.capUnlock) {
+                    rdUpgradeBtn.addEventListener('click', () => unlockWeaponInstanceCap(best.uid));
+                } else {
+                    rdUpgradeBtn.addEventListener('click', () => upgradeWeaponInstanceByUid(best.uid));
+                }
+            }
             card.querySelector('.rd-btn-merge')
                 .addEventListener('click', () => {
                     if (canMerge) openWeaponMergeConfirm(id, group.rarity, group.plus);
