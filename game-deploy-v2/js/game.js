@@ -4965,15 +4965,17 @@ function renderTrainSlots() {
         const sephBtn = card.querySelector('.train-seph-upgrade');
         if (s && s.id !== 'tiphareth') {
             const sLv = state.sephirahLevels[s.id] || 1;
-            const sMax = sLv >= SEPHIRAH_MAX_LEVEL;
-            const sCost = sMax ? Infinity : getSephirahUpgradeCost(s.id);
-            const sCan = Number.isFinite(sCost) && state.gold >= sCost;
+            const sHeatUpgrade = isHeatMode() && sLv >= SEPHIRAH_MAX_LEVEL;
+            const sLevelCap = sHeatUpgrade ? SEPHIRAH_HEAT_MAX_LEVEL : SEPHIRAH_MAX_LEVEL;
+            const sMax = sLv >= sLevelCap;
+            const sCost = sMax ? Infinity : (sHeatUpgrade ? getHeatUpgradeCost(sLv, SEPHIRAH_MAX_LEVEL, 500, 1) : getSephirahUpgradeCost(s.id));
+            const sCan = sHeatUpgrade ? (Number(state.heat) || 0) >= sCost : (Number.isFinite(sCost) && state.gold >= sCost);
             sephBtn.hidden = false;
             sephBtn.disabled = sMax;
             sephBtn.dataset.upgradeSephirah = s.id;
             sephBtn.classList.toggle('is-short', !sMax && !sCan);
-            sephBtn.textContent = sMax ? 'MAX' : `+${formatMoney(sCost)}`;
-            sephBtn.setAttribute('aria-label', `${s.name}をLv.${sLv + 1}へ強化。${Number.isFinite(sCost) ? `${formatNumber(sCost)}ゴールド必要` : '上限'}`);
+            sephBtn.textContent = sMax ? 'MAX' : (sHeatUpgrade ? `🔥${sCost}` : `+${formatMoney(sCost)}`);
+            sephBtn.setAttribute('aria-label', `${s.name}をLv.${sLv + 1}へ強化。${sMax ? '上限' : (sHeatUpgrade ? `熱${sCost}必要` : `${formatNumber(sCost)}ゴールド必要`)}`);
         } else {
             sephBtn.hidden = true;
         }
@@ -5262,8 +5264,10 @@ function renderStaffTab() {
     SEPHIROTH.forEach(s => {
         const hired = state.hiredSephiroth.includes(s.id);
         const lv = state.sephirahLevels[s.id] || 1;
-        const isMax = lv >= SEPHIRAH_MAX_LEVEL;
-        const upgCost = isMax ? Infinity : getSephirahUpgradeCost(s.id);
+        const heatUpgrade = isHeatMode() && lv >= SEPHIRAH_MAX_LEVEL;
+        const levelCap = heatUpgrade ? SEPHIRAH_HEAT_MAX_LEVEL : SEPHIRAH_MAX_LEVEL;
+        const isMax = lv >= levelCap;
+        const upgCost = isMax ? Infinity : (heatUpgrade ? getHeatUpgradeCost(lv, SEPHIRAH_MAX_LEVEL, 500, 1) : getSephirahUpgradeCost(s.id));
         const assignedCar = state.cars.find(c => c.sephirahId === s.id);
 
         const card = document.createElement('div');
@@ -5275,7 +5279,7 @@ function renderStaffTab() {
                     <div class="min-w-0 flex-1">
                         <div class="flex justify-between items-center">
                             <span class="text-xs sm:text-sm font-bold text-purple-300 truncate">${s.name}</span>
-                            <span class="text-xs tech-font text-amber-300 font-bold">${hired ? `Lv.${lv}/${SEPHIRAH_MAX_LEVEL}${isMax ? ' MAX' : ''}` : '未雇用'}</span>
+                            <span class="text-xs tech-font text-amber-300 font-bold">${hired ? `Lv.${lv}/${levelCap}${isMax ? ' MAX' : ''}` : '未雇用'}</span>
                         </div>
                         <div class="text-[11px] text-amber-400 font-bold mt-0.5">得意兵装: ${s.specialtyName}</div>
                         <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-2">${s.desc}</p>
@@ -5304,9 +5308,9 @@ function renderStaffTab() {
                         🔒 ${getSephiraUnlockText(s.id)}で解放
                     </div>`
                     : isMax
-                        ? `<button disabled class="w-full bg-slate-900 text-slate-500 font-bold py-1.5 rounded text-xs tech-font cursor-not-allowed">MAX Lv.${SEPHIRAH_MAX_LEVEL}</button>`
-                        : Number.isFinite(upgCost)
-                            ? `<button onclick="upgradeSephirah('${s.id}')" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-1.5 rounded text-xs tech-font transition">Lv.${lv + 1} へ強化 (${formatMoney(upgCost)})</button>`
+                        ? `<button disabled class="w-full bg-slate-900 text-slate-500 font-bold py-1.5 rounded text-xs tech-font cursor-not-allowed">MAX Lv.${levelCap}</button>`
+                        : (heatUpgrade || Number.isFinite(upgCost))
+                            ? `<button onclick="upgradeSephirah('${s.id}')" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-1.5 rounded text-xs tech-font transition">${heatUpgrade ? `🔥 Lv.${lv + 1} へ強化 (${upgCost})` : `Lv.${lv + 1} へ強化 (${formatMoney(upgCost)})`}</button>`
                             : `<button disabled class="w-full bg-slate-900 text-slate-500 font-bold py-1.5 rounded text-xs tech-font cursor-not-allowed">強化不可</button>`
                 }
             </div>
@@ -5335,6 +5339,27 @@ function hireSephirah(id) {
 
 function upgradeSephirah(id) {
     if (!state.hiredSephiroth.includes(id)) return;
+    const lv = state.sephirahLevels[id] || 1;
+    // 熱モード: 元の上限（1500）を超える強化は「熱」で行う。
+    if (isHeatMode() && lv >= SEPHIRAH_MAX_LEVEL) {
+        if (lv >= SEPHIRAH_HEAT_MAX_LEVEL) {
+            showToast(`このセフィラは最大Lv.${SEPHIRAH_HEAT_MAX_LEVEL}です`);
+            return;
+        }
+        const heatCost = getHeatUpgradeCost(lv, SEPHIRAH_MAX_LEVEL, 500, 1);
+        if ((Number(state.heat) || 0) < heatCost) {
+            showToast(`🔥 熱が不足しています（${heatCost}必要）`);
+            return;
+        }
+        state.heat = Math.max(0, (Number(state.heat) || 0) - heatCost);
+        state.sephirahLevels[id] = lv + 1;
+        SoundEngine.playUI('upgrade');
+        updateHeaderUI();
+        renderStaffTab();
+        showToast(`👤 ${SEPHIROTH.find(s => s.id === id).name.split(' ')[0]} を Lv.${lv + 1} に強化しました（🔥${heatCost}）`);
+        saveGame(true);
+        return;
+    }
     const cost = getSephirahUpgradeCost(id);
     if (!Number.isFinite(cost)) {
         showToast('これ以上強化できません');
@@ -6065,6 +6090,8 @@ function renderEscortTab() {
         const levelCap = heatUpgrade ? ESCORT_HEAT_MAX_LEVEL : ESCORT_MAX_LEVEL;
         const isMax = stats.lv >= levelCap;
         const upgCost = isMax ? Infinity : (heatUpgrade ? getHeatUpgradeCost(stats.lv, ESCORT_MAX_LEVEL, 500, 1) : getEscortUpgradeCost(bid, stats.lv));
+        // 「凸」によるレベルアップは元の上限（200）まで。熱とは別系統。
+        const dupMaxed = stats.lv >= ESCORT_MAX_LEVEL;
         const sellPrice = getEscortSellPrice(bid);
         const nextStats = isMax ? stats : getEscortStatsAtLevel(bid, stats.lv + 1);
         const moduleLv = clampInt((state.escortModuleLevels || {})[bid], 0, ESCORT_MODULE_MAX_LEVEL, 0);
@@ -6110,15 +6137,15 @@ function renderEscortTab() {
                     <div class="escort-break mt-1">
                         <div class="escort-break-head">
                             <span class="escort-break-label">凸まで</span>
-                            <span class="escort-break-count">${isMax ? '上限' : `${dupCount}/10`}</span>
+                            <span class="escort-break-count">${dupMaxed ? '上限' : `${dupCount}/10`}</span>
                         </div>
                         <div class="escort-pips" role="img"
-                             aria-label="${isMax ? '限界突破は上限です' : `同型${dupCount}体。あと${10 - dupCount}体で1凸`}">
+                             aria-label="${dupMaxed ? '凸による強化は上限です' : `同型${dupCount}体。あと${10 - dupCount}体で1凸`}">
                             ${Array.from({ length: 10 }, (_, i) =>
                                 `<span class="escort-pip${i < dupCount ? ' is-filled' : ''}"></span>`).join('')}
                         </div>
-                        <div class="escort-break-note">${isMax
-                            ? `Lv.${levelCap} に到達済み`
+                        <div class="escort-break-note">${dupMaxed
+                            ? `Lv.${ESCORT_MAX_LEVEL} に到達済み（凸上限）`
                             : `あと<b>${10 - dupCount}</b>体で Lv.${stats.lv + 1} へ 1凸`}</div>
                     </div>
                 </div>
@@ -6486,7 +6513,7 @@ function selectSephirothTreeNode(nodeId) {
 // 転生（プレステージ）の実行条件。
 // 一度でも転生したら、以後は条件を問わずいつでも実行できる（永続解禁）。
 // 未転生のうちだけ、到達戦線で解禁する。
-//   例: 0回目=アメリカ / 2〜3回目=中華 / 4〜5回目=イスラム …
+//   例: 0〜1回目=アフリカ / 2〜3回目=イスラム / 4〜5回目=中華 …
 // 転生条件の勢力（新キャンペーン順。最初の条件をアメリカ→アフリカに変更）。
 const PRESTIGE_REQUIRE_FACTIONS = ['afn', 'isl', 'chn', 'rus', 'eu', 'atl', 'usa', 'ter', 'corp', 'gew', 'ant'];
 
@@ -6503,7 +6530,7 @@ function getPrestigeRequirement() {
     const unlocked = isPrestigeUnlocked();
     return {
         factionId,
-        factionName: faction ? faction.name : 'アメリカ合衆国',
+        factionName: faction ? faction.name : '対象戦線',
         requiredStage,
         reached: state.maxReachedStages[factionId] || 1,
         // 一度でも制圧していれば、その戦線の再制圧は不要。
