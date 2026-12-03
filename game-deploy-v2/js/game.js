@@ -4373,6 +4373,11 @@ function updateHeaderUI() {
     document.querySelectorAll('.ui-gold-display').forEach(el => {
         el.textContent = formatNumber(state.gold);
     });
+    // 熱は暗黒世界に入ってから表示する（それ以前は非表示）。
+    const showHeat = !!state.darkWorldUnlocked || isHeatMode();
+    document.querySelectorAll('.heat-ui').forEach(el => {
+        el.style.display = showHeat ? '' : 'none';
+    });
     document.querySelectorAll('.ui-heat-display').forEach(el => {
         el.textContent = formatNumber(Number(state.heat) || 0);
     });
