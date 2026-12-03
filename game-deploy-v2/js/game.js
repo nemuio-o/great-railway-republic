@@ -4767,6 +4767,13 @@ function upgradeSephirahFromTrain(sephId) {
     saveGame(true);
 }
 
+// 現在の戦線が暗黒世界かどうか（ボタン差し替えの条件）。
+function isInDarkWorld() {
+    if (typeof getCurrentFaction !== 'function') return false;
+    const f = getCurrentFaction();
+    return !!(f && f.world === 'dark');
+}
+
 function renderTrainSlots() {
     const container = document.getElementById('train-slots-container');
     if (!container) return;
@@ -4912,9 +4919,9 @@ function renderTrainSlots() {
             if (inst) {
                 const baseMax = getWeaponInstanceMaxLevel(inst);
                 const unlockedNow = getWeaponInstanceUnlockedMaxLevel(inst);
-                const heatUpgrade = isHeatMode() && inst.level >= baseMax;
-                // 暗黒世界で旧上限（現在の解禁上限）に達している場合は、既存ボタンを上限突破に差し替える。
-                const capUnlock = isHeatMode() && !heatUpgrade && inst.level >= unlockedNow && unlockedNow < baseMax;
+                // 差し替えは「今まさに暗黒世界にいる時」かつ「上限到達時」だけ。
+                const heatUpgrade = isInDarkWorld() && isHeatMode() && inst.level >= baseMax;
+                const capUnlock = isInDarkWorld() && !heatUpgrade && inst.level >= unlockedNow && unlockedNow < baseMax;
                 const heatMax = baseMax + WEAPON_HEAT_EXTRA_LEVELS;
                 const capCost = capUnlock ? getWeaponInstanceCapUnlockCost(inst) : Infinity;
                 const wMax = heatUpgrade
@@ -5613,9 +5620,9 @@ function renderRdWeapons() {
             const bonusPct = Math.round(getWeaponInstanceBonus(best) * 100);
             const rdBaseMax = getWeaponInstanceMaxLevel(best);
             const rdUnlocked = getWeaponInstanceUnlockedMaxLevel(best);
-            const rdHeatUpgrade = isHeatMode() && best.level >= rdBaseMax;
-            // 暗黒世界で旧上限（現在の解禁上限）に達している場合は上限突破ボタンに差し替える。
-            const rdCapUnlock = isHeatMode() && !rdHeatUpgrade && best.level >= rdUnlocked && rdUnlocked < rdBaseMax;
+            // 差し替えは「今まさに暗黒世界にいる時」かつ「上限到達時」だけ。
+            const rdHeatUpgrade = isInDarkWorld() && isHeatMode() && best.level >= rdBaseMax;
+            const rdCapUnlock = isInDarkWorld() && !rdHeatUpgrade && best.level >= rdUnlocked && rdUnlocked < rdBaseMax;
             const rdHeatMax = rdBaseMax + WEAPON_HEAT_EXTRA_LEVELS;
             const rdCapCost = rdCapUnlock ? getWeaponInstanceCapUnlockCost(best) : Infinity;
             const unlockedMax = rdHeatUpgrade ? rdHeatMax : rdUnlocked;
