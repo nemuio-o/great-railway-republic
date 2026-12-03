@@ -937,6 +937,28 @@ function getTutorialStageMult(stage) {
 // キャンペーンを新順序で右肩上がりにするため、1ステージ倍率を 1.12→1.08 に圧縮。
 // 南極(ant)の大ボスが 8aa4932 の実力で「ぎりぎり」になるよう調整。
 const GLOBAL_STAGE_STEP = 1.08;
+// 通し番号の指数(1.08^n)が double 上限を超えて Infinity になるのを防ぐクランプ。
+// これより深い領域（dark_endless の極端な先）は倍率が頭打ちになる。
+const MAX_STAGE_MULT = 1e250;
+// 資金の上限。Infinity 化を防ぐ安全弁（通常プレイでは到達しない深さ）。
+const MAX_GOLD = 1e300;
+
+function clampFinite(value, max) {
+    const n = Number(value);
+    if (Number.isNaN(n)) return 0;
+    if (n === Infinity) return max;
+    if (n === -Infinity) return -max;
+    return Math.min(n, max);
+}
+
+// 資金加算の共通経路。Infinity/NaN を MAX_GOLD に丸める。
+function addGold(amount) {
+    const cur = Number(state.gold);
+    let add = Number(amount);
+    if (!Number.isFinite(add)) add = add > 0 ? MAX_GOLD : 0;
+    const next = (Number.isFinite(cur) ? cur : 0) + add;
+    state.gold = Number.isFinite(next) ? Math.min(next, MAX_GOLD) : MAX_GOLD;
+}
 
 // 通しステージ番号を返す（チュートリアルの10ステージを含む）
 function getGlobalStageNumber(faction, stage) {
@@ -966,7 +988,8 @@ const ENEMY_POWER_SCALE = 0.5;
 
 function getGlobalStageMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);
-    return Math.pow(GLOBAL_STAGE_STEP, n - 1);
+    const mult = Math.pow(GLOBAL_STAGE_STEP, n - 1);
+    return Number.isFinite(mult) ? Math.min(mult, MAX_STAGE_MULT) : MAX_STAGE_MULT;
 }
 
 // 報酬（コイン）の伸び。敵HPと同じ ×1.12 に揃える。
@@ -983,7 +1006,8 @@ const REWARD_STAGE_STEP = 1.08;
 
 function getGlobalRewardMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);
-    return Math.pow(REWARD_STAGE_STEP, n - 1);
+    const mult = Math.pow(REWARD_STAGE_STEP, n - 1);
+    return Number.isFinite(mult) ? Math.min(mult, MAX_STAGE_MULT) : MAX_STAGE_MULT;
 }
 
 // ============================================================
@@ -1278,7 +1302,7 @@ function registerEscortCapture(enemyId, enemyName) {
 function handleEnemyDefeated(enemy) {
     SoundEngine.playEnemyExplode(enemy.isBoss);
     const gainGold = Math.max(1, Math.round(enemy.reward * getActiveSkillGoldMult()));
-    state.gold += gainGold;
+    addGold(gainGold);
 
     // 暗黒無限のボス撃破で「熱」を落とす（上限を超える強化の資源）。
     if (enemy.isBoss && getCurrentFaction().id === 'dark_endless') {
@@ -1321,7 +1345,7 @@ function handleEnemyDefeated(enemy) {
             // 以前はステージで指数関数的に増える最終rewardを使っていたため、
             // 深層ステージを周回すると資金が爆発する不具合になっていた。
             const sellBonus = Math.max(50, getEscortSellPrice(enemy.id));
-            state.gold += sellBonus;
+            addGold(sellBonus);
             showToast(`💰 ロック中機体「${enemy.name.replace(/【.*?】/, '')}」を即時自動売却 (+${formatMoney(sellBonus)})`);
         } else {
             registerEscortCapture(enemy.id, enemy.name.replace(/【.*?】/, ''));
@@ -1360,7 +1384,7 @@ function handleStageVictory() {
 
     // ステージクリア報酬も、敵の勢力倍率と同じ報酬補正で伸ばす
     const clearBonus = Math.round((40 + state.stage * 22) * getEnemyFactionMult(faction, null).rewardMult * getPrestigeGoldMult() * getActiveSkillGoldMult() * getPrestigeEnemyScaling().rewardMult * stageRewardMult);
-    state.gold += clearBonus;
+    addGold(clearBonus);
 
     // 暗黒無限のステージクリアで「熱」を獲得（周回で上限を伸ばす）。
     if (faction.id === 'dark_endless') {
@@ -6102,7 +6126,8 @@ function getBossSellStageFactor(bossId) {
     // ダミー勢力({ id })で再計算すると FACTIONS の並び順に引きずられ、
     // 新規勢力（配列末尾）で n が約480に化けて売却額が約1e7倍に爆発する。
     const mult = Math.pow(GLOBAL_STAGE_STEP, info.n - 1);
-    return Number.isFinite(mult) && mult > 0 ? Math.sqrt(mult) : 1;
+    const safe = Number.isFinite(mult) ? Math.min(mult, MAX_STAGE_MULT) : MAX_STAGE_MULT;
+    return Math.sqrt(safe);
 }
 
 function getEscortSellPrice(bossId) {
@@ -6360,7 +6385,7 @@ function executeSellEscort() {
     closeEscortSellConfirmModal();
 
     const price = getEscortSellPrice(bossId);
-    state.gold += price;
+    addGold(price);
     state.equippedEscorts = state.equippedEscorts.filter(id => id !== bossId);
     delete state.escortLevels[bossId];
     if (state.escortDuplicateCounts) delete state.escortDuplicateCounts[bossId];
@@ -7389,6 +7414,7 @@ function loadGame() {
         });
         if (!Array.isArray(state.hiredSephiroth)) state.hiredSephiroth = ['tiphareth'];
         if (typeof state.gold !== 'number' || !isFinite(state.gold)) state.gold = 300;
+        state.gold = Math.max(0, clampFinite(state.gold, MAX_GOLD));
         if (typeof state.heat !== 'number' || !isFinite(state.heat) || state.heat < 0) state.heat = 0;
         if (typeof state.stage !== 'number' || state.stage < 1) state.stage = 1;
         if (typeof state.armorLevel !== 'number' || state.armorLevel < 1) state.armorLevel = 1;
