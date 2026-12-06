@@ -1892,8 +1892,8 @@ function updateSimulation() {
             continue;
         }
 
-        // 大ボス固有特別必殺技（出現直後＋時間経過で定期発動）
-        if (e.isGrandBoss) {
+        // 固有必殺技（大ボスに限らず、必殺技データを持つ敵は発動する。例: egy_n20）
+        if (e.ultMaxCd > 0) {
             if (e.entranceUltDelay > 0) {
                 e.entranceUltDelay--;
                 if (e.entranceUltDelay === 0) {
@@ -3810,8 +3810,8 @@ function drawBossUltimateEffects(ctx, w, h) {
 
         ctx.globalAlpha = alpha;
 
-        if (fx.style === 'beam') {
-            // 軌道・収束極太レーザー＆衝撃波
+        if (fx.style === 'beam' || fx.style === 'laser') {
+            // 軌道・収束極太レーザー＆衝撃波（laser も beam 描画を流用）
             const beamWidth = (1 - progress * 0.6) * 26;
             ctx.strokeStyle = fx.color;
             ctx.lineWidth = beamWidth;
