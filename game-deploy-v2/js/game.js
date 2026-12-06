@@ -993,7 +993,7 @@ function getGlobalStageNumber(faction, stage) {
 // 敵軍の強化を全体で軟化する係数。HP・攻撃力の両方に掛ける。
 // 報酬は据え置きなので、同じ敵から得られる資金は相対的に増える。
 // 全勢力の敵の強化係数。0.5（0.7比で約71%の手応え）。
-const ENEMY_POWER_SCALE = 0.5;
+const ENEMY_POWER_SCALE = 0.35;
 
 function getGlobalStageMult(faction, stage) {
     const n = getGlobalStageNumber(faction, stage);
@@ -1363,14 +1363,18 @@ function handleEnemyDefeated(enemy) {
         if (enemy.isWeatherBoss) {
             const wItem = COLLECTIBLES.find(c => c.sourceType === 'weather' && c.bossId === enemy.id);
             if (wItem) {
-                state.relics[wItem.id] = (state.relics[wItem.id] || 0) + 1;
-                showToast(`💎 天候ボス撃破！収集アイテム「${wItem.name} (Lv.${state.relics[wItem.id]})」を獲得！`);
+                if (!wItem.maxLevel || (state.relics[wItem.id] || 0) < wItem.maxLevel) {
+                    state.relics[wItem.id] = (state.relics[wItem.id] || 0) + 1;
+                    showToast(`💎 天候ボス撃破！収集アイテム「${wItem.name} (Lv.${state.relics[wItem.id]})」を獲得！`);
+                }
             }
         } else {
             const colItem = COLLECTIBLES.find(c => c.sourceType === 'boss' && c.bossId === enemy.id);
             if (colItem && Math.random() < colItem.dropRate) {
-                state.relics[colItem.id] = (state.relics[colItem.id] || 0) + 1;
-                showToast(`💎 奇跡のドロップ！収集アイテム「${colItem.name} (Lv.${state.relics[colItem.id]})」を獲得！`);
+                if (!colItem.maxLevel || (state.relics[colItem.id] || 0) < colItem.maxLevel) {
+                    state.relics[colItem.id] = (state.relics[colItem.id] || 0) + 1;
+                    showToast(`💎 奇跡のドロップ！収集アイテム「${colItem.name} (Lv.${state.relics[colItem.id]})」を獲得！`);
+                }
             }
         }
     }
@@ -4576,6 +4580,23 @@ function getAvailableSpeeds() {
     return speeds;
 }
 
+let ecoMode = false;
+// 運転席から選べる省エネ（自動運転）モード。戦闘画面を黒くして負荷・発熱を抑える。
+function toggleEcoMode() {
+    ecoMode = !ecoMode;
+    const el = document.getElementById('eco-overlay');
+    if (el) {
+        el.classList.toggle('hidden', !ecoMode);
+        el.classList.toggle('flex', ecoMode);
+    }
+    const btn = document.getElementById('btn-eco');
+    if (btn) {
+        btn.classList.toggle('text-emerald-300', ecoMode);
+        btn.classList.toggle('text-slate-400', !ecoMode);
+    }
+    try { SoundEngine.playUI('click'); } catch (e) {}
+}
+
 function toggleSpeed() {
     const speeds = getAvailableSpeeds();
     const idx = speeds.indexOf(state.gameSpeed);
@@ -7673,7 +7694,7 @@ function loadGame() {
             if (state.prestigeUpgrades.escortSlots && !state.prestigeUpgrades.malkuth) state.prestigeUpgrades.malkuth = state.prestigeUpgrades.escortSlots;
             SEPHIROTH_TREE_NODES.forEach(n => {
                 if (typeof state.prestigeUpgrades[n.id] !== 'number') state.prestigeUpgrades[n.id] = 0;
-                const cap = n.maxLevel || 5;
+                const cap = n.maxLevel || 50;
                 if (state.prestigeUpgrades[n.id] > cap) state.prestigeUpgrades[n.id] = cap;
             });
         }

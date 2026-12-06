@@ -55,6 +55,7 @@
                     </button>
                     <button id="btn-speed" onclick="toggleSpeed()" title="ゲーム速度切替" class="px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold text-amber-400 hover:bg-slate-800 transition">1x</button>
                     <button id="btn-quick-prestige" onclick="openPrestigeConfirmModal()" title="プレステージ（転生）" class="px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold text-emerald-300 hover:bg-emerald-950/70 transition border-l border-slate-800">転生</button>
+                    <button id="btn-eco" onclick="toggleEcoMode()" title="省エネ（戦闘画面を黒くする自動運転モード）" class="px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold text-slate-400 hover:bg-slate-800 transition border-l border-slate-800">省エネ</button>
                 </div>
 
                 <button id="btn-se-toggle" onclick="toggleSoundEffect()" title="効果音（SE）のON/OFF切り替え" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/60 px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] font-bold transition">🔊</button>
@@ -235,10 +236,13 @@
                     <div class="w-full h-1.5 bg-slate-900 rounded-sm overflow-hidden border border-slate-700 mb-0.5">
                         <div id="ui-hp-bar" class="h-full transition-all duration-150 bg-emerald-500" style="width: 100%"></div>
                     </div>
-                    <div class="text-right text-xs tech-font leading-none">
-                        <span id="ui-hp" class="text-emerald-300 font-bold">1,000</span>
-                        <span class="text-slate-500 text-[10px]">/</span>
-                        <span id="ui-max-hp" class="text-slate-300 text-[11px]">1,000</span>
+                    <div class="flex items-center justify-between gap-2 text-xs tech-font leading-none">
+                        <span class="text-yellow-300 font-bold whitespace-nowrap"><span class="text-[9px] text-yellow-500/80">💰</span> <span class="ui-gold-display">300</span></span>
+                        <span class="text-right whitespace-nowrap">
+                            <span id="ui-hp" class="text-emerald-300 font-bold">1,000</span>
+                            <span class="text-slate-500 text-[10px]">/</span>
+                            <span id="ui-max-hp" class="text-slate-300 text-[11px]">1,000</span>
+                        </span>
                     </div>
                 </div>
 
@@ -496,6 +500,7 @@
                             <button type="button" data-bulk-count="10">10連</button>
                             <button type="button" data-bulk-count="50">50連</button>
                             <button type="button" data-bulk-count="100">100連</button>
+                            <button type="button" data-bulk-count="1000">1000連</button>
                         </div>
                     </div>
                 </div>
@@ -511,6 +516,7 @@
                             <button type="button" data-bulk-count="10">10連</button>
                             <button type="button" data-bulk-count="50">50連</button>
                             <button type="button" data-bulk-count="100">100連</button>
+                            <button type="button" data-bulk-count="1000">1000連</button>
                         </div>
                     </div>
                 </div>
@@ -756,6 +762,12 @@
             </div>
         </div>
     </section>
+
+    <!-- 省エネ（自動運転）モード: 戦闘画面を黒くする -->
+    <div id="eco-overlay" onclick="toggleEcoMode()" class="fixed inset-0 z-[65] bg-black hidden flex-col items-center justify-center cursor-pointer">
+        <div class="text-xs tech-font tracking-[0.3em] text-slate-600">ENERGY SAVING MODE</div>
+        <div class="mt-2 text-[10px] text-slate-700">自動運転中 － タップで解除</div>
+    </div>
 
     <!-- 任務: ミニゲーム全画面オーバーレイ（Night Watch / AIN SOPH NET 共用） -->
     <div id="night-watch-overlay" class="fixed inset-0 z-[70] bg-black hidden flex-col">

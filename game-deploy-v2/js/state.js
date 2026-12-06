@@ -255,7 +255,16 @@ function getActiveSkillDamageTakenMult() {
 }
 
 function getWeatherCollectibleBonuses() {
-    const wId = state.weather || 'cloudy';
+    // 現在の天候に加え、収集アイテムで「恒常化」された天候も同時に適用する。
+    const active = new Set([state.weather || 'cloudy']);
+    COLLECTIBLES.forEach(r => {
+        if (r.sourceType !== 'boss') return;
+        const lv = state.relics[r.id] || 0;
+        if (lv <= 0) return;
+        if (r.weatherPermanent) active.add(r.weatherPermanent);
+        if (r.weatherPermanent2) active.add(r.weatherPermanent2);
+    });
+
     let atkBonus = 0;
     let goldBonus = 0;
     let reloadBonus = 0;
@@ -263,16 +272,19 @@ function getWeatherCollectibleBonuses() {
     let nullifyRainDebuff = false;
     let stormSlipResist = 0;
 
-    if (wId === 'clear') {
+    if (active.has('clear')) {
         const lv = state.relics['witem_clear'] || 0;
         if (lv > 0) { atkBonus += lv * 0.45; goldBonus += lv * 0.30; }
-    } else if (wId === 'rain') {
+    }
+    if (active.has('rain')) {
         const lv = state.relics['witem_rain'] || 0;
         if (lv > 0) { nullifyRainDebuff = true; atkBonus += lv * 0.35; reloadBonus += lv * 0.20; }
-    } else if (wId === 'snow') {
+    }
+    if (active.has('snow')) {
         const lv = state.relics['witem_snow'] || 0;
         if (lv > 0) { atkBonus += lv * 0.40; extraSlow += Math.min(0.40, lv * 0.10); }
-    } else if (wId === 'storm') {
+    }
+    if (active.has('storm')) {
         const lv = state.relics['witem_storm'] || 0;
         if (lv > 0) { stormSlipResist = 0.90; atkBonus += lv * 0.50; }
     }
@@ -341,10 +353,12 @@ function getEscortStatsAtLevel(bossId, lv) {
     const lvMult = getEscortLevelMult(level);
     const netzachMult = getNetzachEscortMult();
     const malkuthMult = 1 + getMalkuthEscortBonus();
-    const maxHp = Math.floor((base.hp * 0.75 + 850) * lvMult * getPrestigeHpMult() * netzachMult * malkuthMult);
+    const escortCollectibleHp = 1 + (typeof getCollectibleBonus === 'function' ? getCollectibleBonus('escortHp') : 0);
+    const escortCollectibleAtk = 1 + (typeof getCollectibleBonus === 'function' ? getCollectibleBonus('escortAtk') : 0);
+    const maxHp = Math.floor((base.hp * 0.75 + 850) * lvMult * getPrestigeHpMult() * netzachMult * malkuthMult * escortCollectibleHp);
     // 天候の攻撃倍率は発射時（updateAllyEscorts 内部）に一度だけ掛ける。
     // ここで掛けると発射時と二重掛けになるため、生成時のステータスには含めない。
-    const dmg = Math.floor((base.damage * 0.48 + 36) * lvMult * getPrestigeAtkMult() * netzachMult * malkuthMult);
+    const dmg = Math.floor((base.damage * 0.48 + 36) * lvMult * getPrestigeAtkMult() * netzachMult * malkuthMult * escortCollectibleAtk);
     const cooldown = base.attr === 'AIR' ? 38 : base.attr === 'SEA' ? 55 : 46;
     const moveSpeed = Math.max(0.55, (base.speed || 0.4) * 1.45);
     return {

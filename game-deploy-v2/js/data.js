@@ -806,11 +806,17 @@ function getSephirahPassiveEffects() {
         }
     });
 
+    // 収集アイテムによる会心率・会心ダメージ上乗せ。
+    if (typeof getCollectibleBonus === 'function') {
+        critRate += getCollectibleBonus('crit');
+        critMult += getCollectibleBonus('critDmg');
+    }
+
     return {
         atkMult: 1 + atkBonus,
         goldMult: 1 + goldBonus,
         enemySlowMult: Math.max(0.45, 1 - Math.min(0.55, slowBonus)),
-        critRate: Math.min(0.80, critRate),
+        critRate: Math.min(0.95, critRate),
         critMult
     };
 }
@@ -1730,7 +1736,20 @@ const COLLECTIBLES = [
     { id: 'witem_clear', sourceType: 'weather', weatherKey: 'clear', bossId: 'wboss_clear', name: '晴天の太陽集光鏡', icon: '🔆', color: '#fbbf24', effectText: (lv) => `【☀️晴れ時限定】全兵装攻撃力 +${Math.round(lv * 45)}% ＆ 獲得資金 +${Math.round(lv * 30)}%`, lore: '太陽機神ヘリオスの集光レンズ。晴天時の強烈な太陽光をエネルギーへ変換し、列車砲の威力を劇的に高める。' },
     { id: 'witem_rain', sourceType: 'weather', weatherKey: 'rain', bossId: 'wboss_rain', name: '雨天の海神羅針盤', icon: '🧭', color: '#38bdf8', effectText: (lv) => `【🌧️雨時限定】雨の火力低下無効化 ＋ 全兵装攻撃力 +${Math.round(lv * 35)}% ＆ 装填速度 +${Math.round(lv * 20)}%`, lore: '深海巨獣レヴィアタンの制御中枢。雨天時の視界・弾道低下を完全に打ち消し、逆に水上戦力を増幅する。' },
     { id: 'witem_snow', sourceType: 'weather', weatherKey: 'snow', bossId: 'wboss_snow', name: '雪天の白銀氷晶核', icon: '💠', color: '#67e8f9', effectText: (lv) => `【❄️雪時限定】全兵装攻撃力 +${Math.round(lv * 40)}% ＆ 敵移動速度さらに -${Math.min(40, Math.round(lv * 10))}%`, lore: '白銀機竜フェンリルの永久凍土コア。降雪時に超伝導冷却を発生させ、レールガンや光学兵器の出力を向上させる。' },
-    { id: 'witem_storm', sourceType: 'weather', weatherKey: 'storm', bossId: 'wboss_storm', name: '嵐天の雷鳴避雷針', icon: '⚡', color: '#c084fc', effectText: (lv) => `【⛈️嵐時限定】嵐スリップダメージ90%軽減 ＋ 全兵装攻撃力 +${Math.round(lv * 50)}%`, lore: '天空裁定者インドラの雷撃吸収ロッド。暴風落雷の電力を装甲列車の動力炉へ還元し、圧倒的火力を生み出す。' }
+    { id: 'witem_storm', sourceType: 'weather', weatherKey: 'storm', bossId: 'wboss_storm', name: '嵐天の雷鳴避雷針', icon: '⚡', color: '#c084fc', effectText: (lv) => `【⛈️嵐時限定】嵐スリップダメージ90%軽減 ＋ 全兵装攻撃力 +${Math.round(lv * 50)}%`, lore: '天空裁定者インドラの雷撃吸収ロッド。暴風落雷の電力を装甲列車の動力炉へ還元し、圧倒的火力を生み出す。' },
+
+    // ===== 追加収集アイテム（勢力報酬）=====
+    { id: 'relic_afn', sourceType: 'boss', bossId: 'afn_final', name: '𓇶𓊛𓈖𓇳𓏤（聖なる船の断片）', icon: '⛵', color: '#d6a84f', dropRate: 0.04, effectType: 'atk', perLv: 0.20, effectText: (lv) => `全兵装の基礎攻撃力 +${Math.round(lv * 20)}%`, lore: 'アフリカ諸国連合の聖域に眠る古代の船の断片。秘匿勢力「エジプト王国」への鍵。' },
+    { id: 'relic_atl', sourceType: 'boss', bossId: 'atl_final', name: '大西洋戦略衛星制御権', icon: '🛰️', color: '#2563eb', dropRate: 0.04, effectType: 'crit', perLv: 0.01, maxLevel: 60, effectText: (lv) => `クリティカル率 +${Math.round(lv * 1)}%`, lore: '大西洋艦隊が掌握していた戦略衛星網の管制権。' },
+    { id: 'relic_saf', sourceType: 'boss', bossId: 'saf_final', name: '陸上戦艦高精度照準規格', icon: '🎯', color: '#727c45', dropRate: 0.04, effectType: 'critDmg', perLv: 0.10, effectText: (lv) => `クリティカルダメージ +${Math.round(lv * 10)}%`, lore: '南米方面軍の陸上戦艦に採用された高精度照準規格。' },
+    { id: 'relic_nsw', sourceType: 'boss', bossId: 'nsw_final', name: '鋼鉄飛行戦艦ゲルマニカ制御権', icon: '🛩️', color: '#a3a3a3', dropRate: 0.04, effectType: 'autoClearReward', perLv: 0, effectText: () => `30秒ごとに制圧済みステージのクリア報酬を満額生産（バフ適用）`, lore: '新シュヴァーベンラント開発公社の切り札。秘匿勢力アンロックの鍵。' },
+    { id: 'relic_nor', sourceType: 'boss', bossId: 'nor_final', name: 'バイキング船', icon: '🛶', color: '#67e8f9', dropRate: 0.04, effectType: 'escortHp', perLv: 0.05, weatherPermanent: 'snow', effectText: (lv) => `鹵獲兵器HP +${Math.round(lv * 5)}% ／ 雪天候の収集効果を恒常化`, lore: '北欧諸国連合の祖たるヴァイキングの船。' },
+    { id: 'relic_gbr', sourceType: 'boss', bossId: 'gbr_final', name: 'ストーンヘンジの巨石', icon: '🗿', color: '#be123c', dropRate: 0.04, effectType: 'escortAtk', perLv: 0.10, effectText: (lv) => `鹵獲兵器の攻撃力 +${Math.round(lv * 10)}%`, lore: '大英帝国の聖域ストーンヘンジの巨石。' },
+    { id: 'relic_inca', sourceType: 'boss', bossId: 'inca_final', name: 'イリャパの光線銃', icon: '⚡', color: '#93e8ff', dropRate: 0.04, effectType: 'railgunAtk', perLv: 0.10, weatherPermanent: 'rain', weatherPermanent2: 'storm', effectText: (lv) => `レールガンダメージ +${Math.round(lv * 10)}% ／ 雨・雷雨の収集効果を恒常化`, lore: 'インカの雷神イリャパの力を宿す光線銃。' },
+    { id: 'relic_qlpo', sourceType: 'boss', bossId: 'qlpo_final', name: 'クリフォトの樹座標計算機', icon: '🌳', color: '#8b5cf6', dropRate: 0.04, effectType: 'crit', perLv: 0.05, maxLevel: 4, effectText: (lv) => `クリティカル率 +${Math.round(lv * 5)}%`, lore: 'クリフォト外郭の禁軍が用いた座標計算機。' },
+    { id: 'relic_ssu', sourceType: 'boss', bossId: 'ssu_final', name: '第二ソ連邦英雄', icon: '🎖️', color: '#b91c1c', dropRate: 0.04, effectType: 'prestigeSeph', perLv: 1, effectText: (lv) => `転生時、解放済みセフィラのレベル +${lv}`, lore: '第二次ソビエト連邦の英雄勲章。' },
+    { id: 'relic_sibr', sourceType: 'boss', bossId: 'sibr_final', name: '地球外物質', icon: '🔷', color: '#a78bfa', dropRate: 0.04, effectType: 'upgradeCostCut', perLv: 0.01, maxLevel: 20, effectText: (lv) => `走行強化に必要な金額 -${Math.round(lv * 1)}%`, lore: 'シベリア中央部に露出したモノリスの地球外物質。' },
+    { id: 'relic_spr', sourceType: 'boss', bossId: 'spr_final', name: '暗黒帝国首都座標アクセス権', icon: '🗝️', color: '#b9d9e8', dropRate: 0.04, effectType: 'rareTicket', perLv: 1, maxLevel: 15, effectText: (lv) => `ボスステージクリア時のレアチケットドロップ +${lv}`, lore: 'シベリア農民共和国が握る暗黒帝国首都への座標アクセス権。' }
 ];
 
 // 勢力マスターデータ（暗黒世界最初の勢力として「Gewinnerビーコン基地」を追加）
@@ -2229,7 +2248,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#fef08a',
         borderHex: '#eab308',
         baseCost: 24,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: 'セフィロトの頂点に位置する王冠の加護。全兵装基礎攻撃力と獲得資金を同時に永続増幅します。',
         bonusText: (lv) => `全兵装攻撃力 +${lv * 27}% ＆ 獲得資金 +${lv * 18}%`,
         bonusParts: [
@@ -2245,7 +2264,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#60a5fa',
         borderHex: '#3b82f6',
         baseCost: 12,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '知恵の柱を司る加護。全兵装の装填・連射速度と会心ダメージ倍率を永続的に引き上げます。',
         bonusText: (lv) => `全兵装装填速度 +${lv * 8}% ＆ 会心倍率 +${(lv * 0.15).toFixed(2)}倍`,
         bonusParts: [
@@ -2261,7 +2280,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#2dd4bf',
         borderHex: '#14b8a6',
         baseCost: 12,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '峻厳の柱の頂を司る加護。ボスおよび重装甲目標に対する全兵装の最終与ダメージを永続強化します。',
         bonusText: (lv) => `対ボス与ダメージ +${lv * 24}%`,
         bonusParts: [
@@ -2276,7 +2295,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#f472b6',
         borderHex: '#ec4899',
         baseCost: 12,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '慈悲の柱を司る加護。敵撃破およびステージ制圧時の獲得資金を大幅に増加させます。',
         bonusText: (lv) => `獲得資金 +${lv * 33}%`,
         bonusParts: [
@@ -2291,7 +2310,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#f87171',
         borderHex: '#ef4444',
         baseCost: 9.6,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '峻厳の柱を司る加護。全兵装の基礎攻撃力を永続的に大きく強化します。',
         bonusText: (lv) => `全兵装攻撃力 +${lv * 33}%`,
         bonusParts: [
@@ -2306,7 +2325,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#fbbf24',
         borderHex: '#f59e0b',
         baseCost: 15.6,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '樹の中心・均衡の柱の要。セフィラ（駅員）のシナジー攻撃・装填速度ボーナスを増幅します。',
         bonusText: (lv) => `セフィロト・シナジー効果 +${lv * 21}%`,
         bonusParts: [
@@ -2321,7 +2340,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#34d399',
         borderHex: '#10b981',
         baseCost: 15.6,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '勝利を約束する加護。出撃した鹵獲超兵器（縮小ボス護衛機）の攻撃力と耐久力を永続強化します。',
         bonusText: (lv) => `鹵獲超兵器 攻撃＆HP +${lv * 30}%`,
         bonusParts: [
@@ -2336,7 +2355,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#fde047',
         borderHex: '#ca8a04',
         baseCost: 15.6,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '戦術指令の栄光を司る加護。装甲強化（体力強化）1レベルあたりの最大耐久力の上昇幅を永続的に拡張します。',
         bonusText: (lv) => `体力強化の上昇幅 +${lv * 12}%`,
         bonusParts: [
@@ -2351,7 +2370,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#fb923c',
         borderHex: '#ea580c',
         baseCost: 9.6,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: 'すべてを支える基礎の加護。装甲列車の最大耐久力を永続的に引き上げます。',
         bonusText: (lv) => `最大耐久力 +${lv * 39}%`,
         bonusParts: [
@@ -2366,7 +2385,7 @@ const SEPHIROTH_TREE_NODES = [
         color: '#c084fc',
         borderHex: '#9333ea',
         baseCost: 30,
-        maxLevel: 5,
+        maxLevel: 50,
         desc: '物質界の王国を統べる加護。鹵獲超兵器の同時出撃枠を拡張し、Lv5では鹵獲機の攻撃力とHPも強化します（初期1枠→最大5枠）。',
         bonusText: (lv) => lv >= 5
             ? `鹵獲兵器 同時出撃枠: 5 体 ＆ 鹵獲機 攻撃/HP +25%`
