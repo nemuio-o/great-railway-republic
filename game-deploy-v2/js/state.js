@@ -51,6 +51,8 @@ let state = {
     soldEscorts: [],
     beaconKeys: {},
     relics: {},
+    // 武装売却ロック: "weaponId|rarity" -> true。該当排出は資金に変換される。
+    soldWeapons: {},
     sephirothShards: 0,
     prestigeCount: 0,
     prestigeUpgrades: {
@@ -497,7 +499,15 @@ function getWeaponDamageAtLevel(weaponId, level) {
     const w = WEAPONS[weaponId];
     if (!w) return 0;
     const lv = Math.max(1, Math.min(WEAPON_MAX_LEVEL, Math.floor(level) || 1));
-    return Math.round(w.damage * Math.pow(getWeaponDamageGrowth(), lv - 1) * getPrestigeAtkMult());
+    const railBonus = (weaponId === 'railgun_tiphareth' && typeof getCollectibleBonus === 'function')
+        ? (1 + getCollectibleBonus('railgunAtk')) : 1;
+    return Math.round(w.damage * Math.pow(getWeaponDamageGrowth(), lv - 1) * getPrestigeAtkMult() * railBonus);
+}
+
+// 収集アイテム「地球外物質」による強化費の削減率。
+function getUpgradeCostCutMult() {
+    const cut = (typeof getCollectibleBonus === 'function') ? getCollectibleBonus('upgradeCostCut') : 0;
+    return 1 - Math.min(0.19, Math.max(0, cut));
 }
 
 function getWeaponDamage(weaponId) {
@@ -508,7 +518,7 @@ function getWeaponUpgradeCost(weaponId) {
     const lv = Math.max(1, state.weaponLevels[weaponId] || 1);
     if (lv >= WEAPON_MAX_LEVEL) return Infinity;
     const gain = getWeaponDpsAtLevel(weaponId, lv + 1) - getWeaponDpsAtLevel(weaponId, lv);
-    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult();
+    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult() * getUpgradeCostCutMult();
     if (!Number.isFinite(cost)) return Infinity;
     return Math.max(50, Math.ceil(cost));
 }
@@ -592,14 +602,14 @@ function getSephirahUpgradeCost(sephId) {
         return Number.isFinite(fallback) ? Math.max(50, Math.floor(fallback)) : Infinity;
     }
     const gain = getSephirahDpsAtLevel(sephId, lv + 1, weaponId) - getSephirahDpsAtLevel(sephId, lv, weaponId);
-    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult();
+    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult() * getUpgradeCostCutMult();
     if (!Number.isFinite(cost)) return Infinity;
     return Math.max(50, Math.ceil(cost));
 }
 
 function getArmorUpgradeCost() {
     if (state.armorLevel >= ARMOR_MAX_LEVEL) return Infinity;
-    const cost = 200 * Math.pow(COST_GROWTH, state.armorLevel - 1) * getPrestigeCostMult();
+    const cost = 200 * Math.pow(COST_GROWTH, state.armorLevel - 1) * getPrestigeCostMult() * getUpgradeCostCutMult();
     return Number.isFinite(cost) ? Math.max(50, Math.floor(cost)) : Infinity;
 }
 

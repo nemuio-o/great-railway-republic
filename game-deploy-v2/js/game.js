@@ -264,6 +264,17 @@ function getStageWaveConfig(faction, stage) {
         return { queue, previewCounts };
     }
 
+    // エジプト王国は「陸軍のみ」。通常敵は infantry / tank に限定する。
+    if (faction.id === 'egy') {
+        const landCount = 4 + Math.floor(stage * 0.35);
+        for (let w = 0; w < landCount; w++) addUnit(w % 2 === 0 ? 'infantry' : 'tank', 1);
+        if (stage === 30) addUnit(faction.bosses.final, 1);
+        else if (stage === 20) addUnit(faction.bosses.n20, 1);
+        else if (stage === 10) addUnit(faction.bosses.n10, 1);
+        else if (stage % 5 === 0) addUnit(faction.bosses.mid, 1);
+        return { queue, previewCounts };
+    }
+
     // アメリカ大西洋艦隊は「海軍のみ」。共通雑魚のうち海軍系は destroyer のみのため、
     // 通常ウェーブを駆逐艦だけで構成する（他勢力には影響しない）。
     if (faction.id === 'atl') {
@@ -860,7 +871,8 @@ const FACTION_DISTRICTS = {
     qlpo: ['外郭第一封鎖線', '禁軍重装防衛区', '中枢接続防衛門'],
     ssu: ['旧連邦残存工業区', '赤色航空防衛圏', '北方艦隊再建基地'],
     sibr: ['シベリア露出地層観測区', '深層掘削・空中観測区', 'モノリス中央隔離研究区'],
-    spr: ['西部雪原農業防衛線', '中央タイガ補給回廊', '極地共和国中央防衛区']
+    spr: ['西部雪原農業防衛線', '中央タイガ補給回廊', '極地共和国中央防衛区'],
+    egy: ['ナイル川流域', '王家の谷・テーベ', 'ギザ神殿遺跡地帯']
 };
 
 function getDistrictName(faction, stage, meters) {
@@ -1083,8 +1095,9 @@ function spawnEnemyUnit(typeId) {
     const fm = getEnemyFactionMult(faction, tmpl);
 
     const trait = BOSS_TRAITS[tmpl.id] || null;
-    const finalHp = Math.max(40, Math.round(tmpl.hp * fm.hpMult * weather.enemyHpMult * pr.hpMult));
-    const finalDmg = Math.max(5, Math.round(tmpl.damage * fm.dmgMult * pr.dmgMult));
+    const bossPowerMult = Number(tmpl.powerMult) > 0 ? Number(tmpl.powerMult) : 1;
+    const finalHp = Math.max(40, Math.round(tmpl.hp * fm.hpMult * weather.enemyHpMult * pr.hpMult * bossPowerMult));
+    const finalDmg = Math.max(5, Math.round(tmpl.damage * fm.dmgMult * pr.dmgMult * bossPowerMult));
     const traitRewardMult = trait && trait.rewardMult ? trait.rewardMult : 1;
     const finalReward = Math.max(5, Math.round(tmpl.reward * fm.rewardMult * getPrestigeGoldMult() * sephPassive.goldMult * pr.rewardMult * traitRewardMult * getStageRewardMultiplier(getStageClearCount(faction.id, state.stage) + 1)));
 
@@ -1097,7 +1110,8 @@ function spawnEnemyUnit(typeId) {
         yPos = h * 0.71 + (Math.random() - 0.5) * 12;
     }
 
-    const ultData = tmpl.isGrandBoss ? GRAND_BOSS_ULTIMATES[tmpl.id] : null;
+    // 大ボスに限らず、必殺技データが登録されている敵（egy_n20 等）は発動対象にする。
+    const ultData = GRAND_BOSS_ULTIMATES[tmpl.id] || null;
     const spawned = {
         id: tmpl.id,
         name: tmpl.name,
@@ -1308,6 +1322,36 @@ function registerEscortCapture(enemyId, enemyName) {
     }
 }
 
+// 収集アイテムが条件の秘匿勢力を解放する（エジプト/北欧/大英/インカ）。
+function syncSecretFactionUnlocks(notify) {
+    FACTIONS.forEach(f => {
+        if (!f.unlockRelic) return;
+        if (state.unlockedFactions.includes(f.id)) return;
+        if ((state.relics && state.relics[f.unlockRelic] || 0) > 0) {
+            state.unlockedFactions.push(f.id);
+            if (notify) showToast(`🌍 秘匿勢力「${f.name}」が解放されました！`);
+        }
+    });
+}
+
+// 収集アイテム「鋼鉄飛行戦艦ゲルマニカ制御権」: 30秒ごとに制圧済みステージのクリア報酬を生産。
+function grantAutoClearReward() {
+    const lv = Number((state.relics && state.relics['relic_nsw']) || 0);
+    if (lv <= 0) return;
+    const faction = getCurrentFaction();
+    const maxReached = state.maxReachedStages[faction.id] || 1;
+    if (maxReached <= state.stage) return;
+    try {
+        const reward = Math.round((40 + state.stage * 22) * getEnemyFactionMult(faction, null).rewardMult * getPrestigeGoldMult() * getActiveSkillGoldMult() * getPrestigeEnemyScaling().rewardMult);
+        if (reward > 0) {
+            addGold(reward);
+            showToast(`💰 ゲルマニカ制御権：制圧済みステージ報酬 +${formatMoney(reward)}`);
+        }
+    } catch (e) {}
+}
+
+setInterval(() => { try { grantAutoClearReward(); } catch (e) {} }, 30000);
+
 function handleEnemyDefeated(enemy) {
     SoundEngine.playEnemyExplode(enemy.isBoss);
     const gainGold = Math.max(1, Math.round(enemy.reward * getActiveSkillGoldMult()));
@@ -1366,6 +1410,7 @@ function handleEnemyDefeated(enemy) {
                 if (!wItem.maxLevel || (state.relics[wItem.id] || 0) < wItem.maxLevel) {
                     state.relics[wItem.id] = (state.relics[wItem.id] || 0) + 1;
                     showToast(`💎 天候ボス撃破！収集アイテム「${wItem.name} (Lv.${state.relics[wItem.id]})」を獲得！`);
+                    syncSecretFactionUnlocks(true);
                 }
             }
         } else {
@@ -1374,6 +1419,7 @@ function handleEnemyDefeated(enemy) {
                 if (!colItem.maxLevel || (state.relics[colItem.id] || 0) < colItem.maxLevel) {
                     state.relics[colItem.id] = (state.relics[colItem.id] || 0) + 1;
                     showToast(`💎 奇跡のドロップ！収集アイテム「${colItem.name} (Lv.${state.relics[colItem.id]})」を獲得！`);
+                    syncSecretFactionUnlocks(true);
                 }
             }
         }
@@ -1444,9 +1490,17 @@ function handleStageVictory() {
         let nextFactionId = null;
         const curOrder = Number.isFinite(faction.campaignOrder) ? faction.campaignOrder : -1;
         if (curOrder >= 0) {
-            const nf = FACTIONS.find(f => f.campaignOrder === curOrder + 1);
-            if (nf) nextFactionId = nf.id;
+            // 未解禁の秘匿勢力は飛ばして次の通常勢力を解放する。
+            let order = curOrder + 1;
+            for (let guard = 0; guard < 50; guard++) {
+                const nf = FACTIONS.find(f => f.campaignOrder === order);
+                if (!nf) break;
+                const lockedSecret = nf.unlockRelic && !((state.relics && state.relics[nf.unlockRelic]) > 0);
+                if (!lockedSecret) { nextFactionId = nf.id; break; }
+                order++;
+            }
         }
+        syncSecretFactionUnlocks(true);
         if (nextFactionId && !state.unlockedFactions.includes(nextFactionId)) {
             state.unlockedFactions.push(nextFactionId);
         }
@@ -1978,7 +2032,7 @@ function drawEnemySprite(ctx, unit, x, y, faction) {
 
     // 新規追加勢力（atl/seh/afn/dpf/ohw）は素体が右向きで描かれているため、
     // 既存勢力に合わせて左向きに反転する（鹵獲機が敵に背を向ける問題の修正）。
-    if (typeof id === 'string' && /^(atl|seh|afn|dpf|ohw|nsw|nor|inca|gbr|qlpo|ssu|sibr|spr)_/.test(id)) {
+    if (typeof id === 'string' && /^(atl|seh|afn|dpf|ohw|nsw|nor|inca|gbr|qlpo|ssu|sibr|spr|egy)_/.test(id)) {
         ctx.scale(-1, 1);
     }
 
@@ -3672,6 +3726,49 @@ function drawEnemySprite(ctx, unit, x, y, faction) {
             const o=(c,x,y,z)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x*r,y*r,z*r,0,Math.PI*2);ctx.fill();};
             const track=(x,y,w)=>{b('#202934',x,y,w,.42);for(let i=0;i<6;i++)o('#64748b',x+w*(i+.5)/6,y+.21,.14);};
             track(-1.65,.35,1.05);track(-.53,.35,1.05);track(.6,.35,1.05);p('#dbe5eb',[[-1.65,.35],[-1.45,-.4],[1.35,-.4],[1.65,.35]]);b('#f1f5f9',-1.25,-.92,2.5,.52);b('#475569',-.42,-1.28,.84,.36);b('#bae6fd',-.3,-1.19,.6,.1);b('#64748b',-.06,-1.65,.12,.37);b('#94a3b8',-.38,-1.63,.76,.09);for(const x of [-1.2,.65]){b('#64748b',x,-.67,.55,.27);b('#334155',x+.25,-.62,.75,.1);for(let i=0;i<3;i++)b('#a78bfa',x+i*.16,-.24,.08,.15);}for(let i=0;i<5;i++)b('#8193a3',-.95+i*.42,.05,.24,.13);p('#94a3b8',[[1.25,.02],[1.65,.12],[1.85,.42],[1.25,.42]]);break;
+        }
+        // ===== エジプト王国 =====
+        case 'egy_mid': {
+            ctx.fillStyle='#76501d';ctx.fillRect(-r*.85,-r*.05,r*1.65,r*.48);
+            ctx.fillStyle='#d6a52c';ctx.beginPath();ctx.moveTo(-r*.65,-r*.05);ctx.lineTo(-r*.35,-r*.55);ctx.lineTo(r*.35,-r*.45);ctx.lineTo(r*.75,-r*.05);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#b88932';ctx.fillRect(r*.25,r*.25,r*.28,r*.45);ctx.fillRect(r*.65,r*.25,r*.28,r*.45);
+            ctx.fillStyle='#e7bd55';ctx.fillRect(-r*.12,-r*.95,r*.48,r*.62);
+            ctx.fillStyle='#164e63';ctx.beginPath();ctx.moveTo(-r*.25,-r*.90);ctx.lineTo(r*.05,-r*1.30);ctx.lineTo(r*.48,-r*.90);ctx.lineTo(r*.42,-r*.45);ctx.lineTo(-r*.18,-r*.45);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.arc(r*.27,-r*.72,r*.065,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle='#fef08a';ctx.fillRect(-r*.15,-r*.05,r*.55,r*.12);break;
+        }
+        case 'egy_n10': {
+            ctx.fillStyle='#69451e';ctx.fillRect(-r*1.15,-r*.05,r*2.30,r*.72);
+            ctx.fillStyle='#c49a45';ctx.beginPath();ctx.moveTo(-r*.65,-r*.05);ctx.lineTo(-r*.48,-r*.85);ctx.lineTo(r*.48,-r*.85);ctx.lineTo(r*.65,-r*.05);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#e0b84f';ctx.fillRect(-r*1.12,-r*.85,r*.48,r*.90);ctx.fillRect(r*.64,-r*.85,r*.48,r*.90);
+            ctx.fillStyle='#fef3c7';ctx.fillRect(-r*1.18,-r*.92,r*.60,r*.12);ctx.fillRect(r*.58,-r*.92,r*.60,r*.12);
+            ctx.fillStyle='#21170d';ctx.fillRect(-r*.25,-r*.55,r*.50,r*.58);
+            ctx.fillStyle='#2dd4bf';ctx.fillRect(-r*.12,-r*.45,r*.24,r*.40);
+            ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(0,-r*.72,r*.12,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle='#fef3c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.42,-r*.85);ctx.lineTo(0,-r*1.05);ctx.lineTo(r*.42,-r*.85);ctx.stroke();break;
+        }
+        case 'egy_n20': {
+            ctx.strokeStyle='#09090b';ctx.lineWidth=r*.48;ctx.beginPath();ctx.moveTo(-r*1.10,r*.25);ctx.lineTo(-r*.75,-r*.25);ctx.lineTo(-r*.25,r*.20);ctx.lineTo(r*.15,-r*.30);ctx.lineTo(r*.65,-r*.05);ctx.stroke();
+            ctx.strokeStyle='#334155';ctx.lineWidth=r*.10;ctx.beginPath();ctx.moveTo(-r*1.10,r*.25);ctx.lineTo(-r*.75,-r*.25);ctx.lineTo(-r*.25,r*.20);ctx.lineTo(r*.15,-r*.30);ctx.lineTo(r*.65,-r*.05);ctx.stroke();
+            ctx.fillStyle='#050506';ctx.beginPath();ctx.moveTo(r*.35,-r*.20);ctx.lineTo(r*.75,-r*.75);ctx.lineTo(r*1.25,-r*.60);ctx.lineTo(r*1.38,-r*.28);ctx.lineTo(r*1.00,-r*.02);ctx.lineTo(r*.55,r*.02);ctx.closePath();ctx.fill();
+            ctx.strokeStyle='#475569';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(r*.60,-r*.52);ctx.lineTo(r*1.12,-r*.48);ctx.lineTo(r*1.28,-r*.25);ctx.stroke();
+            ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(r*1.05,-r*.42,r*.09,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle='#fca5a5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(r*.85,-r*.12);ctx.lineTo(r*1.30,-r*.18);ctx.stroke();
+            ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.moveTo(r*1.12,-r*.16);ctx.lineTo(r*1.05,r*.10);ctx.lineTo(r*1.22,-r*.15);ctx.closePath();ctx.fill();break;
+        }
+        case 'egy_final': {
+            ctx.fillStyle='#6b4515';ctx.beginPath();ctx.moveTo(-r*1.12,r*.82);ctx.lineTo(0,-r*1.15);ctx.lineTo(r*1.12,r*.82);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#d4a52c';ctx.beginPath();ctx.moveTo(-r*1.12,r*.82);ctx.lineTo(0,-r*1.15);ctx.lineTo(0,r*.82);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#a87924';ctx.beginPath();ctx.moveTo(0,-r*1.15);ctx.lineTo(r*1.12,r*.82);ctx.lineTo(0,r*.82);ctx.closePath();ctx.fill();
+            ctx.strokeStyle='#fef3c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.80,r*.30);ctx.lineTo(r*.80,r*.30);ctx.moveTo(-r*.48,-r*.25);ctx.lineTo(r*.48,-r*.25);ctx.stroke();
+            ctx.fillStyle='#164e63';ctx.fillRect(-r*.18,-r*1.22,r*.36,r*.18);
+            ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.moveTo(0,-r*1.68);ctx.lineTo(r*.22,-r*1.35);ctx.lineTo(0,-r*1.18);ctx.lineTo(-r*.22,-r*1.35);ctx.closePath();ctx.fill();
+            ctx.fillStyle='#082f49';ctx.beginPath();ctx.ellipse(0,-r*.02,r*.65,r*.30,0,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle='#fef08a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-r*.02,r*.65,r*.30,0,0,Math.PI*2);ctx.stroke();
+            ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.arc(0,-r*.02,r*.20,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle='#082f49';ctx.beginPath();ctx.arc(0,-r*.02,r*.085,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle='#172554';ctx.fillRect(-r*.70,r*.53,r*.30,r*.18);ctx.fillRect(r*.40,r*.53,r*.30,r*.18);
+            ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(-r*.55,r*.62,r*.07,0,Math.PI*2);ctx.arc(r*.55,r*.62,r*.07,0,Math.PI*2);ctx.fill();break;
         }
         case 'drk_final':
         default: {
@@ -5976,6 +6073,7 @@ function renderRdWeapons() {
                     <button type="button" class="rd-btn-merge" ${canMerge ? '' : 'disabled'}>
                         ${canMerge ? 'マージ' : 'マージ不可'}
                     </button>
+                    <button type="button" class="rd-btn-merge" data-sell="1" title="この武装・レアリティを全て売却し、以後の排出を資金に変換">売却</button>
                 </div>
             `;
             drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), id);
@@ -5991,6 +6089,8 @@ function renderRdWeapons() {
                 .addEventListener('click', () => {
                     if (canMerge) openWeaponMergeConfirm(id, group.rarity, group.plus);
                 });
+            const sellBtn = card.querySelector('[data-sell]');
+            if (sellBtn) sellBtn.addEventListener('click', () => sellWeaponGroup(id, group.rarity));
             grid.appendChild(card);
         });
 
@@ -6349,7 +6449,7 @@ function getEscortUpgradeCost(bossId, lv) {
     const dpsGain = getEscortCostDpsAtLevel(bossId, level + 1) - getEscortCostDpsAtLevel(bossId, level);
     const hpGain = getEscortCostHpAtLevel(bossId, level + 1) - getEscortCostHpAtLevel(bossId, level);
     const gain = dpsGain + hpGain * ESCORT_HP_COST_WEIGHT;
-    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(level) * getPrestigeCostMult();
+    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(level) * getPrestigeCostMult() * (typeof getUpgradeCostCutMult === 'function' ? getUpgradeCostCutMult() : 1);
     if (!Number.isFinite(cost)) return Infinity;
     return Math.max(60, Math.ceil(cost));
 }
@@ -7173,6 +7273,16 @@ function executePrestige() {
         tiphareth: 1, geburah: 1, netzach: 1, chokmah: 1, hod: 1,
         binah: 1, yesod: 1, chesed: 1, malkuth: 1, kether: 1
     };
+    // 収集アイテム「第二ソ連邦英雄」: 転生時、解放済みセフィラのLvを加算。
+    const sephBoost = (typeof getCollectibleBonus === 'function') ? Math.floor(getCollectibleBonus('prestigeSeph')) : 0;
+    if (sephBoost > 0) {
+        state.hiredSephiroth.forEach(id => { state.sephirahLevels[id] = (state.sephirahLevels[id] || 1) + sephBoost; });
+    }
+    // 新規勢力のステージ記録も初期化（未定義だと表示・周回で不整合になる）。
+    FACTIONS.forEach(f => {
+        if (!(f.id in state.factionStages)) state.factionStages[f.id] = 1;
+        if (!(f.id in state.maxReachedStages)) state.maxReachedStages[f.id] = 1;
+    });
     state.skillLevels = { salvo: 1, overdrive: 1, goldrush: 1, shield: 1 };
     initCars();
 
@@ -7708,7 +7818,7 @@ function loadGame() {
             state.gameSpeed = clamped || allowedSpeeds[0];
         }
 
-        ['corp', 'gew', 'ant', 'saf', 'gew_beacon', 'dark_abyss', 'dark_endless', 'atl', 'seh', 'afn', 'dpf', 'ohw', 'nsw', 'nor', 'inca', 'gbr', 'qlpo', 'ssu', 'sibr', 'spr'].forEach(fid => {
+        ['corp', 'gew', 'ant', 'saf', 'gew_beacon', 'dark_abyss', 'dark_endless', 'atl', 'seh', 'afn', 'dpf', 'ohw', 'nsw', 'nor', 'inca', 'gbr', 'qlpo', 'ssu', 'sibr', 'spr', 'egy'].forEach(fid => {
             if (!state.factionStages[fid]) state.factionStages[fid] = 1;
             if (!state.maxReachedStages[fid]) state.maxReachedStages[fid] = 1;
         });
@@ -7723,6 +7833,7 @@ function loadGame() {
         });
 
         checkAndUnlockAntarcticBase(false);
+        if (typeof syncSecretFactionUnlocks === 'function') syncSecretFactionUnlocks(false);
 
         // キャンペーン順（campaignOrder）に沿って解放状態を復元する。
         const campaignOrderList = (typeof FACTION_CAMPAIGN_ORDER !== 'undefined')

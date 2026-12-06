@@ -552,6 +552,10 @@ function grantStageClearTickets(faction, stage, clearAttempt) {
     if (type === 'bigBoss' && clearAttempt > 1) {
         reward.rare += toNonNegativeInt(TICKET_REWARDS.bigBossRepeatBonus.rare);
     }
+    // 収集アイテム「暗黒帝国首都座標アクセス権」: ボス面クリアでレアチケット追加。
+    if (stage % 5 === 0 && typeof getCollectibleBonus === 'function') {
+        reward.rare += Math.max(0, Math.round(getCollectibleBonus('rareTicket')));
+    }
     if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
         state.gachaTickets = { normal: 0, rare: 0 };
     }
@@ -656,6 +660,14 @@ function applyGachaReward(reward) {
         return null;
     }
     if (reward.type === 'weapon') {
+        // 売却ロック中の武装・レアリティは、個体を追加せず資金へ変換する。
+        const key = reward.weaponId + '|' + reward.rarity;
+        if (state.soldWeapons && state.soldWeapons[key]) {
+            const gold = getWeaponSellGold(reward.rarity, reward.plus || 0);
+            if (typeof addGold === 'function') addGold(gold);
+            else state.gold = (Number(state.gold) || 0) + gold;
+            return null;
+        }
         const inst = createWeaponInstance(reward.weaponId, reward.rarity, {
             plus: reward.plus || 0,
             level: reward.level || 1
@@ -664,6 +676,37 @@ function applyGachaReward(reward) {
         return inst;
     }
     return null;
+}
+
+// 武装・レアリティの売却額（基準値）。
+const WEAPON_SELL_GOLD = { Common: 200, Uncommon: 600, Rare: 2000, Epic: 6000, Legendary: 20000, Mythic: 60000 };
+function getWeaponSellGold(rarity, plus) {
+    return Math.round((WEAPON_SELL_GOLD[rarity] || 200) * (1 + Math.max(0, Number(plus) || 0) * 0.5));
+}
+
+// 指定した武装・レアリティを全て売却し、以後の排出を資金に変換するロックを掛ける。
+function sellWeaponGroup(weaponId, rarity) {
+    const instances = (state.weaponInstances || []).filter(i => i && i.weaponId === weaponId && i.rarity === rarity);
+    if (!instances.length) { showToast('売却対象の武装がありません'); return; }
+    let gold = 0;
+    const removeUids = new Set();
+    instances.forEach(i => { gold += getWeaponSellGold(rarity, i.plus); removeUids.add(i.uid); });
+    state.weaponInstances = (state.weaponInstances || []).filter(i => !removeUids.has(i.uid));
+    (state.cars || []).forEach(car => {
+        [CAR_SLOT_UPPER, CAR_SLOT_SIDE].forEach(slot => {
+            const uid = getCarSlotWeaponUid(car, slot);
+            if (uid && removeUids.has(uid)) setCarSlotWeaponUid(car, slot, null);
+        });
+    });
+    if (typeof addGold === 'function') addGold(gold);
+    else state.gold = (Number(state.gold) || 0) + gold;
+    if (!state.soldWeapons || typeof state.soldWeapons !== 'object') state.soldWeapons = {};
+    state.soldWeapons[weaponId + '|' + rarity] = true;
+    SoundEngine.playUI('upgrade');
+    showToast(`💰 ${getWeaponName(weaponId, rarity)} [${getRarityMeta(rarity).label}] を売却（+${formatMoney(gold)}）。以後の排出は資金に変換`);
+    if (typeof renderWeaponsTab === 'function') renderWeaponsTab();
+    updateHeaderUI();
+    saveGame(true);
 }
 
 function formatGachaReward(reward) {
@@ -678,7 +721,7 @@ function formatGachaReward(reward) {
 }
 
 // 連続抽選の回数。UI とロジックの両方がこの配列を参照する。
-const GACHA_BULK_COUNTS = [10, 50, 100];
+const GACHA_BULK_COUNTS = [10, 50, 100, 1000];
 
 // count 回まとめて引く。チケットが足りなければ何も消費しない。
 // 1回ずつと同じ抽選経路を通すので、排出率は単発と完全に一致する。

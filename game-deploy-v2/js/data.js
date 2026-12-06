@@ -1219,7 +1219,14 @@ const ENEMY_TYPES = {
     spr_mid: { id: 'spr_mid', name: '【中ボス】極地重戦車「モロース」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5280, damage: 576, color: '#c2d0da', radius: 34, isBoss: true },
     spr_n10: { id: 'spr_n10', name: '【ネームド】雪原超重戦車「ブラーン」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#c2d0da', radius: 42, isBoss: true },
     spr_n20: { id: 'spr_n20', name: '【ネームド】極地航空戦艦「セーヴェル」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#c2d0da', radius: 44, isBoss: true },
-    spr_final: { id: 'spr_final', name: '【大ボス】超大型雪原移動要塞「ジーマ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true }
+    spr_final: { id: 'spr_final', name: '【大ボス】超大型雪原移動要塞「ジーマ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true },
+
+    // エジプト王国（ロシア連邦相当帯）
+    egy_mid: { id: 'egy_mid', name: '【中ボス】スフィンクス', attr: 'LAND', hp: 25200, speed: 0.24, reward: 5200, damage: 468, color: '#c49a36', radius: 36, isBoss: true },
+    egy_n10: { id: 'egy_n10', name: '【ネームド】神殿要塞', attr: 'LAND', hp: 52200, speed: 0.20, reward: 9600, damage: 711, color: '#d6a52c', radius: 42, isBoss: true },
+    // 𓉻𓊪𓊪𓆙 のみアメリカ大ボス相当の倍率を持つ（powerMult を spawn で適用）
+    egy_n20: { id: 'egy_n20', name: '【ネームド】𓉻𓊪𓊪𓆙', attr: 'LAND', hp: 62000, speed: 0.30, reward: 12400, damage: 1350, color: '#17151a', radius: 44, isBoss: true, powerMult: 120 },
+    egy_final: { id: 'egy_final', name: '【大ボス】神話機械ピラミッド・ラーの終焉', attr: 'LAND', hp: 110000, speed: 0.18, reward: 22000, damage: 2200, color: '#d4a52c', radius: 50, isBoss: true, isGrandBoss: true }
 };
 
 // 各大ボスの固有特性。属性相性とは別に、攻略のリズムを変える修飾効果を持たせる。
@@ -1311,7 +1318,8 @@ const BOSS_TRAITS = {
     qlpo_final: { name: '双極防衛機構', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
     ssu_final: { name: '鹵獲式反転装甲', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60 },
     sibr_final: { name: 'モノリス隔離機構', desc: '被ダメージ -15%。8秒ごとに最大HPの2%回復。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.85, regenPct: 0.02, regenInterval: 480, enrageHp: 0.40, enrageAtkMult: 1.50 },
-    spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 }
+    spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 },
+    egy_final: { name: 'ラーの神核', desc: '12秒ごとに最大HPの2%を自己修復。HP40%以下で攻撃力+80%。', regenPct: 0.02, regenInterval: 360, enrageHp: 0.40, enrageAtkMult: 1.80 }
 };
 
 
@@ -1575,6 +1583,18 @@ const GRAND_BOSS_ULTIMATES = {
         interval: 360, dmgMult: 1.85, healRatio: 0,
         entranceQuote: '「ジーマ、国境防衛線に到達。全区画、戦闘配置！」',
         castQuote: '「白嵐防衛砲群、総斉射！」'
+    },
+    egy_final: {
+        name: '太陽神ラー・天地創造の審判', style: 'beam', color: '#22d3ee', secondaryColor: '#fbbf24',
+        interval: 360, dmgMult: 1.80, healRatio: 0,
+        entranceQuote: '「神々の王座、その真なる姿を見せよう。ラーの神核よ、永き眠りより目覚めよ！」',
+        castQuote: '「ウアジェトの目、完全開眼――太陽神ラーよ、天地創造の審判を下せ！！」'
+    },
+    egy_n20: {
+        name: '太陽の船を飲み込む蛇', style: 'nova', color: '#111827', secondaryColor: '#ef4444',
+        interval: 330, dmgMult: 1.65, healRatio: 0,
+        entranceQuote: '「夜の深淵より這い出でし黒き蛇よ――太陽の船を呑み込み、暁を永遠に閉ざせ！」',
+        castQuote: '「太陽の船を飲み込む蛇――𓉻𓊪𓊪𓆙、全てを闇へと引きずり込め！」'
     }
 };
 
@@ -1749,7 +1769,8 @@ const COLLECTIBLES = [
     { id: 'relic_qlpo', sourceType: 'boss', bossId: 'qlpo_final', name: 'クリフォトの樹座標計算機', icon: '🌳', color: '#8b5cf6', dropRate: 0.04, effectType: 'crit', perLv: 0.05, maxLevel: 4, effectText: (lv) => `クリティカル率 +${Math.round(lv * 5)}%`, lore: 'クリフォト外郭の禁軍が用いた座標計算機。' },
     { id: 'relic_ssu', sourceType: 'boss', bossId: 'ssu_final', name: '第二ソ連邦英雄', icon: '🎖️', color: '#b91c1c', dropRate: 0.04, effectType: 'prestigeSeph', perLv: 1, effectText: (lv) => `転生時、解放済みセフィラのレベル +${lv}`, lore: '第二次ソビエト連邦の英雄勲章。' },
     { id: 'relic_sibr', sourceType: 'boss', bossId: 'sibr_final', name: '地球外物質', icon: '🔷', color: '#a78bfa', dropRate: 0.04, effectType: 'upgradeCostCut', perLv: 0.01, maxLevel: 20, effectText: (lv) => `走行強化に必要な金額 -${Math.round(lv * 1)}%`, lore: 'シベリア中央部に露出したモノリスの地球外物質。' },
-    { id: 'relic_spr', sourceType: 'boss', bossId: 'spr_final', name: '暗黒帝国首都座標アクセス権', icon: '🗝️', color: '#b9d9e8', dropRate: 0.04, effectType: 'rareTicket', perLv: 1, maxLevel: 15, effectText: (lv) => `ボスステージクリア時のレアチケットドロップ +${lv}`, lore: 'シベリア農民共和国が握る暗黒帝国首都への座標アクセス権。' }
+    { id: 'relic_spr', sourceType: 'boss', bossId: 'spr_final', name: '暗黒帝国首都座標アクセス権', icon: '🗝️', color: '#b9d9e8', dropRate: 0.04, effectType: 'rareTicket', perLv: 1, maxLevel: 15, effectText: (lv) => `ボスステージクリア時のレアチケットドロップ +${lv}`, lore: 'シベリア農民共和国が握る暗黒帝国首都への座標アクセス権。' },
+    { id: 'relic_egy', sourceType: 'boss', bossId: 'egy_final', name: '𓅓𓂝𓈖𓆓𓏏𓊛（昼の船）', icon: '☀️', color: '#d6a52c', dropRate: 0.04, effectType: 'weatherClearPermanent', perLv: 0, weatherPermanent: 'clear', effectText: () => `晴天の収集アイテム効果を恒常化（𓉻𓊪𓊪𓆙 の必殺技も使用）`, lore: '太陽の船を模した古代の聖遺物。晴天の加護を常時もたらす。' }
 ];
 
 // 勢力マスターデータ（暗黒世界最初の勢力として「Gewinnerビーコン基地」を追加）
@@ -2105,6 +2126,8 @@ const FACTIONS = [
     {
         id: 'nor',
         world: 'real',
+        secretUntilUnlocked: true,
+        unlockRelic: 'relic_rus',
         name: '北欧諸国連合',
         subtitle: 'NORDIC UNION',
         stageCount: 30,
@@ -2118,6 +2141,8 @@ const FACTIONS = [
     {
         id: 'inca',
         world: 'real',
+        secretUntilUnlocked: true,
+        unlockRelic: 'relic_nsw',
         name: 'インカ帝国',
         subtitle: 'INCA EMPIRE — TAWANTINSUYU',
         stageCount: 30,
@@ -2131,6 +2156,8 @@ const FACTIONS = [
     {
         id: 'gbr',
         world: 'real',
+        secretUntilUnlocked: true,
+        unlockRelic: 'relic_atl',
         name: '大英帝国',
         subtitle: 'BRITISH EMPIRE',
         stageCount: 30,
@@ -2192,6 +2219,21 @@ const FACTIONS = [
         bosses: { mid: 'spr_mid', n10: 'spr_n10', n20: 'spr_n20', final: 'spr_final' },
         cutinQuote: '「この雪原の防衛は我々に委ねられている。全隊、国境防衛態勢へ！」',
         desc: 'ロシア連邦崩壊後、中華及びロシア残存勢力に対抗するため暗黒帝国が設置した傀儡国家。帝国の統治資源を節約するため存続を許され、供与兵器を雪原向けに改修している。'
+    },
+    {
+        id: 'egy',
+        world: 'real',
+        secretUntilUnlocked: true,
+        unlockRelic: 'relic_afn',
+        name: 'エジプト王国',
+        subtitle: 'KINGDOM OF EGYPT',
+        stageCount: 30,
+        themeColor: '#d6a52c',
+        skyTop: '#100d18',
+        skyBottom: '#67431f',
+        bosses: { mid: 'egy_mid', n10: 'egy_n10', n20: 'egy_n20', final: 'egy_final' },
+        cutinQuote: '「太陽神ラーの名のもとに、聖なる王国へ侵入する鉄の簒奪者を排除せよ！神々の機械兵団よ、目覚めよ！」',
+        desc: '古代エジプトの神話と機械文明を融合させた王国。黄金の装甲をまとった戦車と巨大陸上兵器を主力とし、神々を模した機械兵器で侵略者を迎え撃つ。'
     }
 ];
 
@@ -2203,9 +2245,9 @@ const FACTIONS = [
 //   dark: gew_beacon→saf→ohw→dpf→seh→qlpo→ssu→sibr→spr→dark_abyss→dark_endless
 // ==========================================================
 const FACTION_CAMPAIGN_ORDER = [
-    'pol', 'un', 'afn', 'isl', 'chn', 'rus', 'eu', 'atl', 'usa', 'ter', 'corp',
-    'gew', 'ant', 'nsw', 'nor', 'inca', 'gbr', 'endless',
-    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'qlpo', 'ssu', 'sibr', 'spr', 'dark_abyss', 'dark_endless'
+    'pol', 'un', 'afn', 'egy', 'isl', 'chn', 'rus', 'nor', 'eu', 'atl', 'gbr', 'usa', 'ter', 'corp',
+    'nsw', 'inca', 'gew', 'ant', 'endless',
+    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'dark_abyss', 'qlpo', 'ssu', 'sibr', 'spr', 'dark_endless'
 ];
 FACTIONS.forEach((f, i) => {
     const idx = FACTION_CAMPAIGN_ORDER.indexOf(f.id);
@@ -2221,16 +2263,17 @@ FACTIONS.forEach((f, i) => {
 // これで順番どおり後半ほど強くなる（既存の個別オフセットは上書き）。
 // real: pol..ant, endless / dark: gew_beacon..dark_endless（暗黒は上限開放前提でさらに上）。
 const FACTION_STAGE_OFFSETS = {
-    // 現実: 既存は順序・難度そのまま。新規4勢力は南極(ant)の後に追加し、
-    // 南極の較正（8aa4932でギリギリ）を維持する。
+    // 現実の通常チェーン（ポル→無限）は単調。秘匿勢力は戦闘力を個別指定して途中に挿入。
     pol: 0, un: 10, afn: 40, isl: 70, chn: 100, rus: 130, eu: 160,
-    atl: 190, usa: 220, ter: 250, corp: 280, gew: 310, ant: 340,
-    nsw: 370, nor: 400, inca: 430, gbr: 460, endless: 490,
+    atl: 190, usa: 220, ter: 250, corp: 280, nsw: 295, gew: 310, ant: 340, endless: 370,
+    // 秘匿勢力（任意挑戦）: エジプト=ロシア相当(130)、北欧=アメリカ相当(220)、
+    // 大英=新シュヴァーベンラント相当(295)、インカ=ゲヴィナー〜南極間(325)。
+    egy: 130, nor: 220, gbr: 295, inca: 325,
     // 暗黒: ビーコン基地を Gewinner と実HPで同水準に合わせ（304）、+30間隔。
-    // 新規4勢力は中枢(dark_abyss)の手前に挿入。
+    // 新規4勢力は中枢(dark_abyss)の後ろに配置。
     gew_beacon: 304, saf: 334, ohw: 364, dpf: 394, seh: 424,
-    qlpo: 454, ssu: 484, sibr: 514, spr: 544,
-    dark_abyss: 574, dark_endless: 604
+    dark_abyss: 454, qlpo: 484, ssu: 514, sibr: 544, spr: 574,
+    dark_endless: 604
 };
 FACTIONS.forEach(f => {
     if (Object.prototype.hasOwnProperty.call(FACTION_STAGE_OFFSETS, f.id)) {
