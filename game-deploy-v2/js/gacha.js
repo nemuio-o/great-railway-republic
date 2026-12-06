@@ -725,10 +725,14 @@ const GACHA_BULK_COUNTS = [10, 50, 100, 1000];
 
 // count 回まとめて引く。チケットが足りなければ何も消費しない。
 // 1回ずつと同じ抽選経路を通すので、排出率は単発と完全に一致する。
+let gachaBulkRunning = false;
+// count 回まとめて引く。大量（10万〜100万連）でもUIを固めないよう、
+// 1フレームあたり約10msの時間予算で分割処理する。失敗分のチケットは返却する。
 function drawGachaBulk(poolKey, count, manufacturerId) {
+    if (gachaBulkRunning) { showToast('抽選処理中です…'); return; }
     const pool = GACHA_POOLS[poolKey];
     if (!pool) return;
-    const n = Math.max(1, Math.floor(Number(count) || 1));
+    const requested = Math.max(1, Math.floor(Number(count) || 1));
     const man = poolKey === 'pickup' ? getManufacturer(manufacturerId) : null;
     if (poolKey === 'pickup') {
         if (!man) { showToast('ピックアップ対象が不明です'); return; }
@@ -743,53 +747,93 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
     const unitCost = toNonNegativeInt((poolKey === 'pickup' && man && man.ticketCost)
         ? man.ticketCost
         : (pool.ticketCost || 1));
-    const totalCost = unitCost * n;
     const owned = getGachaTicketCount(ticketType);
-    if (owned < totalCost) {
-        showToast(`${GACHA_TICKET_LABELS[ticketType] || ticketType}が不足しています（必要 ${totalCost} / 所持 ${owned}）`);
+    const maxByTickets = Math.floor(owned / Math.max(1, unitCost));
+    const total = Math.min(requested, maxByTickets);
+    const label = GACHA_TICKET_LABELS[ticketType] || ticketType;
+    if (total <= 0) {
+        showToast(`${label}が不足しています（所持 ${owned}）`);
         return;
     }
-
-    const rewards = [];
-    for (let i = 0; i < n; i++) {
-        const reward = rollGachaReward(poolKey, manufacturerId);
-        if (!reward) break;
-        rewards.push(reward);
-    }
-    if (rewards.length === 0) {
-        showToast('抽選できる報酬がありません');
-        return;
-    }
-    // 実際に引けた回数ぶんだけ消費する。
-    if (!spendGachaTickets(ticketType, unitCost * rewards.length)) {
+    if (total < requested) showToast(`${label}が足りないため ${total}連 に調整します`);
+    if (!spendGachaTickets(ticketType, unitCost * total)) {
         showToast('チケットが不足しています');
         return;
     }
-
-    const summary = { weapon: 0, material: 0, escort_module: 0, quantity: 0, mythic: 0 };
-    rewards.forEach(reward => {
-        applyGachaReward(reward);
-        summary[reward.type] = (summary[reward.type] || 0) + 1;
-        if (reward.type === 'material' || reward.type === 'escort_module') {
-            summary.quantity += toNonNegativeInt(reward.quantity);
-        }
-        if (reward.rarity === 'Mythic') summary.mythic += 1;
-    });
-
-    state.gachaLastResult = {
-        type: 'bulk',
-        count: rewards.length,
-        summary,
-        rewards: rewards.slice(0, 100),
-        at: Date.now(),
-        poolKey,
-        manufacturerId: manufacturerId || null
-    };
-    SoundEngine.playUI('upgrade');
-    showToast(`🎟 ${rewards.length}連 完了！ 武装${summary.weapon} / 素材${summary.material} / モジュール${summary.escort_module}` + (summary.mythic ? ` ／ Mythic ×${summary.mythic}‼` : ''));
     updateHeaderUI();
-    renderGachaTab();
-    saveGame(true);
+
+    gachaBulkRunning = true;
+    const summary = { weapon: 0, material: 0, escort_module: 0, quantity: 0, mythic: 0 };
+    const preview = [];
+    let processed = 0;
+    let success = 0;
+    let failed = 0;
+    let lastToastAt = 0;
+    const nowMs = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    showToast(`🎟 ${total}連 抽選中…`);
+
+    const finish = () => {
+        gachaBulkRunning = false;
+        // 抽選に失敗した分のチケットを返却する。
+        if (failed > 0) {
+            if (!state.gachaTickets || typeof state.gachaTickets !== 'object') state.gachaTickets = { normal: 0, rare: 0 };
+            state.gachaTickets[ticketType] = toNonNegativeInt(state.gachaTickets[ticketType]) + unitCost * failed;
+        }
+        if (success === 0) {
+            showToast('抽選できる報酬がありませんでした');
+            updateHeaderUI();
+            renderGachaTab();
+            return;
+        }
+        state.gachaLastResult = {
+            type: 'bulk',
+            count: success,
+            summary,
+            rewards: preview,
+            at: Date.now(),
+            poolKey,
+            manufacturerId: manufacturerId || null
+        };
+        SoundEngine.playUI('upgrade');
+        showToast(`🎟 ${success}連 完了！ 武装${summary.weapon} / 素材${summary.material} / モジュール${summary.escort_module}` + (summary.mythic ? ` ／ Mythic ×${summary.mythic}‼` : ''));
+        updateHeaderUI();
+        renderGachaTab();
+        saveGame(true);
+    };
+
+    const processChunk = () => {
+        const start = nowMs();
+        let guard = 0;
+        while (processed < total) {
+            const reward = rollGachaReward(poolKey, manufacturerId);
+            processed++;
+            if (!reward) { failed++; }
+            else {
+                applyGachaReward(reward);
+                success++;
+                summary[reward.type] = (summary[reward.type] || 0) + 1;
+                if (reward.type === 'material' || reward.type === 'escort_module') {
+                    summary.quantity += toNonNegativeInt(reward.quantity);
+                }
+                if (reward.rarity === 'Mythic') summary.mythic += 1;
+                if (preview.length < 100) preview.push(reward);
+            }
+            // 約64回ごとに時間予算を確認（1フレーム ~10ms）。
+            if ((++guard & 63) === 0 && (nowMs() - start) > 10) break;
+        }
+        if (processed < total) {
+            const t = nowMs();
+            if (t - lastToastAt > 250) {
+                lastToastAt = t;
+                showToast(`🎟 抽選中… ${processed.toLocaleString()} / ${total.toLocaleString()}`);
+            }
+            setTimeout(processChunk, 0);
+        } else {
+            finish();
+        }
+    };
+
+    setTimeout(processChunk, 0);
 }
 
 function drawGachaFromPool(poolKey, manufacturerId) {
