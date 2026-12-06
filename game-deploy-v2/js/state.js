@@ -8,8 +8,8 @@ let state = {
     runClearedFactions: [],
     // ステージごとのクリア回数（周回報酬倍率の判定用）。キーは "factionId:stage"。
     stageClearCounts: {},
-    factionStages: { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1 },
-    maxReachedStages: { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1 },
+    factionStages: { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1, nsw: 1, nor: 1, inca: 1, gbr: 1, qlpo: 1, ssu: 1, sibr: 1, spr: 1 },
+    maxReachedStages: { pol: 1, un: 1, usa: 1, chn: 1, isl: 1, rus: 1, eu: 1, ter: 1, corp: 1, gew: 1, ant: 1, saf: 1, endless: 1, gew_beacon: 1, dark_abyss: 1, dark_endless: 1, atl: 1, seh: 1, afn: 1, dpf: 1, ohw: 1, nsw: 1, nor: 1, inca: 1, gbr: 1, qlpo: 1, ssu: 1, sibr: 1, spr: 1 },
     stage: 1,
     maxStage: 10,
     weather: 'cloudy',

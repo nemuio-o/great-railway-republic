@@ -1170,7 +1170,50 @@ const ENEMY_TYPES = {
     ohw_mid: { id: 'ohw_mid', name: '【中ボス】異界国連海軍・重巡洋艦アトランティス', attr: 'SEA', hp: 50400, speed: 0.46, reward: 2500, damage: 900, color: '#14b8a6', radius: 42, isBoss: true },
     ohw_n10: { id: 'ohw_n10', name: '【ネームド】異界国連海軍総旗艦・超大型航空母艦ブルー・ホライゾン', attr: 'SEA', hp: 108000, speed: 0.42, reward: 5200, damage: 1350, color: '#0ea5e9', radius: 48, isBoss: true },
     ohw_n20: { id: 'ohw_n20', name: '【ネームド】異界国連空軍・高高度戦略迎撃機セラフィム・ランサー', attr: 'AIR', hp: 186000, speed: 0.72, reward: 8500, damage: 1920, color: '#60a5fa', radius: 46, isBoss: true },
-    ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 324000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true }
+    ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 324000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true },
+
+    // ===== 追加勢力（第2弾）=====
+    // 難易度は globalStageOffset で与えるため、基礎HPは同格帯（現実=南極相当 / 暗黒=標準）に揃えて
+    // 「各勢力 +30 で約×10」の等比を保つ。
+    nsw_mid: { id: 'nsw_mid', name: '【中ボス】マウス戦車マーク42', attr: 'LAND', hp: 25200, speed: 0.26, reward: 4800, damage: 468, color: '#777b7e', radius: 36, isBoss: true },
+    nsw_n10: { id: 'nsw_n10', name: '【ネームド】森林伐採機「ヴェンダー」', attr: 'LAND', hp: 52200, speed: 0.32, reward: 8500, damage: 711, color: '#8c8060', radius: 40, isBoss: true },
+    nsw_n20: { id: 'nsw_n20', name: '【ネームド】スーパー列車砲「カイザーウルシアス」', attr: 'LAND', hp: 86400, speed: 0.24, reward: 11500, damage: 972, color: '#686d70', radius: 45, isBoss: true },
+    nsw_final: { id: 'nsw_final', name: '【大ボス】鋼鉄飛行戦艦「ゲルマニカ」', attr: 'AIR', hp: 261000, speed: 0.28, reward: 21500, damage: 1890, color: '#42494e', radius: 50, isBoss: true, isGrandBoss: true },
+
+    nor_mid: { id: 'nor_mid', name: '【中ボス】八脚式重装甲戦車・スレイプニル', attr: 'LAND', hp: 25200, speed: 0.36, reward: 4600, damage: 468, color: '#31566b', radius: 34, isBoss: true },
+    nor_n10: { id: 'nor_n10', name: '【ネームド】竜首型超大型戦艦・ヨルムンガンド', attr: 'SEA', hp: 52200, speed: 0.30, reward: 8200, damage: 711, color: '#164e63', radius: 40, isBoss: true },
+    nor_n20: { id: 'nor_n20', name: '【ネームド】神槍型航空戦闘要塞・グングニル', attr: 'AIR', hp: 86400, speed: 0.48, reward: 10800, damage: 972, color: '#475569', radius: 42, isBoss: true },
+    nor_final: { id: 'nor_final', name: '【大ボス】終末神獣型陸上戦艦・フェンリル', attr: 'LAND', hp: 261000, speed: 0.27, reward: 20500, damage: 1890, color: '#172b3d', radius: 50, isBoss: true, isGrandBoss: true },
+
+    inca_mid: { id: 'inca_mid', name: '【中ボス】インカ神殿', attr: 'LAND', hp: 25200, speed: 0.26, reward: 4900, damage: 468, color: '#9b9070', radius: 36, isBoss: true },
+    inca_n10: { id: 'inca_n10', name: '【ネームド】ウミガメ', attr: 'LAND', hp: 52200, speed: 0.30, reward: 8700, damage: 711, color: '#487344', radius: 40, isBoss: true },
+    inca_n20: { id: 'inca_n20', name: '【ネームド】巨大投石器', attr: 'LAND', hp: 86400, speed: 0.25, reward: 11800, damage: 972, color: '#80603d', radius: 45, isBoss: true },
+    inca_final: { id: 'inca_final', name: '【大ボス】自走イリャパ像', attr: 'LAND', hp: 261000, speed: 0.28, reward: 22000, damage: 1890, color: '#a99b70', radius: 50, isBoss: true, isGrandBoss: true },
+
+    gbr_mid: { id: 'gbr_mid', name: '【中ボス】超重菱形戦車・マークX', attr: 'LAND', hp: 25200, speed: 0.36, reward: 4600, damage: 468, color: '#39443e', radius: 34, isBoss: true },
+    gbr_n10: { id: 'gbr_n10', name: '【ネームド】超弩級戦艦・ドレッドノート', attr: 'SEA', hp: 52200, speed: 0.30, reward: 8200, damage: 711, color: '#465361', radius: 40, isBoss: true },
+    gbr_n20: { id: 'gbr_n20', name: '【ネームド】巨大空中戦艦・ランカスター', attr: 'AIR', hp: 86400, speed: 0.48, reward: 10800, damage: 972, color: '#35483d', radius: 42, isBoss: true },
+    gbr_final: { id: 'gbr_final', name: '【大ボス】王立超巨大海上要塞・ブリタニア', attr: 'SEA', hp: 261000, speed: 0.27, reward: 20500, damage: 1890, color: '#283746', radius: 50, isBoss: true, isGrandBoss: true },
+
+    qlpo_mid: { id: 'qlpo_mid', name: '【中ボス】禁軍重戦車「ガマリエル」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5200, damage: 576, color: '#30243e', radius: 34, isBoss: true },
+    qlpo_n10: { id: 'qlpo_n10', name: '【ネームド】禁軍超重戦車「ゴラカブ」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9200, damage: 864, color: '#3c263d', radius: 42, isBoss: true },
+    qlpo_n20: { id: 'qlpo_n20', name: '【ネームド】禁軍超大型航空戦艦「アアラブ・ザラク」', attr: 'AIR', hp: 106200, speed: 0.46, reward: 12000, damage: 1188, color: '#33264a', radius: 44, isBoss: true },
+    qlpo_final: { id: 'qlpo_final', name: '【大ボス】禁軍陸上戦艦空母「タウミエル」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23000, damage: 3060, color: '#292037', radius: 50, isBoss: true, isGrandBoss: true },
+
+    ssu_mid: { id: 'ssu_mid', name: '【中ボス】重戦車「IS-12 スターリン」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5400, damage: 576, color: '#46533a', radius: 34, isBoss: true },
+    ssu_n10: { id: 'ssu_n10', name: '【ネームド】超重陸上戦艦「オブイェークト999」', attr: 'LAND', hp: 64800, speed: 0.25, reward: 9500, damage: 864, color: '#35432e', radius: 42, isBoss: true },
+    ssu_n20: { id: 'ssu_n20', name: '【ネームド】超大型航空戦艦「ツァーリ・ボンバ」', attr: 'AIR', hp: 106200, speed: 0.43, reward: 12500, damage: 1188, color: '#657066', radius: 44, isBoss: true },
+    ssu_final: { id: 'ssu_final', name: '【大ボス】超重原子力戦艦「ソビエツキー・ソユーズ」', attr: 'SEA', hp: 324000, speed: 0.24, reward: 24000, damage: 3060, color: '#3e514b', radius: 50, isBoss: true, isGrandBoss: true },
+
+    sibr_mid: { id: 'sibr_mid', name: '【中ボス】武装移動観測所「アルゴス」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5500, damage: 576, color: '#343344', radius: 34, isBoss: true },
+    sibr_n10: { id: 'sibr_n10', name: '【ネームド】超大型地層掘削要塞「タルタロス」', attr: 'LAND', hp: 64800, speed: 0.25, reward: 9900, damage: 864, color: '#343344', radius: 42, isBoss: true },
+    sibr_n20: { id: 'sibr_n20', name: '【ネームド】空中モノリス観測研究所「プロメテウス」', attr: 'AIR', hp: 106200, speed: 0.40, reward: 13200, damage: 1188, color: '#343344', radius: 44, isBoss: true },
+    sibr_final: { id: 'sibr_final', name: '【大ボス】モノリス統合研究武装要塞「パンドラ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 24200, damage: 3060, color: '#343344', radius: 50, isBoss: true, isGrandBoss: true },
+
+    spr_mid: { id: 'spr_mid', name: '【中ボス】極地重戦車「モロース」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5280, damage: 576, color: '#c2d0da', radius: 34, isBoss: true },
+    spr_n10: { id: 'spr_n10', name: '【ネームド】雪原超重戦車「ブラーン」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#c2d0da', radius: 42, isBoss: true },
+    spr_n20: { id: 'spr_n20', name: '【ネームド】極地航空戦艦「セーヴェル」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#c2d0da', radius: 44, isBoss: true },
+    spr_final: { id: 'spr_final', name: '【大ボス】超大型雪原移動要塞「ジーマ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true }
 };
 
 // 各大ボスの固有特性。属性相性とは別に、攻略のリズムを変える修飾効果を持たせる。
@@ -1252,7 +1295,17 @@ const BOSS_TRAITS = {
     ohw_final: {
         name: '異界統合防空管制網', desc: '被ダメージ -12%。さらに攻撃間隔を10%短縮する。',
         damageTakenMult: 0.88, attackIntervalMult: 0.90
-    }
+    },
+
+    // ===== 追加勢力（第2弾）=====
+    nsw_final: { name: '地下本社防衛機構', desc: '被ダメージ -20%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.60 },
+    nor_final: { name: 'グレイプニルの拘束鎖', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60% / 移動速度 +25%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60, enrageSpeedMult: 1.25 },
+    inca_final: { name: '雷神の覚醒', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60 },
+    gbr_final: { name: '王立要塞・多層装甲', desc: '被ダメージ -20%。HP50%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.50, enrageAtkMult: 1.50 },
+    qlpo_final: { name: '双極防衛機構', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    ssu_final: { name: '鹵獲式反転装甲', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60 },
+    sibr_final: { name: 'モノリス隔離機構', desc: '被ダメージ -15%。8秒ごとに最大HPの2%回復。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.85, regenPct: 0.02, regenInterval: 480, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 }
 };
 
 
@@ -1466,6 +1519,56 @@ const GRAND_BOSS_ULTIMATES = {
         healRatio: 0,
         entranceQuote: '「異界国際連合最高防衛司令部より通告する。オーシャンハイウェイ全域の防衛権限を最終段階へ移行――アストラル・ノア、戦闘空域へ展開！」',
         castQuote: '「全航空母艦・全戦略航空隊へ命令！全ミサイル発射管制を同期せよ――オーシャン・オーバーラン、発動！」'
+    },
+
+    // ===== 追加勢力（第2弾）=====
+    nsw_final: {
+        name: '全周防衛・ターボレーザー斉射', style: 'laser', color: '#ef4444', secondaryColor: '#fca5a5',
+        interval: 350, dmgMult: 1.85, healRatio: 0,
+        entranceQuote: '「地下本社の隔壁開放。ゲルマニカ、侵入者迎撃を開始する。」',
+        castQuote: '「全防衛砲座、射撃開始！」'
+    },
+    nor_final: {
+        name: '神々の黄昏・終末の咆哮', style: 'nova', color: '#67e8f9', secondaryColor: '#f43f5e',
+        interval: 350, dmgMult: 1.80, healRatio: 0,
+        entranceQuote: '「終末神獣フェンリル起動。グレイプニルの封印を解除せよ――神々の黄昏が始まる！」',
+        castQuote: '「拘束鎖完全解放――神々の黄昏・終末の咆哮！」'
+    },
+    inca_final: {
+        name: 'イリャパの雷光', style: 'beam', color: '#93e8ff', secondaryColor: '#f5ce65',
+        interval: 350, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「雷鳴が聖域に響く。イリャパの像が目覚めた！」',
+        castQuote: '「天より降る雷光――イリャパの裁き！」'
+    },
+    gbr_final: {
+        name: '帝国艦砲総斉射・ロイヤルサルート', style: 'missiles', color: '#fbbf24', secondaryColor: '#be123c',
+        interval: 350, dmgMult: 1.80, healRatio: 0,
+        entranceQuote: '「王立海上要塞ブリタニア、戦闘配置完了。帝国艦隊の総力をもって貴艦を迎撃する！」',
+        castQuote: '「全砲塔、照準同期――ロイヤルサルート、一斉射撃！」'
+    },
+    qlpo_final: {
+        name: '双極殲滅光線・タウミエル', style: 'beam', color: '#a855f7', secondaryColor: '#ef4444',
+        interval: 350, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「最終防衛門、閉鎖。タウミエル、迎撃態勢へ移行。」',
+        castQuote: '「双極機関同期。全主砲、殲滅光線照射！」'
+    },
+    ssu_final: {
+        name: '赤色艦隊・反転光線斉射', style: 'beam', color: '#ef4444', secondaryColor: '#a855f7',
+        interval: 350, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「北方艦隊旗艦、ソビエツキー・ソユーズ。迎撃態勢へ移行。」',
+        castQuote: '「鹵獲機関、出力上昇。全主砲、斉射！」'
+    },
+    sibr_final: {
+        name: '隔離限界突破・モノリス収束光', style: 'beam', color: '#a78bfa', secondaryColor: '#e0f2fe',
+        interval: 360, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「隔離区画を封鎖。パンドラ、研究中枢防衛モードへ移行。」',
+        castQuote: '「観測限界超過。モノリス収束光、照射！」'
+    },
+    spr_final: {
+        name: '白嵐・極地防衛砲総斉射', style: 'missiles', color: '#bae6fd', secondaryColor: '#a78bfa',
+        interval: 360, dmgMult: 1.85, healRatio: 0,
+        entranceQuote: '「ジーマ、国境防衛線に到達。全区画、戦闘配置！」',
+        castQuote: '「白嵐防衛砲群、総斉射！」'
     }
 };
 
@@ -1562,6 +1665,42 @@ const BOSS_LORE = {
     ohw_n20: { rank: 'ネームド (STAGE 20)', lore: '高高度戦略迎撃機。翼端ミサイルで広域を制圧する。' },
     ohw_final: { rank: '大ボス (STAGE 30)', lore: '超大型空中戦略要塞。必殺技【オーシャン・オーバーラン】で全ミサイルを斉射する。' }
 };
+
+// 追加勢力（第2弾）のボス解説
+Object.assign(BOSS_LORE, {
+    nsw_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '開発公社が遺跡発掘用に偽装した超重戦車。地中深くの残存技術で武装している。' },
+    nsw_n10: { rank: 'ネームド (STAGE 10)', lore: '森林を薙ぎ倒して進む巨大伐採機。回転刃と重機アームで進路を切り開く。' },
+    nsw_n20: { rank: 'ネームド (STAGE 20)', lore: '地下本社の秘密工房で建造された超大型列車砲。長砲身から精密砲弾を撃ち出す。' },
+    nsw_final: { rank: '大ボス (STAGE 30)', lore: '鋼鉄の飛行戦艦ゲルマニカ。必殺技【全周防衛・ターボレーザー斉射】で全方位を焼き払う。' },
+    nor_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '八本の脚を持つ重装甲戦車スレイプニル。神話の軍馬の名を冠する。' },
+    nor_n10: { rank: 'ネームド (STAGE 10)', lore: '竜の首を模した超大型戦艦ヨルムンガンド。環世界蛇の如く海を巡る。' },
+    nor_n20: { rank: 'ネームド (STAGE 20)', lore: '神槍を象った航空要塞グングニル。必中を謳う主砲を搭載する。' },
+    nor_final: { rank: '大ボス (STAGE 30)', lore: '終末神獣フェンリル。必殺技【神々の黄昏・終末の咆哮】で拘束鎖を解き放つ。' },
+    inca_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '石造りの神殿そのものが歩行する聖域の守護者。' },
+    inca_n10: { rank: 'ネームド (STAGE 10)', lore: '聖域を巡る巨大なウミガメの遺物。甲羅に古代の動力が宿る。' },
+    inca_n20: { rank: 'ネームド (STAGE 20)', lore: '巨石を投射する古代の攻城兵器。山岳の民の技術の結晶。' },
+    inca_final: { rank: '大ボス (STAGE 30)', lore: '雷神イリャパを象った自走神像。必殺技【イリャパの雷光】で裁きの光を放つ。' },
+    gbr_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '菱形の複層装甲を持つ超重戦車マークX。王立陸軍の誇り。' },
+    gbr_n10: { rank: 'ネームド (STAGE 10)', lore: '弩級戦艦ドレッドノート。全砲塔を同期させた斉射を誇る。' },
+    gbr_n20: { rank: 'ネームド (STAGE 20)', lore: '巨大空中戦艦ランカスター。重爆撃機構を備えた空の要塞。' },
+    gbr_final: { rank: '大ボス (STAGE 30)', lore: '王立海上要塞ブリタニア。必殺技【帝国艦砲総斉射・ロイヤルサルート】で全砲門を斉射する。' },
+    qlpo_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'クリフォト外郭を守る禁軍の重戦車ガマリエル。' },
+    qlpo_n10: { rank: 'ネームド (STAGE 10)', lore: '禁軍の超重戦車ゴラカブ。深淵の装甲で覆われている。' },
+    qlpo_n20: { rank: 'ネームド (STAGE 20)', lore: '禁軍の超大型航空戦艦アアラブ・ザラク。外郭の空を制する。' },
+    qlpo_final: { rank: '大ボス (STAGE 30)', lore: '禁軍の陸上戦艦空母タウミエル。必殺技【双極殲滅光線】で防衛線を焼く。' },
+    ssu_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '旧連邦の意匠を継ぐ重戦車IS-12。鹵獲技術で再強化されている。' },
+    ssu_n10: { rank: 'ネームド (STAGE 10)', lore: '超重陸上戦艦オブイェークト999。旧ソ連式の重厚な装甲を纏う。' },
+    ssu_n20: { rank: 'ネームド (STAGE 20)', lore: '超大型航空戦艦ツァーリ・ボンバ。広大な空を制圧する。' },
+    ssu_final: { rank: '大ボス (STAGE 30)', lore: '超重原子力戦艦ソビエツキー・ソユーズ。必殺技【赤色艦隊・反転光線斉射】を放つ。' },
+    sibr_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'モノリス観測区域を巡回する武装移動観測所アルゴス。' },
+    sibr_n10: { rank: 'ネームド (STAGE 10)', lore: '地層を掘り進む超大型掘削要塞タルタロス。' },
+    sibr_n20: { rank: 'ネームド (STAGE 20)', lore: 'モノリスを観測する空中研究所プロメテウス。' },
+    sibr_final: { rank: '大ボス (STAGE 30)', lore: 'モノリス統合研究武装要塞パンドラ。必殺技【隔離限界突破・モノリス収束光】を照射する。' },
+    spr_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '雪原向けに改修された極地重戦車モロース。' },
+    spr_n10: { rank: 'ネームド (STAGE 10)', lore: '雪原を踏破する超重戦車ブラーン。' },
+    spr_n20: { rank: 'ネームド (STAGE 20)', lore: '極地の空を支配する航空戦艦セーヴェル。' },
+    spr_final: { rank: '大ボス (STAGE 30)', lore: '超大型雪原移動要塞ジーマ。必殺技【白嵐・極地防衛砲総斉射】で総攻撃を仕掛ける。' }
+});
 
 // 1. レリック（勢力制圧報酬：すべて「○○のビーコンキー」・バフ効果なし）
 const BEACON_KEYS = [
@@ -1929,6 +2068,111 @@ const FACTIONS = [
         bosses: { mid: 'ohw_mid', n10: 'ohw_n10', n20: 'ohw_n20', final: 'ohw_final' },
         cutinQuote: '「こちらは異界国際連合・世界高速道路防衛司令部。海上高速路『オーシャンハイウェイ』は全異界市民を結ぶ生命線である。侵入列車アイン・ソフ・オウルを敵性勢力と認定――海空統合防衛網、全域交戦開始！」',
         desc: '【異世界海洋戦線・全30ステージ】異世界の国際連合が管理する世界規模の海上高速道路「オーシャンハイウェイ」を守る防衛軍。海軍の大型艦艇と空軍の高高度航空戦力を組み合わせた海空統合防衛体制を敷いている。'
+    },
+    // ===== 追加勢力（第2弾） =====
+    {
+        id: 'nsw',
+        world: 'real',
+        name: '新シュヴァーベンラント開発公社',
+        subtitle: 'NEUSCHWABENLAND DEVELOPMENT CORPORATION',
+        stageCount: 30,
+        themeColor: '#a3a3a3',
+        skyTop: '#111719',
+        skyBottom: '#39423b',
+        bosses: { mid: 'nsw_mid', n10: 'nsw_n10', n20: 'nsw_n20', final: 'nsw_final' },
+        cutinQuote: '「警告。公社の立入禁止区域に侵入しました。全作業機、警備モードへ移行。」',
+        desc: '南米の資源開発と遺跡発掘を隠れ蓑に、旧ドイツ第三帝国の残党が第四帝国の再建を企む架空の敵対企業。巨大重機に偽装した超兵器を運用する。'
+    },
+    {
+        id: 'nor',
+        world: 'real',
+        name: '北欧諸国連合',
+        subtitle: 'NORDIC UNION',
+        stageCount: 30,
+        themeColor: '#67e8f9',
+        skyTop: '#081421',
+        skyBottom: '#254451',
+        bosses: { mid: 'nor_mid', n10: 'nor_n10', n20: 'nor_n20', final: 'nor_final' },
+        cutinQuote: '「北方の諸国は古き誓約のもとに集った。アイン・ソフ・オウルよ、神々の黄昏をその鉄路に刻もう！」',
+        desc: 'ヴァイキングの造船技術と北欧神話を近未来兵器に融合した陸海空統合軍。黒鉄装甲と青銅装飾、氷青色のルーン機関を特徴とする。'
+    },
+    {
+        id: 'inca',
+        world: 'real',
+        name: 'インカ帝国',
+        subtitle: 'INCA EMPIRE — TAWANTINSUYU',
+        stageCount: 30,
+        themeColor: '#c5a34e',
+        skyTop: '#17271f',
+        skyBottom: '#46533b',
+        bosses: { mid: 'inca_mid', n10: 'inca_n10', n20: 'inca_n20', final: 'inca_final' },
+        cutinQuote: '「山々に眠る遺物よ、目覚めよ。守護者たちよ、聖域への侵入を阻め！」',
+        desc: '古代アンデス文明の神秘的な遺物と、それを守護する兵士たちが織りなす架空のインカ帝国。石造要塞と未知の動力を宿す神像が聖域を守る。'
+    },
+    {
+        id: 'gbr',
+        world: 'real',
+        name: '大英帝国',
+        subtitle: 'BRITISH EMPIRE',
+        stageCount: 30,
+        themeColor: '#be123c',
+        skyTop: '#101522',
+        skyBottom: '#394554',
+        bosses: { mid: 'gbr_mid', n10: 'gbr_n10', n20: 'gbr_n20', final: 'gbr_final' },
+        cutinQuote: '「アイン・ソフ・オウルへ告ぐ。王立艦隊の防衛線を越えることは許さぬ。全軍、戦闘配置につけ！」',
+        desc: '王立海軍を主力とし、英国の重工業と往年の兵器を近未来技術で再構築した陸海空統合軍。深紅と黄金の装飾を持つ鋼鉄の巨兵を展開する。'
+    },
+    {
+        id: 'qlpo',
+        world: 'dark',
+        name: 'クリフォト外郭',
+        subtitle: 'QLIPHOTH OUTER PERIMETER',
+        stageCount: 30,
+        themeColor: '#8b5cf6',
+        skyTop: '#080611',
+        skyBottom: '#24132f',
+        bosses: { mid: 'qlpo_mid', n10: 'qlpo_n10', n20: 'qlpo_n20', final: 'qlpo_final' },
+        cutinQuote: '「中枢への接近を確認。防衛禁軍、全防衛線を封鎖せよ。」',
+        desc: '暗黒帝国の保護下にあるクリフォト中枢外側の防衛圏。専用兵器を装備した禁軍が駐在する。'
+    },
+    {
+        id: 'ssu',
+        world: 'dark',
+        name: '第二次ソビエト連邦',
+        subtitle: 'SECOND SOVIET UNION',
+        stageCount: 30,
+        themeColor: '#b91c1c',
+        skyTop: '#101019',
+        skyBottom: '#303b32',
+        bosses: { mid: 'ssu_mid', n10: 'ssu_n10', n20: 'ssu_n20', final: 'ssu_final' },
+        cutinQuote: '「旧連邦の残骸から我々は再起した。全軍、鉄道部隊を迎撃せよ！」',
+        desc: '敗北したロシア連邦の残存資産を回収して成立した暗黒世界の国家。暗黒帝国の鹵獲技術を旧ソ連式兵器に転用し、暗黒帝国およびGewinnerに対抗する。'
+    },
+    {
+        id: 'sibr',
+        world: 'dark',
+        name: '暗黒帝国シベリア中央部研究所',
+        subtitle: 'DARK EMPIRE — CENTRAL SIBERIAN RESEARCH INSTITUTE',
+        stageCount: 30,
+        themeColor: '#a78bfa',
+        skyTop: '#090a13',
+        skyBottom: '#344354',
+        bosses: { mid: 'sibr_mid', n10: 'sibr_n10', n20: 'sibr_n20', final: 'sibr_final' },
+        cutinQuote: '「モノリス観測区域に侵入者。研究資料を隔離し、防衛設備を起動せよ。」',
+        desc: 'シベリア中央部に露出した地球外物質モノリスを調査する暗黒帝国直属研究施設。クリフォト系技術を転用した武装研究要塞で調査区域を防衛する。'
+    },
+    {
+        id: 'spr',
+        world: 'dark',
+        name: 'シベリア農民共和国',
+        subtitle: 'SIBERIAN PEASANT REPUBLIC',
+        stageCount: 30,
+        themeColor: '#b9d9e8',
+        skyTop: '#111827',
+        skyBottom: '#536779',
+        bosses: { mid: 'spr_mid', n10: 'spr_n10', n20: 'spr_n20', final: 'spr_final' },
+        cutinQuote: '「この雪原の防衛は我々に委ねられている。全隊、国境防衛態勢へ！」',
+        desc: 'ロシア連邦崩壊後、中華及びロシア残存勢力に対抗するため暗黒帝国が設置した傀儡国家。帝国の統治資源を節約するため存続を許され、供与兵器を雪原向けに改修している。'
     }
 ];
 
@@ -1936,13 +2180,13 @@ const FACTIONS = [
 // キャンペーン進行順（ユーザー指定）
 // FACTIONS 配列の順序は難易度計算に使われるため変更せず、
 // 表示順・進行チェーンだけを campaignOrder で制御する。
-//   real: pol→un→afn→isl→chn→rus→eu→atl→usa→ter→corp→gew→ant→endless
-//   dark: gew_beacon→saf→ohw→dpf→seh→dark_abyss→dark_endless
+//   real: pol→un→afn→isl→chn→rus→eu→atl→usa→ter→corp→gew→ant→nsw→nor→inca→gbr→endless
+//   dark: gew_beacon→saf→ohw→dpf→seh→qlpo→ssu→sibr→spr→dark_abyss→dark_endless
 // ==========================================================
 const FACTION_CAMPAIGN_ORDER = [
     'pol', 'un', 'afn', 'isl', 'chn', 'rus', 'eu', 'atl', 'usa', 'ter', 'corp',
-    'gew', 'ant', 'endless',
-    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'dark_abyss', 'dark_endless'
+    'gew', 'ant', 'nsw', 'nor', 'inca', 'gbr', 'endless',
+    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'qlpo', 'ssu', 'sibr', 'spr', 'dark_abyss', 'dark_endless'
 ];
 FACTIONS.forEach((f, i) => {
     const idx = FACTION_CAMPAIGN_ORDER.indexOf(f.id);
@@ -1958,12 +2202,16 @@ FACTIONS.forEach((f, i) => {
 // これで順番どおり後半ほど強くなる（既存の個別オフセットは上書き）。
 // real: pol..ant, endless / dark: gew_beacon..dark_endless（暗黒は上限開放前提でさらに上）。
 const FACTION_STAGE_OFFSETS = {
+    // 現実: 既存は順序・難度そのまま。新規4勢力は南極(ant)の後に追加し、
+    // 南極の較正（8aa4932でギリギリ）を維持する。
     pol: 0, un: 10, afn: 40, isl: 70, chn: 100, rus: 130, eu: 160,
-    atl: 190, usa: 220, ter: 250, corp: 280, gew: 310, ant: 340, endless: 370,
-    // 暗黒はビーコン基地を Gewinner と実HPで同水準に合わせ（基礎HP差を補正して 304）、
-    // 以降は同じ倍率（+30間隔）で上昇させる。
+    atl: 190, usa: 220, ter: 250, corp: 280, gew: 310, ant: 340,
+    nsw: 370, nor: 400, inca: 430, gbr: 460, endless: 490,
+    // 暗黒: ビーコン基地を Gewinner と実HPで同水準に合わせ（304）、+30間隔。
+    // 新規4勢力は中枢(dark_abyss)の手前に挿入。
     gew_beacon: 304, saf: 334, ohw: 364, dpf: 394, seh: 424,
-    dark_abyss: 454, dark_endless: 484
+    qlpo: 454, ssu: 484, sibr: 514, spr: 544,
+    dark_abyss: 574, dark_endless: 604
 };
 FACTIONS.forEach(f => {
     if (Object.prototype.hasOwnProperty.call(FACTION_STAGE_OFFSETS, f.id)) {
