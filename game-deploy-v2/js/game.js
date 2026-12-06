@@ -7304,9 +7304,25 @@ function switchDexSubTab(subTab) {
     renderDexTab();
 }
 
+// 未解放の秘匿勢力のボスID集合。図鑑などに一切の痕跡を残さないために使う。
+function getHiddenSecretBossIds() {
+    const hidden = new Set();
+    FACTIONS.forEach(f => {
+        if (!f.secretUntilUnlocked) return;
+        if (state.unlockedFactions.includes(f.id)) return;
+        if (!f.bosses) return;
+        ['mid', 'n10', 'n20', 'final'].forEach(rank => {
+            if (f.bosses[rank]) hidden.add(f.bosses[rank]);
+        });
+    });
+    return hidden;
+}
+
 function getVisibleBossIdsForDex() {
+    const hiddenSecret = getHiddenSecretBossIds();
     return Object.keys(ENEMY_TYPES).filter(k => {
         if (!ENEMY_TYPES[k].isBoss) return false;
+        if (hiddenSecret.has(k)) return false;
         if (k.startsWith('ant_') && !state.unlockedFactions.includes('ant')) return false;
         if (k.startsWith('saf_') && !state.unlockedFactions.includes('saf')) return false;
         if ((k.startsWith('gwb_') || k.startsWith('drk_')) && !state.darkWorldUnlocked) return false;
@@ -7318,14 +7334,16 @@ function renderDexTab() {
     const visibleBossIds = getVisibleBossIdsForDex();
     const seenBossCount = visibleBossIds.filter(id => state.bossRecords[id] && state.bossRecords[id].seen).length;
     const ownedKeyCount = BEACON_KEYS.filter(k => !!state.beaconKeys[k.id]).length;
-    const ownedColCount = COLLECTIBLES.filter(c => (state.relics[c.id] || 0) > 0).length;
+    const hiddenSecretBossIds = getHiddenSecretBossIds();
+    const visibleCollectibles = COLLECTIBLES.filter(c => !(c.sourceType === 'boss' && hiddenSecretBossIds.has(c.bossId)));
+    const ownedColCount = visibleCollectibles.filter(c => (state.relics[c.id] || 0) > 0).length;
 
     const bossCountEl = document.getElementById('dex-boss-count');
     const relicCountEl = document.getElementById('dex-relic-count');
     const colCountEl = document.getElementById('dex-collectible-count');
     if (bossCountEl) bossCountEl.textContent = `${seenBossCount}/${visibleBossIds.length}`;
     if (relicCountEl) relicCountEl.textContent = `${ownedKeyCount}/${BEACON_KEYS.length}`;
-    if (colCountEl) colCountEl.textContent = `${ownedColCount}/${COLLECTIBLES.length}`;
+    if (colCountEl) colCountEl.textContent = `${ownedColCount}/${visibleCollectibles.length}`;
 
     const btnBoss = document.getElementById('subtab-btn-boss');
     const btnRelic = document.getElementById('subtab-btn-relic');
@@ -7511,7 +7529,10 @@ function renderCollectiblesGrid() {
     if (!grid) return;
     grid.innerHTML = '';
 
+    const hiddenSecretBossIds = getHiddenSecretBossIds();
     COLLECTIBLES.forEach(c => {
+        // 未解放の秘匿勢力の収集品は一覧に出さない（名前・効果・lore含め痕跡なし）。
+        if (c.sourceType === 'boss' && hiddenSecretBossIds.has(c.bossId)) return;
         const lv = state.relics[c.id] || 0;
         const isWeatherItem = c.sourceType === 'weather';
         const wObj = isWeatherItem ? WEATHERS[c.weatherKey] : null;
