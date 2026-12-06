@@ -1008,6 +1008,21 @@ function renderManufacturerPickupCards() {
     }).join('');
 }
 
+// 連続抽選の候補。基本は 10/50/100/1000。所持チケットで引ける回数の桁に応じて
+// 1000 以降も 10,000 / 100,000 …（10^(桁-1) まで）を追加する。
+function getGachaBulkCounts(available) {
+    const counts = [10, 50, 100, 1000];
+    const n = Math.max(1, Math.floor(Number(available) || 0));
+    const digits = String(n).length;
+    const lead = Math.pow(10, digits - 1);
+    let pow = 10000;
+    while (pow <= lead) {
+        counts.push(pow);
+        pow *= 10;
+    }
+    return counts;
+}
+
 // 連続抽選ボタンは描画のたびに作り直されるので、委譲で1回だけ拾う。
 // 単発ボタンと同じ判定（残数・解放）をここでも反映する。
 function syncGachaBulkRows() {
@@ -1021,6 +1036,19 @@ function syncGachaBulkRows() {
         const unitCost = toNonNegativeInt((poolKey === 'pickup' && man && man.ticketCost) ? man.ticketCost : (pool.ticketCost || 1));
         const owned = getGachaTicketCount(ticketType);
         const unlocked = poolKey === 'pickup' ? isManufacturerUnlocked(man) : true;
+
+        // 所持数から引ける回数の桁に応じてボタンを作り直す。
+        const available = Math.floor(owned / Math.max(1, unitCost));
+        const counts = getGachaBulkCounts(available);
+        const desired = counts.join(',');
+        if (row.dataset.bulkCounts !== desired) {
+            row.dataset.bulkCounts = desired;
+            row.style.flexWrap = 'wrap';
+            row.innerHTML = `<span class="gacha-bulk-row-label">連続抽選</span>` + counts
+                .map(n => `<button type="button" data-bulk-count="${n}">${n}連</button>`)
+                .join('');
+        }
+
         row.querySelectorAll('[data-bulk-count]').forEach(btn => {
             const n = toNonNegativeInt(btn.dataset.bulkCount);
             const enough = unlocked && owned >= unitCost * n;
