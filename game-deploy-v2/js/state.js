@@ -360,7 +360,11 @@ function getEscortStatsAtLevel(bossId, lv) {
     const maxHp = Math.floor((base.hp * 0.75 + 850) * lvMult * getPrestigeHpMult() * netzachMult * malkuthMult * escortCollectibleHp);
     // 天候の攻撃倍率は発射時（updateAllyEscorts 内部）に一度だけ掛ける。
     // ここで掛けると発射時と二重掛けになるため、生成時のステータスには含めない。
-    const dmg = Math.floor((base.damage * 0.48 + 36) * lvMult * getPrestigeAtkMult() * netzachMult * malkuthMult * escortCollectibleAtk);
+    // 攻撃力は「鹵獲機体そのものの火力」に限定する（A案）。
+    // セフィラの鹵獲強化（ネツァク/マルクト）は耐久にのみ効かせ、
+    // 火力はプレイヤー主力武器の補助に留める（5機まで並ぶため二重取りを避ける）。
+    // 固定加算(+36)も高倍率との掛け算で過大になるため廃止。
+    const dmg = Math.floor((base.damage * 0.48) * lvMult * getPrestigeAtkMult() * escortCollectibleAtk);
     const cooldown = base.attr === 'AIR' ? 38 : base.attr === 'SEA' ? 55 : 46;
     const moveSpeed = Math.max(0.55, (base.speed || 0.4) * 1.45);
     return {
