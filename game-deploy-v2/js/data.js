@@ -1287,7 +1287,7 @@ const BOSS_TRAITS = {
     spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 },
     egy_final: { name: 'ラーの神核', desc: '12秒ごとに最大HPの2%を自己修復。HP40%以下で攻撃力+80%。', regenPct: 0.02, regenInterval: 360, enrageHp: 0.40, enrageAtkMult: 1.80 }
 };
-// 全13大ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
+// 各勢力ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
 const GRAND_BOSS_ULTIMATES = {
     pol_final: {
         name: '三連装高圧鎮圧斉射',

@@ -1,34 +1,5 @@
 const canvas = document.getElementById('battleCanvas');
 const ctx = canvas.getContext('2d');
-// 数値の表示用短縮。1,200 → 1.2K / 3,400,000 → 3.4M。
-// 桁が増えてもUIの幅を食わないように、全体でこの関数を通す。
-function formatNumber(value) {
-    const n = Math.round(Number(value) || 0);
-    const abs = Math.abs(n);
-    // 終盤の勢力は HP が 1e21 を超えるため、T より上も短縮する。
-    // 未対応だと "2.15e+21" のように指数表記がそのまま出てしまう。
-    if (abs >= 1e21)
-        return `${(n / 1e21).toFixed(abs >= 1e22 ? 0 : 1)}Zz`;
-    if (abs >= 1e18)
-        return `${(n / 1e18).toFixed(abs >= 1e19 ? 0 : 1)}E`;
-    if (abs >= 1e15)
-        return `${(n / 1e15).toFixed(abs >= 1e16 ? 0 : 1)}P`;
-    if (abs >= 1e12)
-        return `${(n / 1e12).toFixed(abs >= 1e13 ? 0 : 1)}T`;
-    if (abs >= 1e9)
-        return `${(n / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}B`;
-    if (abs >= 1e6)
-        return `${(n / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}M`;
-    if (abs >= 1e4)
-        return `${Math.round(n / 1e3)}K`;
-    if (abs >= 1e3)
-        return `${(n / 1e3).toFixed(1)}K`;
-    return `${n}`;
-}
-// 通貨表記。ゲーム内の金額はすべて $ で表す。
-function formatMoney(value) {
-    return `$${formatNumber(value)}`;
-}
 let enemies = [];
 let projectiles = [];
 let particles = [];
@@ -884,9 +855,6 @@ function getTotalMeters(faction, stage, metersInStage) {
     const completed = Math.max(0, (stage || 1) - 1) * STAGE_LENGTH_M;
     return completed + Math.max(0, metersInStage || 0);
 }
-function getStageDistanceLabel(faction, stage, meters) {
-    return `${Math.floor(getTotalMeters(faction, stage, meters)).toLocaleString()} m / ${(faction.stageCount || 30) * STAGE_LENGTH_M} m`;
-}
 function getMaxAliveEnemies() {
     const faction = getCurrentFaction();
     // 無限戦区は敵の湧きが速いので少しだけ枠を広げる
@@ -901,9 +869,6 @@ function getMaxAliveEnemies() {
 // ボス種別の重さ（中ボス・ネームド・大ボス共通の係数）。
 // テンプレHPがネームドで突出しているため、係数で平準化する。
 const ENEMY_BOSS_HP_SCALE = 0.28;
-function getFactionTier(faction) {
-    return Math.max(0, FACTIONS.findIndex(f => f.id === faction.id));
-}
 // チュートリアル（国連警察）も通し番号カーブに従う。
 // ただし初期装備（レールガン1両＋ティファレト）で挑むため、
 // ST1-2 は軽く、ST3 で段差を作り、ST10 で通し番号カーブに合流させる。
@@ -926,34 +891,21 @@ function getTutorialStageMult(stage) {
 // ------------------------------------------------------------
 // 重要: 勢力N の ST1 は、勢力N-1 の ST30 より必ず強い。
 // 各勢力ごとにカーブを作ると入口で難度が逆戻りするため、
-// 全370ステージを1本の単調増加関数に通す。
+// 全勢力のステージを1本の単調増加関数に通す。
 //
-//   倍率 = 1.12^(通し番号 - 1)
+//   倍率 = 1.08^(通し番号 - 1)
 //
-// 1ステージあたり ×1.12。コインも同じ ×1.12 で伸ばすので、
-// 「1ステージ稼いで得られる強化量」がどこまで進んでも一定になる。
-// コスト(1.10/Lv)が火力(1.08/Lv)より重いぶん、進むほど1ステージが
-// 相対的に重くなり、周回して稼ぐ必要が出てくる。
-// 370ステージ通しても最終倍率は ×4.0e18 程度に収まる。
+// コインも同じ伸び率で伸ばすので、「1ステージ稼いで得られる強化量」が
+// どこまで進んでも一定になる。コスト(1.10/Lv)が火力(1.08/Lv)より
+// 重いぶん、進むほど1ステージが相対的に重くなり、周回して稼ぐ必要が出る。
+// 指数が double 上限を超えて Infinity にならないよう MAX_STAGE_MULT で頭打ち。
 // ============================================================
-// キャンペーンを新順序で右肩上がりにするため、1ステージ倍率を 1.12→1.08 に圧縮。
-// 南極(ant)の大ボスが 8aa4932 の実力で「ぎりぎり」になるよう調整。
 const GLOBAL_STAGE_STEP = 1.08;
 // 通し番号の指数(1.08^n)が double 上限を超えて Infinity になるのを防ぐクランプ。
 // これより深い領域（dark_endless の極端な先）は倍率が頭打ちになる。
 const MAX_STAGE_MULT = 1e250;
 // 資金の上限。Infinity 化を防ぐ安全弁（通常プレイでは到達しない深さ）。
 const MAX_GOLD = 1e300;
-function clampFinite(value, max) {
-    const n = Number(value);
-    if (Number.isNaN(n))
-        return 0;
-    if (n === Infinity)
-        return max;
-    if (n === -Infinity)
-        return -max;
-    return Math.min(n, max);
-}
 // 資金加算の共通経路。Infinity/NaN を MAX_GOLD に丸める。
 function addGold(amount) {
     const cur = Number(state.gold);
@@ -985,7 +937,6 @@ function getGlobalStageNumber(faction, stage) {
 }
 // 敵軍の強化を全体で軟化する係数。HP・攻撃力の両方に掛ける。
 // 報酬は据え置きなので、同じ敵から得られる資金は相対的に増える。
-// 全勢力の敵の強化係数。0.5（0.7比で約71%の手応え）。
 const ENEMY_POWER_SCALE = 0.35;
 // 純関数のためキャッシュ可（戦闘・生成のホットパス）。上限付きで肥大化を防ぐ。
 const _stageMultCache = new Map();
@@ -1002,7 +953,7 @@ function getGlobalStageMult(faction, stage) {
     _stageMultCache.set(key, val);
     return val;
 }
-// 報酬（コイン）の伸び。敵HPと同じ ×1.12 に揃える。
+// 報酬（コイン）の伸び。敵HPと同じ ×1.08 に揃える。
 //
 // これが揃っていることが「詰まったら周回して稼ぐ」を成立させる鍵。
 //   コイン/秒 ∝ DPS / 敵HP
@@ -1010,7 +961,7 @@ function getGlobalStageMult(faction, stage) {
 // 「1秒あたりに買える強化量」が変わらない。深いステージを周回するほど
 // 得をする、という破綻も起きない。
 //
-// もしコインが敵HPより速く伸びると（例: コイン1.15 / 敵1.12）、進むほど
+// もしコインが敵HPより速く伸びると（例: コイン1.15 / 敵1.08）、進むほど
 // 楽になって壁が消え、周回が一度も発生しなくなる。
 const REWARD_STAGE_STEP = 1.08;
 const _rewardMultCache = new Map();
@@ -6708,25 +6659,6 @@ function renderStaffTab() {
         grid.appendChild(card);
     });
 }
-function hireSephirah(id) {
-    const s = SEPHIROTH.find(item => item.id === id);
-    if (!s || state.hiredSephiroth.includes(id))
-        return;
-    if (state.gold < s.cost) {
-        showToast('資金が不足しています！');
-        return;
-    }
-    state.gold -= s.cost;
-    state.hiredSephiroth.push(id);
-    const emptyCar = state.cars.find(c => !c.locked && !c.sephirahId);
-    if (emptyCar)
-        emptyCar.sephirahId = id;
-    SoundEngine.playUI('upgrade');
-    updateHeaderUI();
-    renderStaffTab();
-    showToast(`👤 ${s.name} を雇用しました！`);
-    saveGame(true);
-}
 function upgradeSephirah(id) {
     if (!state.hiredSephiroth.includes(id))
         return;
@@ -7143,9 +7075,6 @@ function upgradeTrainArmor() {
 // 旧: ゴールドで武装を「研究開発」する仕組みは廃止した。
 // 武装はガチャでのみ入手し、育成とマージは研究開発タブの武装セクションで行う。
 // ここは既存セーブや古い導線からの呼び出しに応えるための薄い実装。
-function unlockWeapon() {
-    showToast('武装はガチャでのみ入手できます');
-}
 // 武装の強化。所持している実体のうち最も強い個体を1段上げる。
 function upgradeWeapon(id) {
     const inst = getBestWeaponInstance(id);
@@ -7199,46 +7128,7 @@ function upgradeRailgun() {
     showToast(`⚡ レールガン・ティファレトを Lv.${lv + 1}/${max} に強化しました`);
     saveGame(true);
 }
-function bulkUnlockWeapons() {
-    showToast('武装はガチャでのみ入手できます');
-}
 // 所持している全インスタンスを、資金が続く限り1段ずつ上げる。
-function bulkUpgradeWeapons() {
-    const instances = (state.weaponInstances || [])
-        .filter(inst => inst && !isRailgunWeapon(inst.weaponId) && WEAPON_RARITIES[inst.rarity]);
-    if (!instances.length) {
-        showToast('強化できる武装がありません');
-        return;
-    }
-    let count = 0;
-    let progressed = true;
-    let guard = 0;
-    while (progressed && guard < 500) {
-        progressed = false;
-        guard++;
-        instances.forEach(inst => {
-            if (inst.level >= getWeaponInstanceUnlockedMaxLevel(inst))
-                return;
-            const cost = getWeaponInstanceUpgradeCost(inst);
-            if (!Number.isFinite(cost) || state.gold < cost)
-                return;
-            state.gold -= cost;
-            inst.level += 1;
-            count++;
-            progressed = true;
-        });
-    }
-    if (count > 0) {
-        SoundEngine.playUI('upgrade');
-        updateHeaderUI();
-        renderRDTab();
-        showToast(`⚡ 所持武装を合計 ${count} 回一括強化しました！`);
-        saveGame(true);
-    }
-    else {
-        showToast('強化に必要な資金が不足しています');
-    }
-}
 // --- タブ: 戦術 ---
 // 4種の戦術から1つを選択し、常時稼働させる。レベルは Lv1〜30。
 let configSectionFocus = 'weapon';
@@ -7377,12 +7267,6 @@ function upgradeTacticalSkill(skillId) {
     saveGame(true);
 }
 // --- タブ: 鹵獲超兵器 ---
-function getEscortDpsAtLevel(bossId, level) {
-    const stats = getEscortStatsAtLevel(bossId, level);
-    if (!stats)
-        return 0;
-    return stats.damage * 60 / stats.cooldown;
-}
 // コスト計算用のDPS。実ステータスはLv100以降ソフトキャップするが、
 // 価格は「普段通り」1.18/Lvの成長を維持して上がり続ける。
 function getEscortCostDpsAtLevel(bossId, level) {
@@ -8639,15 +8523,6 @@ function executeResetSaveData() {
     location.reload();
 }
 // 機能説明を最初から見直したいとき用（進行データは消さない）。
-function resetTutorialHistory() {
-    state.tutorialSeen = [];
-    try {
-        localStorage.removeItem(TUTORIAL_SEEN_KEY);
-    }
-    catch (e) { }
-    saveGame(true);
-    showToast('📖 機能説明の既読状態をリセットしました。各メニューで再度表示されます');
-}
 // ==========================================
 // セーブ・ロード＆メインゲームループ
 // ==========================================

@@ -48,8 +48,6 @@ const MERGE_CONSUME_ORDER: string = 'lowest'; // lowest | highest
 const ESCORT_MODULE_PER_LEVEL = 0.05;
 const ESCORT_MODULE_MAX_LEVEL = 20;
 
-const PITY_CONFIG = { enabled: false };
-
 const MANUFACTURERS: any[] = [
     {
         id: 'usa',
@@ -142,17 +140,6 @@ function isRailgunWeapon(weaponId) {
     return !!(WEAPONS[weaponId] && WEAPONS[weaponId].type === 'RAILGUN');
 }
 
-function toNonNegativeInt(value) {
-    const n = Math.floor(Number(value));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-function clampInt(value, min, max, fallback) {
-    const n = Math.floor(Number(value));
-    if (!Number.isFinite(n)) return fallback === undefined ? min : fallback;
-    return Math.max(min, Math.min(max, n));
-}
-
 function randInt(min, max) {
     const lo = Math.ceil(Number(min) || 0);
     const hi = Math.floor(Number(max) || 0);
@@ -199,19 +186,6 @@ function getRailgunRarityInfo() {
 
 function getRailgunRarityBonus() {
     return getRailgunRarityInfo().bonus;
-}
-
-function getRailgunRequirementText(stage) {
-    if (!stage) return '';
-    const prestige = Math.max(0, Math.floor(Number(state.prestigeCount) || 0));
-    const cleared = Array.isArray(state.clearedFactions) ? state.clearedFactions : [];
-    const parts = [];
-    if (prestige < stage.prestige) parts.push(`転生${stage.prestige}回`);
-    if (stage.factionId && !cleared.includes(stage.factionId)) {
-        const faction = (typeof FACTIONS !== 'undefined' ? FACTIONS : []).find(f => f.id === stage.factionId);
-        parts.push(`${faction ? faction.name : stage.factionId} 制圧`);
-    }
-    return parts.length ? parts.join(' + ') : '達成済み';
 }
 
 function getRarityData(weaponId, rarity) {
@@ -468,12 +442,6 @@ function getWeaponInstanceGroup(weaponId, rarity, plus) {
 
 function getActiveWeaponInstanceForType(weaponId) {
     return getBestWeaponInstance(weaponId);
-}
-
-function isWeaponGroupActive(group) {
-    if (!group) return false;
-    const active = getActiveWeaponInstanceForType(group.weaponId);
-    return !!(active && group.best && active.uid === group.best.uid);
 }
 
 // ==========================================================

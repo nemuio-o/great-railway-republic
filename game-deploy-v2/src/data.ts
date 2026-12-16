@@ -1323,7 +1323,7 @@ const BOSS_TRAITS: any = {
 };
 
 
-// 全13大ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
+// 各勢力ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
 const GRAND_BOSS_ULTIMATES: any = {
     pol_final: {
         name: '三連装高圧鎮圧斉射',

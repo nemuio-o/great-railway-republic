@@ -62,15 +62,6 @@ function getSephiraUnlockText(sephId) {
     const name = faction ? faction.name : def.factionId;
     return `戦線「${name}」STAGE ${def.stage} 到達`;
 }
-function isSephiraUnlocked(sephId) {
-    const def = getSephiraUnlockDef(sephId);
-    if (!def)
-        return true;
-    if (state.hiredSephiroth.includes(sephId))
-        return true;
-    const reached = state.maxReachedStages[def.factionId] || 1;
-    return reached >= def.stage;
-}
 // 到達済みなのに未雇用のセフィラを自動で雇用する。追加した数を返す。
 function autoUnlockSephiroth(notify = false) {
     if (!Array.isArray(state.hiredSephiroth))
@@ -124,9 +115,6 @@ function getTabLockText(tabId) {
     return def && def.requirement ? def.requirement : '';
 }
 // 解放済みタブの一覧（順序は表示順）。
-function getUnlockedTabIds() {
-    return Object.keys(TAB_UNLOCKS).filter(id => isTabUnlocked(id));
-}
 // 未解放のタブが押されたときの共通処理。
 function handleLockedTabAttempt(tabId) {
     const text = getTabLockText(tabId);

@@ -516,16 +516,6 @@ function getUpgradeCostCutMult() {
 function getWeaponDamage(weaponId) {
     return getWeaponDamageAtLevel(weaponId, state.weaponLevels[weaponId] || 1);
 }
-function getWeaponUpgradeCost(weaponId) {
-    const lv = Math.max(1, state.weaponLevels[weaponId] || 1);
-    if (lv >= WEAPON_MAX_LEVEL)
-        return Infinity;
-    const gain = getWeaponDpsAtLevel(weaponId, lv + 1) - getWeaponDpsAtLevel(weaponId, lv);
-    const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult() * getUpgradeCostCutMult();
-    if (!Number.isFinite(cost))
-        return Infinity;
-    return Math.max(50, Math.ceil(cost));
-}
 // セフィラの強化コストも、実際に噛み合っている兵装のDPS上昇から算出する。
 // 装備中の兵装と解放済みの同系統兵装のうち、最もDPSが高いものを基準にする。
 function getSephirahMatchingWeaponId(sephId) {
@@ -746,16 +736,7 @@ function getCarSlotWeaponId(car, slot) {
     return null;
 }
 // その兵装インスタンスが列車のどこかに搭載されているか（上部・側面の両方を見る）。
-function isWeaponInstanceMounted(uid) {
-    if (!uid)
-        return false;
-    return (state.cars || []).some(car => car.weaponUid === uid || car.sideWeaponUid === uid);
-}
 // その種別の武装が1つでも列車に載っているか。
-function isWeaponMounted(weaponId) {
-    return (state.cars || []).some(car => getCarSlotWeaponId(car, CAR_SLOT_UPPER) === weaponId
-        || getCarSlotWeaponId(car, CAR_SLOT_SIDE) === weaponId);
-}
 // マージで消えた実体を指しているスロットを空にする。
 // これをしないと「空に見えるのに埋まっている扱い」になり、自動搭載も効かなくなる。
 function pruneDanglingWeaponSlots() {
@@ -778,13 +759,6 @@ function getMountedWeaponUids() {
     return set;
 }
 // 未装備＝在庫。育成・マージの対象はこちらだけ。
-function getWeaponInventoryInstances() {
-    const mounted = getMountedWeaponUids();
-    return (state.weaponInstances || []).filter(inst => inst && !mounted.has(inst.uid));
-}
-function isWeaponInstanceEquipped(uid) {
-    return getMountedWeaponUids().has(uid);
-}
 // マージで消えた個体が載っていたスロットを、マージ結果で埋め直す。
 // 予備が無くて装備中を消費した場合、編成が空になって戦力が落ちるのを防ぐ。
 function replaceConsumedWeaponSlots(consumedUids, resultUid) {

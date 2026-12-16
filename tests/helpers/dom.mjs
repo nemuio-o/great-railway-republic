@@ -10,7 +10,7 @@ export const GAME_DIR = path.join(ROOT, 'game-deploy-v2');
 export const SAVE_KEY = 'great_railway_republic_save_v1';
 
 export const JS_FILES = [
-    'data.js', 'state.js', 'progression.js', 'weapon-names.js',
+    'util.js', 'data.js', 'state.js', 'progression.js', 'weapon-names.js',
     'tutorial.js', 'missions.js', 'report.js', 'gacha.js', 'game.js'
 ];
 

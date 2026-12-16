@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build:ts": "tsc && node scripts/post-ts.mjs",
-    "test": "node --test tests/game.test.mjs"
+    "test": "node --test tests/game.test.mjs",
+    "check": "npm run typecheck && npm test"
   },
   "repository": {
     "type": "git",

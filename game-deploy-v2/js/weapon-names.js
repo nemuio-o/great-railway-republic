@@ -74,14 +74,6 @@ const WEAPON_RARITY_NAMES = {
 };
 // 製造元ピックアップで排出される Mythic 武装の対応表。
 // 名称テーブル側の Mythic 行と一致していることをテストで担保する。
-const MYTHIC_WEAPONS = {
-    mg_vulcan: 'usa',
-    aa_flak: 'gew',
-    torpedo_launcher: 'un',
-    howitzer_heavy: 'usa',
-    missile_malkuth: 'un',
-    laser_kether: 'gew'
-};
 const RARITY_FALLBACK_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
 function getWeaponRarityName(weaponId, rarity) {
     if (!weaponId)
@@ -101,9 +93,4 @@ function getWeaponRarityName(weaponId, rarity) {
             return name;
     }
     return table.Common || null;
-}
-// その武装に Mythic 名称が定義されているか（ピックアップ対象の判定と一致させる）。
-function hasMythicName(weaponId) {
-    const table = WEAPON_RARITY_NAMES[weaponId];
-    return !!(table && table.Mythic);
 }

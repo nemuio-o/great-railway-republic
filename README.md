@@ -50,13 +50,23 @@
 
 ## 構成
 
-- `game-deploy-v2/index.html` — HTML
+- `game-deploy-v2/index.html` — HTML（本体）
+- `game-deploy-v2/src/*.ts` — TypeScriptソース
+  - `util.ts` — 共通の数値丸め・表示フォーマット
+  - `data.ts` — ゲームデータ（兵装・敵・勢力・セフィロト等）
+  - `state.ts` — ゲーム状態・戦術定義・各種ステータス計算
+  - `progression.ts` — タブ解放条件・内政連動
+  - `weapon-names.ts` — 武装のレアリティ別名称
+  - `tutorial.ts` / `missions.ts` — チュートリアル・任務・ミニゲーム起動
+  - `report.ts` — 計測レポート
+  - `gacha.ts` — ガチャ・レアリティ・マージ・上限突破・鹵獲モジュール
+  - `game.ts` — 戦闘・UI・セーブ/ロード
+- `game-deploy-v2/js/*.js` — `tsc` で生成した実行用JS（`npm run build:ts` で更新）
 - `game-deploy-v2/css/styles.css` — カスタムCSS
 - `game-deploy-v2/css/tailwind.css` — Tailwindの生成CSS
-- `game-deploy-v2/js/data.js` — ゲームデータ（兵装・敵・勢力・セフィロト等）
-- `game-deploy-v2/js/state.js` — ゲーム状態・戦術定義
-- `game-deploy-v2/js/gacha.js` — ガチャ・レアリティ・マージ・上限突破・鹵獲モジュール
-- `game-deploy-v2/js/game.js` — 戦闘・UI・セーブ/ロード
+- `game-deploy-v2/minigames/*/index.html` — ミニゲーム（第4銃座 / NIGHT WATCH / AIN SOPH NET / AIN SOPH AUR）
+- `game-deploy-v2/interior/index.html` — 内政モジュール
+- `tests/` — jsdomテストハーネス・セーブfixture・テスト
 - Tailwind CSS（CDN）と Canvas 2D を使用
 
 ## 開発・デプロイ
@@ -69,7 +79,17 @@ python -m http.server 8765 --directory game-deploy-v2
 
 `http://localhost:8765/` を開いてください。
 
-本番は Cloudflare Pages の `great-railway-republic` プロジェクトで配信しています。
+開発コマンド:
+
+```powershell
+npm install          # 開発依存（typescript, jsdom）の導入
+npm run typecheck    # TSの型チェック
+npm run build:ts     # src/*.ts → js/*.js を生成
+npm test             # jsdomで実ゲームを読み込んでテスト
+npm run check        # typecheck + test
+```
+
+`node scripts/build.mjs` で `dist/` を作成します（tscがある環境ではビルド前に自動コンパイル）。本番は Cloudflare Pages の `great-railway-republic` プロジェクトで配信しています。
 
 ## 注意
 
