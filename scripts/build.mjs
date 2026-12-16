@@ -25,10 +25,10 @@ const BUILD_ID = (idIdx >= 0 ? args[idIdx + 1] : '')
     || new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
 
 // TSソースがある環境ではビルド前にコンパイルする（CIなどtsc未導入の環境はコミット済みjsを使用）。
-const TSC_BIN = join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc');
-if (existsSync(TSC_BIN) && existsSync(join(ROOT, 'tsconfig.json'))) {
+const TSC_JS = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
+if (existsSync(TSC_JS) && existsSync(join(ROOT, 'tsconfig.json'))) {
     const { spawnSync } = await import('node:child_process');
-    const r = spawnSync(TSC_BIN, [], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
+    const r = spawnSync(process.execPath, [TSC_JS], { cwd: ROOT, stdio: 'inherit' });
     if (r.status !== 0) {
         console.error('TypeScript compile failed');
         process.exit(1);
