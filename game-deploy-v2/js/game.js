@@ -4852,6 +4852,99 @@ function syncProgressionUI() {
     });
 }
 
+// ---- 内政モジュール連携 ------------------------------------------------
+const INTERIOR_BRIDGE_KEY = 'ein_sof_aur_bridge_link_v1';
+function readInteriorBridgeFeatures() {
+    try {
+        const raw = localStorage.getItem(INTERIOR_BRIDGE_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        return (p && p.unlockedFeatures && typeof p.unlockedFeatures === 'object') ? p.unlockedFeatures : null;
+    } catch (e) { return null; }
+}
+function applyInteriorFeatures(uf, opts = {}) {
+    if (!uf || typeof uf !== 'object') return;
+    if (!state.interior || typeof state.interior !== 'object') {
+        state.interior = { features: {}, tutorialDone: false, grandfathered: false };
+    }
+    state.interior.features = uf;
+    if (typeof syncProgressionUI === 'function') syncProgressionUI();
+    if (!opts.silent) {
+        saveGame(true);
+        if (typeof renderCurrentTab === 'function') renderCurrentTab();
+        showToast('🏗 内政施設の解放状況を反映しました');
+    }
+}
+function syncInteriorFromStorage() {
+    if (!state.interior || typeof state.interior !== 'object') {
+        state.interior = { features: {}, tutorialDone: false, grandfathered: false };
+    }
+    if (!state.interior.grandfathered) {
+        const f = readInteriorBridgeFeatures();
+        if (f) state.interior.features = f;
+    }
+    if (typeof syncProgressionUI === 'function') syncProgressionUI();
+}
+function openInterior() {
+    if (typeof openMinigame === 'function') {
+        openMinigame('interior', 'interior/index.html', '内政統括モジュール // INTERNAL AFFAIRS', '#fbbf24');
+    }
+}
+window.addEventListener('message', event => {
+    const d = event.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.source !== 'ein_sof_aur_internal_affairs') return;
+    if (d.unlockedFeatures) applyInteriorFeatures(d.unlockedFeatures, { silent: false });
+    if (d.action === 'return_to_bridge' && typeof closeMinigame === 'function') {
+        closeMinigame();
+    }
+});
+function renderInteriorTab() {
+    const host = document.getElementById('interior-status');
+    if (!host) return;
+    const rows = [
+        ['冬眠ポッド', 'cryoPod', '駅員管理'],
+        ['武装整備室', 'armory', '研究開発'],
+        ['倉庫', 'warehouse', '保有武装'],
+        ['地図室', 'mapRoom', '世界'],
+        ['博物館', 'museum', '図鑑'],
+        ['行政官執務室', 'adminOffice', '任務'],
+        ['戦略研究所', 'strategyLab', '戦術'],
+        ['ヘリポート', 'heliport', 'ガチャ'],
+        ['ドッグ', 'dock', '鹵獲'],
+        ['マザーコンピューター', 'motherComputer', 'プレステージ']
+    ];
+    host.innerHTML = rows.map(([fname, key, tab]) => {
+        const ok = (typeof isInteriorFacilityUnlocked === 'function') && isInteriorFacilityUnlocked(key);
+        return `<div class="flex items-center justify-between gap-2 bg-slate-900/70 border ${ok ? 'border-emerald-700/70' : 'border-slate-700'} rounded px-2.5 py-1.5 text-[11px]">
+            <span class="tech-font ${ok ? 'text-emerald-300' : 'text-slate-400'}">${ok ? '✅' : '🔒'} ${fname}</span>
+            <span class="tech-font text-slate-300">→ ${tab}</span>
+        </div>`;
+    }).join('');
+}
+function renderWarehouseTab() {
+    const host = document.getElementById('warehouse-root');
+    if (!host) return;
+    const rows = [];
+    rows.push(`<div class="bg-slate-800 border border-amber-600/60 rounded-lg p-3 text-xs">
+        <div class="flex justify-between items-center gap-2"><span class="font-bold text-white">${getWeaponName('railgun_tiphareth')}（固定搭載）</span><span class="text-amber-300 tech-font">Lv.${formatNumber(getRailgunLevel())}/${formatNumber(getRailgunMaxLevel())}</span></div>
+        <div class="text-[10px] text-slate-400 mt-1">威力: ${formatNumber(getWeaponDamage('railgun_tiphareth'))}</div>
+    </div>`);
+    (state.weaponInstances || []).forEach(inst => {
+        const meta = getRarityMeta(inst.rarity);
+        rows.push(`<div class="bg-slate-800 border rounded-lg p-3 text-xs" style="border-color:${meta.color}66">
+            <div class="flex justify-between items-center gap-2">
+                <span class="font-bold text-white truncate">${getWeaponName(inst.weaponId, inst.rarity)}</span>
+                <span class="text-[10px] tech-font px-1.5 py-0.5 rounded" style="color:${meta.color};border:1px solid ${meta.color}66">${meta.label}</span>
+            </div>
+            <div class="text-[10px] text-slate-300 mt-1 tech-font">+${inst.plus} / Lv.${inst.level}/${getWeaponInstanceMaxLevel(inst)} ・ 威力 ${formatNumber(getWeaponInstanceDamage(inst))}</div>
+        </div>`);
+    });
+    host.innerHTML = rows.length
+        ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${rows.join('')}</div>`
+        : '<div class="text-[11px] text-slate-400 text-center p-4">所持している武装はありません。</div>';
+}
+
 function switchTab(tabId) {
     if (tabId === 'faction') tabId = 'world';
     if (tabId === 'bossdex' || tabId === 'relicdex') {
@@ -4883,7 +4976,7 @@ function hasUnseenTutorialForTab(tabId) {
 // 会話を挟まずにタブを切り替える本体。
 function switchTabNow(tabId) {
     state.activeTab = tabId;
-    const tabs = ['train', 'staff', 'rd', 'skills', 'escort', 'gacha', 'world', 'prestige', 'dex', 'missions'];
+    const tabs = ['train', 'interior', 'staff', 'rd', 'warehouse', 'skills', 'escort', 'gacha', 'world', 'prestige', 'dex', 'missions'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const content = document.getElementById(`tab-content-${t}`);
@@ -4910,8 +5003,10 @@ function switchTabNow(tabId) {
 function renderCurrentTab() {
     switch (state.activeTab) {
         case 'train': renderTrainSlots(); break;
+        case 'interior': renderInteriorTab(); break;
         case 'staff': renderStaffTab(); break;
         case 'rd': renderRDTab(); break;
+        case 'warehouse': renderWarehouseTab(); break;
         case 'skills': renderSkillsTab(); break;
         case 'escort': renderEscortTab(); break;
         case 'gacha': renderGachaTab(); break;
@@ -7743,7 +7838,17 @@ function loadGame() {
         if (typeof parsed.soundEnabled === 'boolean') {
             SoundEngine.enabled = parsed.soundEnabled;
         }
+        const saveHadInterior = !!(parsed.state && Object.prototype.hasOwnProperty.call(parsed.state, 'interior'));
         Object.assign(state, parsed.state);
+        // 内政: 既存セーブは施設未建設でも従来どおり全機能を使えるよう救済する。
+        if (!saveHadInterior) {
+            const hasProgress = (Array.isArray(state.clearedFactions) && state.clearedFactions.length > 0)
+                || (Number(state.prestigeCount) || 0) > 0
+                || Object.values(state.maxReachedStages || {}).some(v => v > 1);
+            state.interior = { features: {}, tutorialDone: false, grandfathered: hasProgress };
+        } else if (!state.interior || typeof state.interior !== 'object') {
+            state.interior = { features: {}, tutorialDone: false, grandfathered: false };
+        }
         state.inWave = false;
         if (!WEATHERS[state.weather]) state.weather = 'cloudy';
 
@@ -7894,6 +7999,7 @@ function loadGame() {
         if (typeof syncManufacturerGachaUnlocks === 'function') syncManufacturerGachaUnlocks();
         state.maxHp = calcMaxHp();
         state.hp = Math.min(state.maxHp, Math.max(1, state.hp));
+        if (typeof syncInteriorFromStorage === 'function') syncInteriorFromStorage();
         return true;
     } catch (e) {
         return false;

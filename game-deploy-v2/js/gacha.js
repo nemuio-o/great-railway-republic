@@ -651,6 +651,8 @@ function rollGachaReward(poolKey, manufacturerId) {
 
 function applyGachaReward(reward) {
     if (!reward) return null;
+    // レアリティは武装のみ。強化素材・鹵獲機強化モジュールには付与しない。
+    if (reward.type !== 'weapon') { delete reward.rarity; }
     if (reward.type === 'material') {
         state.enhanceMaterials = toNonNegativeInt(state.enhanceMaterials) + toNonNegativeInt(reward.quantity);
         return null;

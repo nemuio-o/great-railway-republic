@@ -27,6 +27,8 @@ let state = {
     loopStage: false,
     gameSpeed: 1,
     activeTab: 'train',
+    // 内政モジュール連携: 施設による機能解放フラグと、既存セーブ救済フラグ。
+    interior: { features: {}, tutorialDone: false, grandfathered: false },
     dexSubTab: 'boss',
     selectedSephirothTreeNode: 'tiphareth',
     selectedCarIndex: 0,

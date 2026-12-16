@@ -274,15 +274,21 @@
                     </span>
                 </div>
             </div>
-            <div class="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-10 gap-1">
+            <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1">
                 <button onclick="switchTab('train')" id="tab-btn-train" data-progression-tab="train" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border-2 border-amber-400 bg-slate-800 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.25)] transition text-center truncate">
                     🚃 車両編成
+                </button>
+                <button onclick="switchTab('interior')" id="tab-btn-interior" data-progression-tab="interior" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border border-slate-700 bg-slate-900/80 text-amber-200 hover:text-white hover:border-slate-500 transition text-center truncate">
+                    🏗 内政
                 </button>
                 <button onclick="switchTab('staff')" id="tab-btn-staff" data-progression-tab="staff" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white hover:border-slate-500 transition text-center truncate">
                     👤 駅員管理
                 </button>
                 <button onclick="switchTab('rd')" id="tab-btn-rd" data-progression-tab="rd" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white hover:border-slate-500 transition text-center truncate">
                     🔬 研究開発
+                </button>
+                <button onclick="switchTab('warehouse')" id="tab-btn-warehouse" data-progression-tab="warehouse" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border border-slate-700 bg-slate-900/80 text-emerald-300 hover:text-white hover:border-slate-500 transition text-center truncate">
+                    📦 保有武装
                 </button>
                 <button onclick="switchTab('skills')" id="tab-btn-skills" data-progression-tab="skills" class="px-1.5 py-1.5 text-[11px] sm:text-xs font-bold rounded border border-slate-700 bg-slate-900/80 text-amber-300 hover:text-white hover:border-slate-500 transition text-center truncate">
                     ⚡ 戦術
@@ -759,6 +765,36 @@
                         🛂 入国審査に就く
                     </button>
                 </div>
+            </div>
+
+            <div id="tab-content-interior" class="p-3 sm:p-4 hidden flex-col gap-3">
+                <div class="bg-slate-900/85 border border-amber-800/70 rounded-lg p-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-900 text-amber-200 rounded">内政統括</span>
+                        <h3 class="text-sm sm:text-base font-bold text-amber-200">装甲列車 内政統括モジュール</h3>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-relaxed">
+                        列車の電力を管理し、施設を建設・強化して本編の各機能を解放します。運転席（ブリッジ）からいつでも本編へ戻れます。
+                    </p>
+                    <button type="button" id="btn-open-interior" onclick="openInterior()" class="mt-3 w-full min-h-[48px] rounded bg-amber-700 hover:bg-amber-600 text-white font-black text-sm tracking-wider transition border border-amber-500 shadow-lg">
+                        🏗 内政モジュールを開く
+                    </button>
+                </div>
+                <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-3">
+                    <div class="text-[10px] tech-font text-slate-400 mb-2">施設 → 本編機能 解放状況</div>
+                    <div id="interior-status" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+
+            <div id="tab-content-warehouse" class="p-3 sm:p-4 hidden flex-col gap-3">
+                <div class="bg-slate-900/85 border border-emerald-800/70 rounded-lg p-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-900 text-emerald-200 rounded">倉庫</span>
+                        <h3 class="text-sm sm:text-base font-bold text-emerald-200">保有武装一覧</h3>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-300 mt-1.5">所持している武装の個体・レアリティ・強化状況を確認できます（強化は研究開発タブで行います）。</p>
+                </div>
+                <div id="warehouse-root"></div>
             </div>
         </div>
     </section>

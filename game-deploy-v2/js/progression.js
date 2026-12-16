@@ -27,18 +27,31 @@ const SEPHIRA_UNLOCKS = [
 
 // 機能タブの解放条件。type は 'faction'（勢力制圧）/ 'stage'（指定勢力のステージ到達）
 // / 'prestige'（転生回数）。requirement は画面表示用の短文。
+// facility は内政モジュールの建設済み施設キー（unlockedFeatures）。
+// 既存セーブは grandfathered 扱いで facility 判定を通すため、従来どおり使える。
 const TAB_UNLOCKS = {
-    train:  { type: 'none' },
-    rd:     { type: 'none' },
-    world:  { type: 'none' },
-    staff:  { type: 'stage', factionId: 'pol', stage: 5, requirement: '国連警察 STAGE 5 到達' },
-    skills: { type: 'stage', factionId: 'pol', stage: 10, requirement: '国連警察 STAGE 10 到達' },
-    escort: { type: 'faction', factionId: 'un', requirement: '国連防衛軍を制圧' },
-    gacha:  { type: 'faction', factionId: 'pol', requirement: '国連警察を制圧' },
-    prestige:{ type: 'prestigeOrStage', factionId: 'afn', stage: 30, count: 1, requirement: 'アフリカ諸国連合 STAGE 30 到達' },
-    dex:    { type: 'prestige', count: 1, requirement: '転生 1 回' },
-    missions: { type: 'stage', factionId: 'pol', stage: 10, requirement: '国連警察 STAGE 10 到達' }
+    train:   { type: 'none' },
+    interior:{ type: 'none' },
+    staff:   { type: 'none', facility: 'cryoPod', requirement: '内政：冬眠ポッドを建設' },
+    rd:      { type: 'stage', factionId: 'pol', stage: 5, facility: 'armory', requirement: '国連警察 STAGE 5 クリア ＆ 武装整備室を建設' },
+    warehouse:{ type: 'none', facility: 'warehouse', requirement: '内政：倉庫を建設' },
+    skills:  { type: 'none', facility: 'strategyLab', requirement: '内政：戦略研究所を建設' },
+    escort:  { type: 'none', facility: 'dock', requirement: '内政：ドッグを建設' },
+    gacha:   { type: 'none', facility: 'heliport', requirement: '内政：ヘリポートを解放' },
+    world:   { type: 'none', facility: 'mapRoom', requirement: '内政：地図室を建設' },
+    prestige:{ type: 'none', facility: 'motherComputer', requirement: '内政：マザーコンピューターを建設' },
+    dex:     { type: 'none', facility: 'museum', requirement: '内政：博物館を建設' },
+    missions:{ type: 'none', facility: 'adminOffice', requirement: '内政：行政官執務室を建設' }
 };
+
+// 内政の施設解放フラグ。cryoPod はレベル（1以上で解放）。
+function isInteriorFacilityUnlocked(facility) {
+    const it = state.interior || {};
+    if (it.grandfathered) return true;
+    const f = it.features || {};
+    if (facility === 'cryoPod') return (Number(f.cryoPodLevel) || 0) >= 1;
+    return !!f[facility];
+}
 
 function getSephiraUnlockDef(sephId) {
     return SEPHIRA_UNLOCKS.find(u => u.id === sephId) || null;
@@ -83,7 +96,9 @@ function autoUnlockSephiroth(notify = false) {
 
 function isTabUnlocked(tabId) {
     const def = TAB_UNLOCKS[tabId];
-    if (!def || def.type === 'none') return true;
+    if (!def) return true;
+    if (def.facility && !isInteriorFacilityUnlocked(def.facility)) return false;
+    if (def.type === 'none') return true;
     if (def.type === 'prestige') return (Number(state.prestigeCount) || 0) >= (def.count || 1);
     // 一度転生していれば、以後は到達条件を問わず解放する（永続解禁）。
     if (def.type === 'prestigeOrStage') {

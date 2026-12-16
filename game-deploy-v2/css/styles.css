@@ -140,7 +140,7 @@
             border: 1px solid #4b3a12; background: #241d10; color: var(--hud-brass-bright);
             white-space: nowrap; cursor: pointer; min-height: 22px;
         }
-        #tab-btn-train, #tab-btn-staff, #tab-btn-rd, #tab-btn-skills, #tab-btn-escort,
+        #tab-btn-train, #tab-btn-interior, #tab-btn-staff, #tab-btn-rd, #tab-btn-warehouse, #tab-btn-skills, #tab-btn-escort,
         #tab-btn-gacha, #tab-btn-weapons, #tab-btn-world, #tab-btn-prestige, #tab-btn-dex {
             height: auto;
         }
