@@ -1,0 +1,45 @@
+{
+  "savedAt": "2026-12-04 00:00:00",
+  "soundEnabled": true,
+  "state": {
+    "gold": 1.23e21,
+    "stage": 25,
+    "currentFactionId": "dark_abyss",
+    "unlockedFactions": [
+      "pol", "un", "afn", "isl", "chn", "rus", "eu", "atl", "usa", "ter",
+      "corp", "nsw", "gew", "ant", "gew_beacon", "saf", "ohw", "dpf", "seh", "dark_abyss"
+    ],
+    "clearedFactions": [
+      "pol", "un", "afn", "isl", "chn", "rus", "eu", "atl", "usa", "ter",
+      "corp", "nsw", "gew", "ant", "gew_beacon", "saf", "ohw", "dpf", "seh"
+    ],
+    "runClearedFactions": ["pol", "un"],
+    "darkWorldUnlocked": true,
+    "prestigeCount": 60,
+    "sephirothShards": 12000,
+    "heat": 320,
+    "sephirahLevels": { "tiphareth": 2000, "geburah": 1600, "netzach": 1500 },
+    "hiredSephiroth": ["tiphareth", "geburah", "netzach"],
+    "escortLevels": { "saf_final": 220, "drk_final": 150, "un_final": 10 },
+    "armorLevel": 4000,
+    "relics": {
+      "relic_nsw": 5, "relic_ssu": 8, "relic_sibr": 12, "relic_spr": 7,
+      "relic_atl": 30, "relic_saf": 10, "relic_inca": 4, "relic_nor": 3,
+      "relic_gbr": 2, "relic_afn": 5, "relic_qlpo": 4, "relic_egy": 1
+    },
+    "prestigeUpgrades": {
+      "kether": 50, "chokmah": 50, "binah": 25, "chesed": 50, "geburah": 50,
+      "tiphareth": 50, "netzach": 50, "hod": 25, "yesod": 50, "malkuth": 50
+    },
+    "interior": {
+      "features": {
+        "cryoPodLevel": 5, "armory": true, "warehouse": true, "mapRoom": true,
+        "museum": true, "adminOffice": true, "strategyLab": true,
+        "heliport": true, "dock": true, "motherComputer": true
+      },
+      "tutorialDone": true,
+      "grandfathered": false
+    },
+    "activeTab": "train"
+  }
+}

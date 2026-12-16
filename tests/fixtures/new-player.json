@@ -1,0 +1,14 @@
+{
+  "savedAt": "2026-12-01 00:00:00",
+  "soundEnabled": true,
+  "state": {
+    "gold": 300,
+    "stage": 1,
+    "currentFactionId": "pol",
+    "unlockedFactions": ["pol"],
+    "clearedFactions": [],
+    "factionStages": { "pol": 1 },
+    "maxReachedStages": { "pol": 1 },
+    "activeTab": "train"
+  }
+}

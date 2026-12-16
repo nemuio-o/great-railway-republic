@@ -1,0 +1,29 @@
+{
+  "name": "powershell",
+  "version": "1.0.0",
+  "description": "キャンバスで動く、HTML/CSS/JavaScript分割構成のブラウザゲームです。",
+  "main": "index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:ts": "tsc && node scripts/post-ts.mjs",
+    "test": "node --test tests/game.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nemuio-o/great-railway-republic.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/nemuio-o/great-railway-republic/issues"
+  },
+  "homepage": "https://github.com/nemuio-o/great-railway-republic#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

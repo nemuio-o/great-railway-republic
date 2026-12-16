@@ -86,7 +86,6 @@ let state = {
     // 任務（第4銃座防衛戦）の進行・最高記録・履歴。
     gunTurret: { cleared: false, milestoneRewarded: false, bestScore: 0, bestWave: 0, log: [] }
 };
-
 function checkAndUnlockAntarcticBase(notify = true) {
     const hasAllKeys = BEACON_KEYS.every(k => !!state.beaconKeys[k.id]);
     if (hasAllKeys && !state.unlockedFactions.includes('ant')) {
@@ -98,22 +97,19 @@ function checkAndUnlockAntarcticBase(notify = true) {
     }
     return false;
 }
-
 // 戦術マスターデータ
 const TACTICAL_MAX_LEVEL = 30;
 // 戦術の最終効果。
 const TACTICAL_CAPS = {
-    salvo: 1.50,      // 全兵装攻撃力 +150%
-    overdrive: 3.00,  // 対ボス与ダメージ +300%
-    goldrush: 2.00,   // 獲得資金 +200%
-    shield: 0.70      // 被ダメージ -70%
+    salvo: 1.50, // 全兵装攻撃力 +150%
+    overdrive: 3.00, // 対ボス与ダメージ +300%
+    goldrush: 2.00, // 獲得資金 +200%
+    shield: 0.70 // 被ダメージ -70%
 };
-
 function getTacticalEffectRatio(level, cap) {
     const lv = Math.max(1, Math.min(TACTICAL_MAX_LEVEL, Math.floor(level) || 1));
     return Math.min(cap, cap * (lv / TACTICAL_MAX_LEVEL));
 }
-
 const TACTICAL_SKILLS = [
     {
         id: 'salvo',
@@ -180,36 +176,32 @@ const TACTICAL_SKILLS = [
         ]
     }
 ];
-
 // 戦術は「4種のうち1つを選択して常時稼働させる」パッシブ。
 // 発動ボタン・クールダウン・効果時間は廃止し、選択中の戦術だけが常に効果を発揮する。
 function getTacticById(skillId) {
     return TACTICAL_SKILLS.find(s => s.id === skillId);
 }
-
 function getActiveTacticId() {
     const id = state.activeTactic;
     return TACTICAL_SKILLS.some(s => s.id === id) ? id : 'salvo';
 }
-
 function isTacticSelected(skillId) {
     return getActiveTacticId() === skillId;
 }
-
 // 演出（カットイン／大ボス登場）表示中かどうか。
 // オーバーレイの表示状態から判定するため、タイマーが失われても固まらない。
 function isCutsceneActive() {
     const cutin = document.getElementById('cutin-overlay');
     const grand = document.getElementById('grand-boss-overlay');
-    if (cutin && !cutin.classList.contains('hidden')) return true;
-    if (grand && !grand.classList.contains('hidden')) return true;
+    if (cutin && !cutin.classList.contains('hidden'))
+        return true;
+    if (grand && !grand.classList.contains('hidden'))
+        return true;
     return false;
 }
-
 function isSkillMaxed(skillId) {
     return getSkillLevel(skillId) >= TACTICAL_MAX_LEVEL;
 }
-
 function getSkillLevel(skillId) {
     if (!state.skillLevels || typeof state.skillLevels !== 'object') {
         state.skillLevels = { salvo: 1, overdrive: 1, goldrush: 1, shield: 1 };
@@ -221,20 +213,21 @@ function getSkillLevel(skillId) {
     }
     return Math.floor(raw);
 }
-
 function getSkillUpgradeCost(skillId) {
     const sk = TACTICAL_SKILLS.find(s => s.id === skillId);
-    if (!sk) return 999999;
+    if (!sk)
+        return 999999;
     const lv = getSkillLevel(skillId);
     // 武器と同じ伸び率: 武器DPS成長 × レベルコスト倍率 × 転生倍率
     const costMult = Math.pow(getWeaponDamageGrowth(), lv - 1) * getUpgradeLevelCostMult(lv) * getPrestigeCostMult();
     const rawCost = sk.baseUpgradeCost * costMult;
-    if (!Number.isFinite(rawCost)) return Infinity;
+    if (!Number.isFinite(rawCost))
+        return Infinity;
     return Math.max(100, Math.floor(rawCost));
 }
-
 function getActiveSkillAtkMult() {
-    if (!isTacticSelected('salvo')) return 1.0;
+    if (!isTacticSelected('salvo'))
+        return 1.0;
     const sk = getTacticById('salvo');
     return 1 + sk.getAtkBonus(getSkillLevel('salvo'));
 }
@@ -243,66 +236,80 @@ function getActiveSkillSpeedMult() {
     return 1.0;
 }
 function getActiveSkillGoldMult() {
-    if (!isTacticSelected('goldrush')) return 1.0;
+    if (!isTacticSelected('goldrush'))
+        return 1.0;
     const sk = getTacticById('goldrush');
     return 1 + sk.getGoldBonus(getSkillLevel('goldrush'));
 }
 function getActiveTacticBossDmgMult() {
-    if (!isTacticSelected('overdrive')) return 1.0;
+    if (!isTacticSelected('overdrive'))
+        return 1.0;
     const sk = getTacticById('overdrive');
     return 1 + sk.getBossBonus(getSkillLevel('overdrive'));
 }
 function getActiveSkillDamageTakenMult() {
-    if (!isTacticSelected('shield')) return 1.0;
+    if (!isTacticSelected('shield'))
+        return 1.0;
     const sk = getTacticById('shield');
     return 1 - sk.getDamageReduction(getSkillLevel('shield'));
 }
-
 function getWeatherCollectibleBonuses() {
     // 現在の天候に加え、収集アイテムで「恒常化」された天候も同時に適用する。
     const active = new Set([state.weather || 'cloudy']);
     COLLECTIBLES.forEach(r => {
-        if (r.sourceType !== 'boss') return;
+        if (r.sourceType !== 'boss')
+            return;
         const lv = state.relics[r.id] || 0;
-        if (lv <= 0) return;
-        if (r.weatherPermanent) active.add(r.weatherPermanent);
-        if (r.weatherPermanent2) active.add(r.weatherPermanent2);
+        if (lv <= 0)
+            return;
+        if (r.weatherPermanent)
+            active.add(r.weatherPermanent);
+        if (r.weatherPermanent2)
+            active.add(r.weatherPermanent2);
     });
-
     let atkBonus = 0;
     let goldBonus = 0;
     let reloadBonus = 0;
     let extraSlow = 0;
     let nullifyRainDebuff = false;
     let stormSlipResist = 0;
-
     if (active.has('clear')) {
         const lv = state.relics['witem_clear'] || 0;
-        if (lv > 0) { atkBonus += lv * 0.45; goldBonus += lv * 0.30; }
+        if (lv > 0) {
+            atkBonus += lv * 0.45;
+            goldBonus += lv * 0.30;
+        }
     }
     if (active.has('rain')) {
         const lv = state.relics['witem_rain'] || 0;
-        if (lv > 0) { nullifyRainDebuff = true; atkBonus += lv * 0.35; reloadBonus += lv * 0.20; }
+        if (lv > 0) {
+            nullifyRainDebuff = true;
+            atkBonus += lv * 0.35;
+            reloadBonus += lv * 0.20;
+        }
     }
     if (active.has('snow')) {
         const lv = state.relics['witem_snow'] || 0;
-        if (lv > 0) { atkBonus += lv * 0.40; extraSlow += Math.min(0.40, lv * 0.10); }
+        if (lv > 0) {
+            atkBonus += lv * 0.40;
+            extraSlow += Math.min(0.40, lv * 0.10);
+        }
     }
     if (active.has('storm')) {
         const lv = state.relics['witem_storm'] || 0;
-        if (lv > 0) { stormSlipResist = 0.90; atkBonus += lv * 0.50; }
+        if (lv > 0) {
+            stormSlipResist = 0.90;
+            atkBonus += lv * 0.50;
+        }
     }
-
     return { atkBonus, goldBonus, reloadBonus, extraSlow, nullifyRainDebuff, stormSlipResist };
 }
-
 function getEffectiveWeatherAllyAtkMult() {
     const w = getCurrentWeather();
     const wb = getWeatherCollectibleBonuses();
     const baseMult = (w.id === 'rain' && wb.nullifyRainDebuff) ? 1.0 : w.allyAtkMult;
     return baseMult * (1 + wb.atkBonus);
 }
-
 // セフィロトの樹（プレステージ10ノード）ボーナス計算
 function getTreeLv(nodeId) {
     return (state.prestigeUpgrades && state.prestigeUpgrades[nodeId]) || 0;
@@ -327,11 +334,9 @@ function getChokmahTreeCritBonus() {
     const lv = getTreeLv('chokmah');
     return { reloadBonus: lv * 0.08, critMultBonus: lv * 0.15 };
 }
-
 function getEscortStats(bossId) {
     return getEscortStatsAtLevel(bossId, state.escortLevels[bossId] || 1);
 }
-
 // 鹵獲機のレベル上限とソフトキャップ。
 // 1.18^Lv のまま上限なしだと Lv4000 付近で HP/攻撃力が Infinity になり、
 // さらにコスト計算が破綻して MAX_SAFE_INTEGER で買えてしまうため、
@@ -342,17 +347,17 @@ const ESCORT_SOFT_GROWTH = 1.03;
 // 強化コストにHP増加を換算する重み（1HP = 0.01 DPS相当）。
 // 高HPの鹵獲機ほど強化費が高くなり、火力だけでなく耐久も価格に反映される。
 const ESCORT_HP_COST_WEIGHT = 0.01;
-
 function getEscortLevelMult(level) {
     const lv = Math.max(1, Math.min(getEscortMaxLevel(), Math.floor(level) || 1));
-    if (lv <= ESCORT_SOFT_CAP_LEVEL) return Math.pow(1.18, lv - 1);
+    if (lv <= ESCORT_SOFT_CAP_LEVEL)
+        return Math.pow(1.18, lv - 1);
     const soft = Math.pow(1.18, ESCORT_SOFT_CAP_LEVEL - 1);
     return soft * Math.pow(ESCORT_SOFT_GROWTH, lv - ESCORT_SOFT_CAP_LEVEL);
 }
-
 function getEscortStatsAtLevel(bossId, lv) {
     const base = ENEMY_TYPES[bossId];
-    if (!base) return null;
+    if (!base)
+        return null;
     const level = Math.max(1, Math.min(getEscortMaxLevel(), Math.floor(lv) || 1));
     const lvMult = getEscortLevelMult(level);
     const netzachMult = getNetzachEscortMult();
@@ -382,18 +387,17 @@ function getEscortStatsAtLevel(bossId, lv) {
         lv: level
     };
 }
-
 function getCollectibleBonus(type) {
     let total = 0;
     COLLECTIBLES.forEach(r => {
         if (r.sourceType === 'boss' && r.effectType === type) {
             const lv = state.relics[r.id] || 0;
-            if (lv > 0) total += lv * r.perLv;
+            if (lv > 0)
+                total += lv * r.perLv;
         }
     });
     return total;
 }
-
 function getPrestigeAtkMult() {
     return 1 + getTreeLv('geburah') * 0.33 + getTreeLv('kether') * 0.27 + getCollectibleBonus('atk');
 }
@@ -415,7 +419,6 @@ function getRelicEnemySlowMult() {
 function getRelicRegenRatio() {
     return Math.min(1.0, getCollectibleBonus('regen'));
 }
-
 // ============================================================
 // コストと火力の伸び（周回前提のテンポを作る）
 // ------------------------------------------------------------
@@ -469,19 +472,16 @@ function getHeatUpgradeCost(level, originalCap, perStep, base = 1) {
 //   転生5回: +12% / 10回: +22% / 20回: +33% / 40回: +39%（+40%へ漸近）
 const WEAPON_PRESTIGE_BONUS_MAX = 0.40;
 const WEAPON_PRESTIGE_BONUS_SCALE = 15;
-
 function getPrestigeGrowthBonus() {
     const prestige = Math.max(0, Number(state.prestigeCount) || 0);
     return WEAPON_PRESTIGE_BONUS_MAX * (1 - Math.exp(-prestige / WEAPON_PRESTIGE_BONUS_SCALE));
 }
-
 // レベルごとのコスト割増。DPSの伸びとは別に、同じ強化を重ねるほど高くする。
 function getUpgradeLevelCostMult(level) {
     const lv = Math.max(1, Math.floor(level) || 1);
     const mult = Math.pow(UPGRADE_LEVEL_COST_RATE, lv - 1);
     return Number.isFinite(mult) ? mult : Infinity;
 }
-
 // 転生回数ごとのコスト割増。報酬の伸び(+10%/転生)と同率にして、
 // 周回が進んでも強化のテンポが極端に変わらないようにする。
 function getPrestigeCostMult() {
@@ -489,61 +489,59 @@ function getPrestigeCostMult() {
     const mult = 1 + prestige * UPGRADE_PRESTIGE_COST_RATE;
     return Number.isFinite(mult) ? mult : Infinity;
 }
-
 function getWeaponDamageGrowth() {
     return 1 + WEAPON_GROWTH * (1 + getPrestigeGrowthBonus());
 }
-
 function getWeaponDpsAtLevel(weaponId, level) {
     const w = WEAPONS[weaponId];
-    if (!w) return 0;
+    if (!w)
+        return 0;
     // 実際に表示・戦闘で使われる丸め後のダメージでDPSを出す。
     return getWeaponDamageAtLevel(weaponId, level) * 60 / w.cooldown;
 }
-
 function getWeaponDamageAtLevel(weaponId, level) {
     const w = WEAPONS[weaponId];
-    if (!w) return 0;
+    if (!w)
+        return 0;
     const lv = Math.max(1, Math.min(WEAPON_MAX_LEVEL, Math.floor(level) || 1));
     const railBonus = (weaponId === 'railgun_tiphareth' && typeof getCollectibleBonus === 'function')
         ? (1 + getCollectibleBonus('railgunAtk')) : 1;
     return Math.round(w.damage * Math.pow(getWeaponDamageGrowth(), lv - 1) * getPrestigeAtkMult() * railBonus);
 }
-
 // 収集アイテム「地球外物質」による強化費の削減率。
 function getUpgradeCostCutMult() {
     const cut = (typeof getCollectibleBonus === 'function') ? getCollectibleBonus('upgradeCostCut') : 0;
     return 1 - Math.min(0.19, Math.max(0, cut));
 }
-
 function getWeaponDamage(weaponId) {
     return getWeaponDamageAtLevel(weaponId, state.weaponLevels[weaponId] || 1);
 }
-
 function getWeaponUpgradeCost(weaponId) {
     const lv = Math.max(1, state.weaponLevels[weaponId] || 1);
-    if (lv >= WEAPON_MAX_LEVEL) return Infinity;
+    if (lv >= WEAPON_MAX_LEVEL)
+        return Infinity;
     const gain = getWeaponDpsAtLevel(weaponId, lv + 1) - getWeaponDpsAtLevel(weaponId, lv);
     const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult() * getUpgradeCostCutMult();
-    if (!Number.isFinite(cost)) return Infinity;
+    if (!Number.isFinite(cost))
+        return Infinity;
     return Math.max(50, Math.ceil(cost));
 }
-
 // セフィラの強化コストも、実際に噛み合っている兵装のDPS上昇から算出する。
 // 装備中の兵装と解放済みの同系統兵装のうち、最もDPSが高いものを基準にする。
 function getSephirahMatchingWeaponId(sephId) {
     const s = SEPHIROTH.find(item => item.id === sephId);
-    if (!s) return null;
+    if (!s)
+        return null;
     const all = Object.values(WEAPONS).filter(w => w.type === s.specialty);
-    if (!all.length) return null;
-
+    if (!all.length)
+        return null;
     // 装備中の兵装と所持している同系統兵装のうち、最大DPSのものを基準にする。
     // 弱い兵装に付け替えてから強化する、といった抜け道を防ぐため。
     const owned = typeof getOwnedWeaponIds === 'function' ? getOwnedWeaponIds() : null;
     const ids = all
         .filter(w => w.id === 'railgun_tiphareth'
-            || STARTER_WEAPON_IDS.includes(w.id)
-            || (owned && owned.has(w.id)))
+        || STARTER_WEAPON_IDS.includes(w.id)
+        || (owned && owned.has(w.id)))
         .map(w => w.id);
     const equippedCar = state.cars.find(car => car.sephirahId === sephId
         && [CAR_SLOT_UPPER, CAR_SLOT_SIDE].some(slot => {
@@ -554,10 +552,10 @@ function getSephirahMatchingWeaponId(sephId) {
         const equippedWeaponId = [CAR_SLOT_UPPER, CAR_SLOT_SIDE]
             .map(slot => getCarSlotWeaponId(equippedCar, slot))
             .find(wid => WEAPONS[wid] && WEAPONS[wid].type === s.specialty);
-        if (equippedWeaponId && !ids.includes(equippedWeaponId)) ids.push(equippedWeaponId);
+        if (equippedWeaponId && !ids.includes(equippedWeaponId))
+            ids.push(equippedWeaponId);
     }
     const pool = ids.length ? ids : all.map(w => w.id);
-
     // 実体があれば、その個体のLvで評価する（装備の実力が反映される）。
     let bestId = pool[0];
     let bestDps = -1;
@@ -565,16 +563,20 @@ function getSephirahMatchingWeaponId(sephId) {
         const inst = getBestWeaponInstance(id);
         const lv = inst ? inst.level : (state.weaponLevels[id] || 1);
         const dps = getWeaponDpsAtLevel(id, lv) * (inst ? (1 + getWeaponInstanceBonus(inst)) : 1);
-        if (dps > bestDps) { bestDps = dps; bestId = id; }
+        if (dps > bestDps) {
+            bestDps = dps;
+            bestId = id;
+        }
     });
     return bestId;
 }
-
 // セフィラ固有の追加効果（常時攻撃力・会心）もDPS換算に含める。
 function getSephirahPassiveDpsMult(sephId, level) {
     const lv = Math.max(1, Math.floor(level) || 1);
-    if (sephId === 'netzach') return 1 + 0.10 + (lv - 1) * 0.04;
-    if (sephId === 'kether') return 1 + 0.15 + (lv - 1) * 0.05;
+    if (sephId === 'netzach')
+        return 1 + 0.10 + (lv - 1) * 0.04;
+    if (sephId === 'kether')
+        return 1 + 0.15 + (lv - 1) * 0.05;
     if (sephId === 'chokmah') {
         const rate = Math.min(0.65, 0.14 + (lv - 1) * 0.03);
         const mult = 1.8 + (lv - 1) * 0.15;
@@ -582,10 +584,10 @@ function getSephirahPassiveDpsMult(sephId, level) {
     }
     return 1;
 }
-
 function getSephirahDpsAtLevel(sephId, level, weaponId) {
     const w = WEAPONS[weaponId];
-    if (!w) return 0;
+    if (!w)
+        return 0;
     const lv = Math.max(1, Math.floor(level) || 1);
     const weaponLv = state.weaponLevels[weaponId] || 1;
     const synergy = (0.45 + (lv - 1) * 0.18) * getPrestigeSynergyMult();
@@ -596,12 +598,13 @@ function getSephirahDpsAtLevel(sephId, level, weaponId) {
     const cooldown = Math.max(5, Math.round(w.cooldown / (1 + reload)));
     return damage * 60 / cooldown;
 }
-
 function getSephirahUpgradeCost(sephId) {
     const s = SEPHIROTH.find(item => item.id === sephId);
-    if (!s) return 999999;
+    if (!s)
+        return 999999;
     const lv = Math.max(1, Math.min(SEPHIRAH_MAX_LEVEL, state.sephirahLevels[sephId] || 1));
-    if (lv >= SEPHIRAH_MAX_LEVEL) return Infinity;
+    if (lv >= SEPHIRAH_MAX_LEVEL)
+        return Infinity;
     const weaponId = getSephirahMatchingWeaponId(sephId);
     if (!weaponId) {
         const fallback = s.upgradeBaseCost * Math.pow(COST_GROWTH, lv - 1) * getPrestigeCostMult();
@@ -609,23 +612,22 @@ function getSephirahUpgradeCost(sephId) {
     }
     const gain = getSephirahDpsAtLevel(sephId, lv + 1, weaponId) - getSephirahDpsAtLevel(sephId, lv, weaponId);
     const cost = gain * UPGRADE_BASE_COST_PER_DPS * getUpgradeLevelCostMult(lv) * getPrestigeCostMult() * getUpgradeCostCutMult();
-    if (!Number.isFinite(cost)) return Infinity;
+    if (!Number.isFinite(cost))
+        return Infinity;
     return Math.max(50, Math.ceil(cost));
 }
-
 function getArmorUpgradeCost() {
-    if (state.armorLevel >= ARMOR_MAX_LEVEL) return Infinity;
+    if (state.armorLevel >= ARMOR_MAX_LEVEL)
+        return Infinity;
     const cost = 200 * Math.pow(COST_GROWTH, state.armorLevel - 1) * getPrestigeCostMult() * getUpgradeCostCutMult();
     return Number.isFinite(cost) ? Math.max(50, Math.floor(cost)) : Infinity;
 }
-
 // セフィロトノードのコスト。上限レベルを設けず、Lvに応じて伸び続ける。
 function getPrestigeNodeCost(node, level) {
     const lv = Math.max(0, Math.floor(level) || 0);
     const cost = node.baseCost * Math.pow(COST_GROWTH, lv);
     return Number.isFinite(cost) ? Math.max(1, Math.floor(cost)) : Infinity;
 }
-
 // アップグレード差分表示の共通ヘルパ。
 // accent は各強化の既存テーマ色。背景は低彩度のティントに留め、文字と枠だけ色を合わせる。
 // 暗い赤系などはそのままだと小さい文字でコントラストが足りないため、色相を保ったまま明度だけ上げる。
@@ -637,12 +639,10 @@ function lightenHex(hex, amount) {
     const mix = (c) => Math.round(c + (255 - c) * amount);
     return '#' + [mix(r), mix(g), mix(b)].map(c => c.toString(16).padStart(2, '0')).join('');
 }
-
 function deltaChipHTML(text, accent) {
     const textColor = lightenHex(accent, 0.22);
     return `<span class="delta-chip" style="color:${textColor};background:${accent}1f;border-color:${accent}55;">${text}</span>`;
 }
-
 function deltaStatHTML(fromText, toText, deltaText, accent) {
     const textColor = lightenHex(accent, 0.22);
     const chip = deltaText ? deltaChipHTML(deltaText, accent) : '';
@@ -660,7 +660,6 @@ function calcMaxHp() {
 function getCurrentFaction() {
     return FACTIONS.find(f => f.id === state.currentFactionId) || FACTIONS[0];
 }
-
 // 装甲列車の両数とスロット。1両目は機関車でレールガン固定、2〜4両目は上部・側面の2スロット。
 const CAR_COUNT = 4;
 const CAR_SLOT_UPPER = 'upper';
@@ -676,16 +675,13 @@ const SIDE_SLOT_AIR_MULT = 0.8;
 const CAR_DPS_COMPENSATION = 1.5;
 const CAR_TOTAL_SLOTS = 1 + (CAR_COUNT - 1) * 2;
 const CAR_BASE_SLOTS = 2;
-
 function getCarDpsCompensation() {
     const cars = Array.isArray(state.cars) ? state.cars : [];
-    const filled = cars.reduce((n, car) =>
-        n + (car.weaponUid ? 1 : 0) + (car.sideWeaponUid ? 1 : 0), 0);
+    const filled = cars.reduce((n, car) => n + (car.weaponUid ? 1 : 0) + (car.sideWeaponUid ? 1 : 0), 0);
     const extra = Math.max(0, filled - CAR_BASE_SLOTS);
     const extraSlots = Math.max(1, CAR_TOTAL_SLOTS - CAR_BASE_SLOTS);
     return 1 + (CAR_DPS_COMPENSATION - 1) * Math.min(1, extra / extraSlots);
 }
-
 // 車両スロットは「武装インスタンスのuid」を指す。
 // 種別IDではなく実体を持つことで、レアリティ・＋値・Lvがそのまま戦闘に乗る。
 function createCar(index) {
@@ -713,65 +709,64 @@ function createCar(index) {
         locked: false
     };
 }
-
 function initCars() {
     state.cars = [];
     for (let i = 0; i < CAR_COUNT; i++) {
         state.cars.push(createCar(i));
     }
 }
-
 function getCarSlotWeaponUid(car, slot) {
-    if (!car) return null;
+    if (!car)
+        return null;
     return slot === CAR_SLOT_SIDE ? car.sideWeaponUid : car.weaponUid;
 }
-
 function setCarSlotWeaponUid(car, slot, uid) {
-    if (!car) return;
-    if (slot === CAR_SLOT_SIDE) car.sideWeaponUid = uid;
-    else car.weaponUid = uid;
+    if (!car)
+        return;
+    if (slot === CAR_SLOT_SIDE)
+        car.sideWeaponUid = uid;
+    else
+        car.weaponUid = uid;
 }
-
 // スロットに載っている武装の実体。uid が無い/見つからない場合は null。
 function getCarSlotWeaponInstance(car, slot) {
     const uid = getCarSlotWeaponUid(car, slot);
-    if (!uid) return null;
+    if (!uid)
+        return null;
     return (state.weaponInstances || []).find(inst => inst && inst.uid === uid) || null;
 }
-
 // スロットに載っている武装の種別ID。描画や相性判定はこちらを使う。
 function getCarSlotWeaponId(car, slot) {
     const inst = getCarSlotWeaponInstance(car, slot);
-    if (inst) return inst.weaponId;
+    if (inst)
+        return inst.weaponId;
     // 機関車は固定でレールガンを積んでいる。
-    if (slot !== CAR_SLOT_SIDE && car && car.railgunFixed) return 'railgun_tiphareth';
+    if (slot !== CAR_SLOT_SIDE && car && car.railgunFixed)
+        return 'railgun_tiphareth';
     return null;
 }
-
 // その兵装インスタンスが列車のどこかに搭載されているか（上部・側面の両方を見る）。
 function isWeaponInstanceMounted(uid) {
-    if (!uid) return false;
+    if (!uid)
+        return false;
     return (state.cars || []).some(car => car.weaponUid === uid || car.sideWeaponUid === uid);
 }
-
 // その種別の武装が1つでも列車に載っているか。
 function isWeaponMounted(weaponId) {
-    return (state.cars || []).some(car =>
-        getCarSlotWeaponId(car, CAR_SLOT_UPPER) === weaponId
+    return (state.cars || []).some(car => getCarSlotWeaponId(car, CAR_SLOT_UPPER) === weaponId
         || getCarSlotWeaponId(car, CAR_SLOT_SIDE) === weaponId);
 }
-
 // マージで消えた実体を指しているスロットを空にする。
 // これをしないと「空に見えるのに埋まっている扱い」になり、自動搭載も効かなくなる。
 function pruneDanglingWeaponSlots() {
     (state.cars || []).forEach(car => {
         [CAR_SLOT_UPPER, CAR_SLOT_SIDE].forEach(slot => {
             const uid = getCarSlotWeaponUid(car, slot);
-            if (uid && !getWeaponInstanceByUid(uid)) setCarSlotWeaponUid(car, slot, null);
+            if (uid && !getWeaponInstanceByUid(uid))
+                setCarSlotWeaponUid(car, slot, null);
         });
     });
 }
-
 // 列車に載っている個体のuid集合。載せた個体は在庫から消える（＝装備で消費）。
 function getMountedWeaponUids() {
     const set = new Set();
@@ -782,21 +777,19 @@ function getMountedWeaponUids() {
     });
     return set;
 }
-
 // 未装備＝在庫。育成・マージの対象はこちらだけ。
 function getWeaponInventoryInstances() {
     const mounted = getMountedWeaponUids();
     return (state.weaponInstances || []).filter(inst => inst && !mounted.has(inst.uid));
 }
-
 function isWeaponInstanceEquipped(uid) {
     return getMountedWeaponUids().has(uid);
 }
-
 // マージで消えた個体が載っていたスロットを、マージ結果で埋め直す。
 // 予備が無くて装備中を消費した場合、編成が空になって戦力が落ちるのを防ぐ。
 function replaceConsumedWeaponSlots(consumedUids, resultUid) {
-    if (!resultUid || !consumedUids || !consumedUids.size) return 0;
+    if (!resultUid || !consumedUids || !consumedUids.size)
+        return 0;
     let replaced = 0;
     (state.cars || []).forEach(car => {
         [CAR_SLOT_UPPER, CAR_SLOT_SIDE].forEach(slot => {
@@ -809,4 +802,3 @@ function replaceConsumedWeaponSlots(consumedUids, resultUid) {
     });
     return replaced;
 }
-

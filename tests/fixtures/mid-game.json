@@ -1,0 +1,39 @@
+{
+  "savedAt": "2026-12-03 00:00:00",
+  "soundEnabled": true,
+  "state": {
+    "gold": 15000000,
+    "stage": 12,
+    "currentFactionId": "isl",
+    "unlockedFactions": ["pol", "un", "afn", "isl"],
+    "clearedFactions": ["pol", "un", "afn"],
+    "runClearedFactions": ["pol", "un", "afn"],
+    "factionStages": { "isl": 12 },
+    "maxReachedStages": { "pol": 10, "un": 30, "afn": 30, "isl": 12 },
+    "prestigeCount": 3,
+    "sephirothShards": 55,
+    "prestigeUpgrades": {
+      "geburah": 3, "yesod": 2, "chesed": 1, "tiphareth": 1,
+      "netzach": 2, "malkuth": 2, "chokmah": 1
+    },
+    "sephirahLevels": { "tiphareth": 10, "geburah": 8, "netzach": 6 },
+    "hiredSephiroth": ["tiphareth", "geburah", "netzach"],
+    "armorLevel": 80,
+    "weaponInstances": [
+      { "uid": 1, "weaponId": "mg_vulcan", "rarity": "Rare", "plus": 2, "level": 20, "unlockedMaxLevel": 45 },
+      { "uid": 2, "weaponId": "howitzer_heavy", "rarity": "Epic", "plus": 1, "level": 30, "unlockedMaxLevel": 60 }
+    ],
+    "soldWeapons": { "aa_flak|Common": true },
+    "relics": { "relic_un": 2, "relic_afn": 1 },
+    "interior": {
+      "features": {
+        "cryoPodLevel": 2, "armory": true, "warehouse": true, "mapRoom": true,
+        "museum": true, "adminOffice": true, "strategyLab": true,
+        "heliport": true, "dock": true, "motherComputer": true
+      },
+      "tutorialDone": true,
+      "grandfathered": false
+    },
+    "activeTab": "rd"
+  }
+}

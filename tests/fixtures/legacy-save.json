@@ -1,0 +1,12 @@
+{
+  "savedAt": "2026-11-01 00:00:00",
+  "soundEnabled": true,
+  "state": {
+    "gold": 5000,
+    "clearedFactions": ["pol", "un"],
+    "prestigeCount": 1,
+    "maxReachedStages": { "pol": 10, "un": 30 },
+    "unlockedFactions": ["pol", "un", "usa"],
+    "activeTab": "rd"
+  }
+}

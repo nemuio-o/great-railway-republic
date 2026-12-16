@@ -2,12 +2,10 @@
 // ガチャ・武装レアリティ・武装マージ・上限突破
 // レールガン系はこのファイルの全機能から除外する。
 // ==========================================================
-
 const GACHA_TICKET_LABELS = {
     normal: 'ノーマルチケット',
     rare: 'レアチケット'
 };
-
 const WEAPON_RARITIES = {
     Common: { label: 'コモン', color: '#94a3b8' },
     Uncommon: { label: 'アンコモン', color: '#34d399' },
@@ -16,9 +14,7 @@ const WEAPON_RARITIES = {
     Legendary: { label: '伝説的', color: '#fbbf24' },
     Mythic: { label: '神話的', color: '#f43f5e' }
 };
-
 const WEAPON_RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
-
 const WEAPON_RARITY_TEMPLATE = {
     Common: { maxLevel: 20, softCap: 10, bonusAtCap: 0.10 },
     Uncommon: { maxLevel: 30, softCap: 15, bonusAtCap: 0.18 },
@@ -27,29 +23,22 @@ const WEAPON_RARITY_TEMPLATE = {
     Legendary: { maxLevel: 80, softCap: 40, bonusAtCap: 0.65 },
     Mythic: { maxLevel: 100, softCap: 50, bonusAtCap: 0.90 }
 };
-
 // 武装ごとの個別調整。空でもテンプレートで動作する。
 const WEAPON_RARITY_OVERRIDES = {
-    // missile_malkuth: { Legendary: { maxLevel: 90, softCap: 45 } }
+// missile_malkuth: { Legendary: { maxLevel: 90, softCap: 45 } }
 };
-
 const WEAPON_MAX_PLUS = 10;
 const WEAPON_PLUS_MAX_LEVEL_BONUS = 5;
 const WEAPON_PLUS_SOFT_CAP_BONUS = 2;
 const WEAPON_PLUS_DAMAGE_BONUS = 0.05;
-
 const CAP_UNLOCK_SEGMENT = 5;
 const CAP_UNLOCK_MATERIAL_BASE = 1;
 const SOFT_CAP_LEVEL_COST_MULT = 1.5;
-
 const MERGE_LEVEL_MODE = 'max'; // max | average | reset
 const MERGE_CONSUME_ORDER = 'lowest'; // lowest | highest
-
 const ESCORT_MODULE_PER_LEVEL = 0.05;
 const ESCORT_MODULE_MAX_LEVEL = 20;
-
 const PITY_CONFIG = { enabled: false };
-
 const MANUFACTURERS = [
     {
         id: 'usa',
@@ -79,7 +68,6 @@ const MANUFACTURERS = [
         ticketCost: 1
     }
 ];
-
 const GACHA_POOLS = {
     normal: {
         label: 'ノーマルガチャ',
@@ -116,14 +104,12 @@ const GACHA_POOLS = {
         moduleMin: 1, moduleMax: 2
     }
 };
-
 const TICKET_REWARDS = {
     normal: { normal: 1 },
     midBoss: { normal: 2 },
     bigBoss: { rare: 3 },
     bigBossRepeatBonus: { rare: 1 }
 };
-
 // レールガン専用の自動レアリティ。ガチャ／＋値／マージ／上限突破とは別系統。
 // 最終段階は「転生15回 + クリフォト中枢（dark_abyss）制圧」でちょうど Legendary。
 const RAILGUN_RARITY_STAGES = [
@@ -133,49 +119,45 @@ const RAILGUN_RARITY_STAGES = [
     { rarity: 'Epic', prestige: 10, factionId: null, bonus: 0.48 },
     { rarity: 'Legendary', prestige: 15, factionId: 'dark_abyss', bonus: 0.70 }
 ];
-
 // ==========================================================
 // 共通ヘルパー
 // ==========================================================
-
 function isRailgunWeapon(weaponId) {
     return !!(WEAPONS[weaponId] && WEAPONS[weaponId].type === 'RAILGUN');
 }
-
 function toNonNegativeInt(value) {
     const n = Math.floor(Number(value));
     return Number.isFinite(n) && n > 0 ? n : 0;
 }
-
 function clampInt(value, min, max, fallback) {
     const n = Math.floor(Number(value));
-    if (!Number.isFinite(n)) return fallback === undefined ? min : fallback;
+    if (!Number.isFinite(n))
+        return fallback === undefined ? min : fallback;
     return Math.max(min, Math.min(max, n));
 }
-
 function randInt(min, max) {
     const lo = Math.ceil(Number(min) || 0);
     const hi = Math.floor(Number(max) || 0);
-    if (hi <= lo) return Math.max(0, lo);
+    if (hi <= lo)
+        return Math.max(0, lo);
     return lo + Math.floor(Math.random() * (hi - lo + 1));
 }
-
 function pickWeighted(items, weightFn = item => item.weight) {
     const list = (items || []).filter(item => (Number(weightFn(item)) || 0) > 0);
-    if (!list.length) return null;
+    if (!list.length)
+        return null;
     const total = list.reduce((sum, item) => sum + (Number(weightFn(item)) || 0), 0);
     let roll = Math.random() * total;
     for (const item of list) {
         roll -= Number(weightFn(item)) || 0;
-        if (roll < 0) return item;
+        if (roll < 0)
+            return item;
     }
     return list[list.length - 1];
 }
-
 function getRarityMeta(rarity) {
     return WEAPON_RARITIES[rarity] || WEAPON_RARITIES.Common;
 }
-
 function getRailgunRarityInfo() {
     const prestige = Math.max(0, Math.floor(Number(state.prestigeCount) || 0));
     const cleared = Array.isArray(state.clearedFactions) ? state.clearedFactions : [];
@@ -196,70 +178,66 @@ function getRailgunRarityInfo() {
         meta: getRarityMeta(current.rarity)
     };
 }
-
 function getRailgunRarityBonus() {
     return getRailgunRarityInfo().bonus;
 }
-
 function getRailgunRequirementText(stage) {
-    if (!stage) return '';
+    if (!stage)
+        return '';
     const prestige = Math.max(0, Math.floor(Number(state.prestigeCount) || 0));
     const cleared = Array.isArray(state.clearedFactions) ? state.clearedFactions : [];
     const parts = [];
-    if (prestige < stage.prestige) parts.push(`転生${stage.prestige}回`);
+    if (prestige < stage.prestige)
+        parts.push(`転生${stage.prestige}回`);
     if (stage.factionId && !cleared.includes(stage.factionId)) {
         const faction = (typeof FACTIONS !== 'undefined' ? FACTIONS : []).find(f => f.id === stage.factionId);
         parts.push(`${faction ? faction.name : stage.factionId} 制圧`);
     }
     return parts.length ? parts.join(' + ') : '達成済み';
 }
-
 function getRarityData(weaponId, rarity) {
     const base = WEAPON_RARITY_TEMPLATE[rarity] || WEAPON_RARITY_TEMPLATE.Common;
     const override = (WEAPON_RARITY_OVERRIDES[weaponId] || {})[rarity] || {};
     return Object.assign({}, base, override);
 }
-
 // 武装の表示名。rarity を渡すとレアリティ固有の名称を返す。
 // ＋値（マージ）では名称を変えないため、plus は引数に取らない。
 // レールガンはレアリティ育成の対象外なので常に同一名称。
-function getWeaponName(weaponId, rarity) {
-    if (!weaponId) return '';
+function getWeaponName(weaponId, rarity = undefined) {
+    if (!weaponId)
+        return '';
     const isRailgun = typeof isRailgunWeapon === 'function' && isRailgunWeapon(weaponId);
     if (!isRailgun && typeof getWeaponRarityName === 'function') {
         const named = getWeaponRarityName(weaponId, rarity);
-        if (named) return named;
+        if (named)
+            return named;
     }
     return WEAPONS[weaponId] ? WEAPONS[weaponId].name : weaponId;
 }
-
 // ==========================================================
 // レアリティ・インスタンス計算
 // ==========================================================
-
 function getWeaponInstanceMaxLevel(inst) {
-    if (!inst) return 1;
+    if (!inst)
+        return 1;
     const data = getRarityData(inst.weaponId, inst.rarity);
     return data.maxLevel + clampInt(inst.plus, 0, WEAPON_MAX_PLUS, 0) * WEAPON_PLUS_MAX_LEVEL_BONUS;
 }
-
 function getWeaponInstanceSoftCap(inst) {
-    if (!inst) return 1;
+    if (!inst)
+        return 1;
     const data = getRarityData(inst.weaponId, inst.rarity);
-    return Math.min(
-        getWeaponInstanceMaxLevel(inst),
-        data.softCap + clampInt(inst.plus, 0, WEAPON_MAX_PLUS, 0) * WEAPON_PLUS_SOFT_CAP_BONUS
-    );
+    return Math.min(getWeaponInstanceMaxLevel(inst), data.softCap + clampInt(inst.plus, 0, WEAPON_MAX_PLUS, 0) * WEAPON_PLUS_SOFT_CAP_BONUS);
 }
-
 function getWeaponInstanceUnlockedMaxLevel(inst) {
-    if (!inst) return 1;
+    if (!inst)
+        return 1;
     const max = getWeaponInstanceMaxLevel(inst);
     return clampInt(inst.unlockedMaxLevel, 1, max, max);
 }
-
 function getWeaponInstanceBonus(inst) {
-    if (!inst) return 0;
+    if (!inst)
+        return 0;
     const data = getRarityData(inst.weaponId, inst.rarity);
     const max = getWeaponInstanceMaxLevel(inst);
     const level = Math.max(1, Math.floor(Number(inst.level) || 1));
@@ -270,123 +248,129 @@ function getWeaponInstanceBonus(inst) {
     const overflow = Math.max(0, level - max);
     return data.bonusAtCap * (0.20 + 0.80 * cappedRatio) + plus * WEAPON_PLUS_DAMAGE_BONUS + overflow * 0.02;
 }
-
 function getBestWeaponInstanceInList(list) {
     return (list || []).slice().sort((a, b) => {
         const bonusDiff = getWeaponInstanceBonus(b) - getWeaponInstanceBonus(a);
-        if (bonusDiff !== 0) return bonusDiff;
-        if (b.level !== a.level) return b.level - a.level;
-        if (b.plus !== a.plus) return b.plus - a.plus;
+        if (bonusDiff !== 0)
+            return bonusDiff;
+        if (b.level !== a.level)
+            return b.level - a.level;
+        if (b.plus !== a.plus)
+            return b.plus - a.plus;
         return a.uid - b.uid;
     })[0] || null;
 }
-
 function getBestWeaponInstance(weaponId) {
-    if (!weaponId || isRailgunWeapon(weaponId)) return null;
-    const list = (state.weaponInstances || []).filter(inst =>
-        inst && inst.weaponId === weaponId && !isRailgunWeapon(inst.weaponId)
-    );
+    if (!weaponId || isRailgunWeapon(weaponId))
+        return null;
+    const list = (state.weaponInstances || []).filter(inst => inst && inst.weaponId === weaponId && !isRailgunWeapon(inst.weaponId));
     return getBestWeaponInstanceInList(list);
 }
-
 // uid から実体を引く。列車のスロットはこの実体を直接指す。
 function getWeaponInstanceByUid(uid) {
-    if (!uid) return null;
+    if (!uid)
+        return null;
     const n = Number(uid);
-    if (!Number.isFinite(n)) return null;
+    if (!Number.isFinite(n))
+        return null;
     return (state.weaponInstances || []).find(inst => inst && Number(inst.uid) === n) || null;
 }
-
 // 武装種別ごとの所持インスタンス一覧。装備画面の選択肢に使う。
 function getWeaponInstancesOfType(weaponId) {
-    if (!weaponId) return [];
+    if (!weaponId)
+        return [];
     return (state.weaponInstances || [])
         .filter(inst => inst && inst.weaponId === weaponId && WEAPON_RARITIES[inst.rarity])
         .slice()
         .sort((a, b) => {
-            const rarityDiff = WEAPON_RARITY_ORDER.indexOf(b.rarity) - WEAPON_RARITY_ORDER.indexOf(a.rarity);
-            if (rarityDiff !== 0) return rarityDiff;
-            if (b.plus !== a.plus) return b.plus - a.plus;
-            return b.level - a.level;
-        });
+        const rarityDiff = WEAPON_RARITY_ORDER.indexOf(b.rarity) - WEAPON_RARITY_ORDER.indexOf(a.rarity);
+        if (rarityDiff !== 0)
+            return rarityDiff;
+        if (b.plus !== a.plus)
+            return b.plus - a.plus;
+        return b.level - a.level;
+    });
 }
-
 function getBestWeaponInstanceBonus(weaponId) {
     const best = getBestWeaponInstance(weaponId);
     return best ? getWeaponInstanceBonus(best) : 0;
 }
-
 function getOwnedWeaponIds() {
     const ids = new Set();
     (state.weaponInstances || []).forEach(inst => {
-        if (inst && !isRailgunWeapon(inst.weaponId)) ids.add(inst.weaponId);
+        if (inst && !isRailgunWeapon(inst.weaponId))
+            ids.add(inst.weaponId);
     });
     return ids;
 }
-
 // 初期配備の武装。開始時から列車に載っており、コモン個体として所持している扱い。
 // 以後はガチャで同種の上位レアリティを引けば、そちらへ載せ替えられる。
 const STARTER_WEAPON_IDS = ['mg_vulcan', 'aa_flak'];
 const STARTER_WEAPON_RARITY = 'Common';
-
 // 初期配備ぶんのインスタンスを用意する。既に同種を持っていれば何もしない。
 function ensureStarterWeaponInstances() {
-    if (!Array.isArray(state.weaponInstances)) state.weaponInstances = [];
+    if (!Array.isArray(state.weaponInstances))
+        state.weaponInstances = [];
     const created = [];
     STARTER_WEAPON_IDS.forEach(weaponId => {
-        if (!WEAPONS[weaponId]) return;
-        const has = state.weaponInstances.some(inst =>
-            inst && inst.weaponId === weaponId && !isRailgunWeapon(inst.weaponId));
-        if (has) return;
+        if (!WEAPONS[weaponId])
+            return;
+        const has = state.weaponInstances.some(inst => inst && inst.weaponId === weaponId && !isRailgunWeapon(inst.weaponId));
+        if (has)
+            return;
         const inst = createWeaponInstance(weaponId, STARTER_WEAPON_RARITY, { plus: 0 });
-        if (!inst) return;
+        if (!inst)
+            return;
         state.weaponInstances.push(inst);
         created.push(inst);
     });
     return created;
 }
-
 // 初期配備インスタンスを既定の車両へ載せる（空きスロットのみ）。
 function equipStarterWeapons() {
     const car = (state.cars || []).find(c => c && !c.locked);
-    if (!car) return;
+    if (!car)
+        return;
     STARTER_WEAPON_IDS.forEach((weaponId, i) => {
         const slot = i === 0 ? CAR_SLOT_UPPER : CAR_SLOT_SIDE;
-        if (getCarSlotWeaponUid(car, slot)) return;
+        if (getCarSlotWeaponUid(car, slot))
+            return;
         const inst = getBestWeaponInstance(weaponId);
-        if (inst) setCarSlotWeaponUid(car, slot, inst.uid);
+        if (inst)
+            setCarSlotWeaponUid(car, slot, inst.uid);
     });
 }
-
 // その武装を使えるか。レールガンと初期配備は常に使え、それ以外はガチャ所持が条件。
-function canUseWeapon(weaponId, ownedIds) {
-    if (isRailgunWeapon(weaponId)) return true;
-    if (STARTER_WEAPON_IDS.includes(weaponId)) return true;
+function canUseWeapon(weaponId, ownedIds = undefined) {
+    if (isRailgunWeapon(weaponId))
+        return true;
+    if (STARTER_WEAPON_IDS.includes(weaponId))
+        return true;
     const owned = ownedIds || getOwnedWeaponIds();
     return owned.has(weaponId);
 }
-
 function getEffectiveWeaponDamage(weaponId) {
     const base = getWeaponDamage(weaponId);
     if (isRailgunWeapon(weaponId)) {
         const railBonus = getRailgunRarityBonus();
         return railBonus > 0 ? Math.round(base * (1 + railBonus)) : base;
     }
-    if (!canUseWeapon(weaponId)) return base;
+    if (!canUseWeapon(weaponId))
+        return base;
     const bonus = getBestWeaponInstanceBonus(weaponId);
     return bonus > 0 ? Math.round(base * (1 + bonus)) : base;
 }
-
 // 実際に搭載しているインスタンスでの威力。
 // 装備画面で弱い個体を選べば、そのぶん弱くなる（選ぶ意味を持たせる）。
 function getWeaponInstanceDamage(inst) {
-    if (!inst) return 0;
+    if (!inst)
+        return 0;
     const base = getWeaponDamage(inst.weaponId);
     return Math.round(base * (1 + getWeaponInstanceBonus(inst)));
 }
-
 function createWeaponInstance(weaponId, rarity, options = {}) {
-    if (!WEAPONS[weaponId] || isRailgunWeapon(weaponId) || !WEAPON_RARITIES[rarity]) return null;
+    if (!WEAPONS[weaponId] || isRailgunWeapon(weaponId) || !WEAPON_RARITIES[rarity])
+        return null;
     const plus = clampInt(options.plus, 0, WEAPON_MAX_PLUS, 0);
     const data = getRarityData(weaponId, rarity);
     const max = data.maxLevel + plus * WEAPON_PLUS_MAX_LEVEL_BONUS;
@@ -405,40 +389,45 @@ function createWeaponInstance(weaponId, rarity, options = {}) {
         createdAt: Date.now()
     };
 }
-
 function getWeaponInstanceUpgradeCost(inst) {
-    if (!inst) return Infinity;
+    if (!inst)
+        return Infinity;
     const unlocked = getWeaponInstanceUnlockedMaxLevel(inst);
     const level = clampInt(inst.level, 1, unlocked, 1);
-    if (level >= unlocked) return Infinity;
+    if (level >= unlocked)
+        return Infinity;
     const baseDps = getWeaponDpsAtLevel(inst.weaponId, state.weaponLevels[inst.weaponId] || 1);
     const nextInst = Object.assign({}, inst, { level: level + 1 });
     const gain = getWeaponInstanceBonus(nextInst) - getWeaponInstanceBonus(inst);
-    if (!(gain > 0)) return Infinity;
+    if (!(gain > 0))
+        return Infinity;
     let cost = baseDps * gain * UPGRADE_BASE_COST_PER_DPS
         * getUpgradeLevelCostMult(level) * getPrestigeCostMult();
-    if (level >= getWeaponInstanceSoftCap(inst)) cost *= SOFT_CAP_LEVEL_COST_MULT;
-    if (!Number.isFinite(cost)) return Infinity;
+    if (level >= getWeaponInstanceSoftCap(inst))
+        cost *= SOFT_CAP_LEVEL_COST_MULT;
+    if (!Number.isFinite(cost))
+        return Infinity;
     return Math.max(30, Math.ceil(cost));
 }
-
 function getWeaponInstanceCapUnlockCost(inst) {
-    if (!inst) return Infinity;
+    if (!inst)
+        return Infinity;
     const max = getWeaponInstanceMaxLevel(inst);
     const unlocked = getWeaponInstanceUnlockedMaxLevel(inst);
-    if (unlocked >= max) return Infinity;
+    if (unlocked >= max)
+        return Infinity;
     const baseMax = getRarityData(inst.weaponId, inst.rarity).maxLevel;
     const done = Math.max(0, Math.ceil((unlocked - baseMax) / CAP_UNLOCK_SEGMENT));
     return CAP_UNLOCK_MATERIAL_BASE + done;
 }
-
 // マージ用のグループ。所持している個体は装備中でも数える
 // （3個持っているのに合成できない、という状態を作らない）。
 // ただし消費するときは未装備を優先する（getMergeConsumeCandidates）。
 function getWeaponInstanceGroups() {
     const map = new Map();
     (state.weaponInstances || []).forEach(inst => {
-        if (!inst || !WEAPONS[inst.weaponId] || isRailgunWeapon(inst.weaponId) || !WEAPON_RARITIES[inst.rarity]) return;
+        if (!inst || !WEAPONS[inst.weaponId] || isRailgunWeapon(inst.weaponId) || !WEAPON_RARITIES[inst.rarity])
+            return;
         const key = `${inst.weaponId}|${inst.rarity}|${inst.plus}`;
         let group = map.get(key);
         if (!group) {
@@ -459,44 +448,36 @@ function getWeaponInstanceGroups() {
         return group;
     });
 }
-
 function getWeaponInstanceGroup(weaponId, rarity, plus) {
-    return getWeaponInstanceGroups().find(group =>
-        group.weaponId === weaponId && group.rarity === rarity && group.plus === Number(plus)
-    ) || null;
+    return getWeaponInstanceGroups().find(group => group.weaponId === weaponId && group.rarity === rarity && group.plus === Number(plus)) || null;
 }
-
 function getActiveWeaponInstanceForType(weaponId) {
     return getBestWeaponInstance(weaponId);
 }
-
 function isWeaponGroupActive(group) {
-    if (!group) return false;
+    if (!group)
+        return false;
     const active = getActiveWeaponInstanceForType(group.weaponId);
     return !!(active && group.best && active.uid === group.best.uid);
 }
-
 // ==========================================================
 // 製造元・ピックアップ
 // ==========================================================
-
 function getManufacturer(id) {
     return MANUFACTURERS.find(man => man.id === id) || null;
 }
-
 function getManufacturerWeaponIds(man) {
-    if (!man) return [];
-    return Object.keys(WEAPONS).filter(id =>
-        !isRailgunWeapon(id) && WEAPONS[id].manufacturerId === man.id
-    );
+    if (!man)
+        return [];
+    return Object.keys(WEAPONS).filter(id => !isRailgunWeapon(id) && WEAPONS[id].manufacturerId === man.id);
 }
-
 function isManufacturerUnlocked(man) {
-    if (!man) return false;
-    if (Array.isArray(state.clearedFactions) && state.clearedFactions.includes(man.unlockFactionId)) return true;
+    if (!man)
+        return false;
+    if (Array.isArray(state.clearedFactions) && state.clearedFactions.includes(man.unlockFactionId))
+        return true;
     return !!(state.manufacturerGachaUnlocked && state.manufacturerGachaUnlocked[man.id]);
 }
-
 function syncManufacturerGachaUnlocks() {
     if (!state.manufacturerGachaUnlocked || typeof state.manufacturerGachaUnlocked !== 'object') {
         state.manufacturerGachaUnlocked = {};
@@ -505,43 +486,46 @@ function syncManufacturerGachaUnlocks() {
     MANUFACTURERS.forEach(man => {
         if (cleared.includes(man.unlockFactionId)) {
             state.manufacturerGachaUnlocked[man.id] = true;
-        } else if (typeof state.manufacturerGachaUnlocked[man.id] !== 'boolean') {
+        }
+        else if (typeof state.manufacturerGachaUnlocked[man.id] !== 'boolean') {
             state.manufacturerGachaUnlocked[man.id] = false;
         }
     });
 }
-
 // ==========================================================
 // チケット・ステージ報酬
 // ==========================================================
-
 function getGachaTicketCount(type) {
     if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
         state.gachaTickets = { normal: 0, rare: 0 };
     }
     return toNonNegativeInt(state.gachaTickets[type]);
 }
-
 function spendGachaTickets(type, amount) {
     const cost = toNonNegativeInt(amount);
-    if (getGachaTicketCount(type) < cost) return false;
+    if (getGachaTicketCount(type) < cost)
+        return false;
     state.gachaTickets[type] -= cost;
     return true;
 }
-
 function getStageTicketType(faction, stage) {
-    if (!faction) return 'normal';
+    if (!faction)
+        return 'normal';
     if (faction.isEndless) {
-        if (stage % 10 === 0) return 'bigBoss';
-        if (stage % 5 === 0) return 'midBoss';
+        if (stage % 10 === 0)
+            return 'bigBoss';
+        if (stage % 5 === 0)
+            return 'midBoss';
         return 'normal';
     }
-    if (stage >= (faction.stageCount || 30)) return 'bigBoss';
-    if (stage === 10 || stage === 20 || stage === 30) return 'bigBoss';
-    if (stage % 5 === 0) return 'midBoss';
+    if (stage >= (faction.stageCount || 30))
+        return 'bigBoss';
+    if (stage === 10 || stage === 20 || stage === 30)
+        return 'bigBoss';
+    if (stage % 5 === 0)
+        return 'midBoss';
     return 'normal';
 }
-
 function grantStageClearTickets(faction, stage, clearAttempt) {
     const type = getStageTicketType(faction, stage);
     const base = TICKET_REWARDS[type] || {};
@@ -563,35 +547,35 @@ function grantStageClearTickets(faction, stage, clearAttempt) {
     state.gachaTickets.rare = toNonNegativeInt(state.gachaTickets.rare) + reward.rare;
     return reward;
 }
-
 function formatTicketReward(reward) {
-    if (!reward) return '';
+    if (!reward)
+        return '';
     const parts = [];
-    if (reward.normal > 0) parts.push(`ノーマルチケット×${reward.normal}`);
-    if (reward.rare > 0) parts.push(`レアチケット×${reward.rare}`);
+    if (reward.normal > 0)
+        parts.push(`ノーマルチケット×${reward.normal}`);
+    if (reward.rare > 0)
+        parts.push(`レアチケット×${reward.rare}`);
     return parts.length ? ` 🎟 ${parts.join(' / ')}` : '';
 }
-
 // ==========================================================
 // ガチャ抽選
 // ==========================================================
-
 function getGachaWeaponIds(poolKey, manufacturerId) {
     if (poolKey === 'pickup') {
         return getManufacturerWeaponIds(getManufacturer(manufacturerId));
     }
     return Object.keys(WEAPONS).filter(id => !isRailgunWeapon(id));
 }
-
 function rollGachaReward(poolKey, manufacturerId) {
     const pool = GACHA_POOLS[poolKey];
-    if (!pool) return null;
+    if (!pool)
+        return null;
     const man = poolKey === 'pickup' ? getManufacturer(manufacturerId) : null;
-    if (poolKey === 'pickup' && !man) return null;
-
+    if (poolKey === 'pickup' && !man)
+        return null;
     const weaponIds = getGachaWeaponIds(poolKey, manufacturerId);
-    if (poolKey === 'pickup' && weaponIds.length === 0) return null;
-
+    if (poolKey === 'pickup' && weaponIds.length === 0)
+        return null;
     // 神話的は通常のレアリティ抽選とは別枠
     if (poolKey === 'pickup' && man.mythicWeaponId
         && !isRailgunWeapon(man.mythicWeaponId)
@@ -605,14 +589,13 @@ function rollGachaReward(poolKey, manufacturerId) {
             quantity: 1
         };
     }
-
     const categories = Object.keys(pool.categories || {}).map(type => ({
         type,
         weight: pool.categories[type]
     }));
     const category = pickWeighted(categories);
-    if (!category) return null;
-
+    if (!category)
+        return null;
     if (category.type === 'material') {
         return {
             type: 'material',
@@ -629,16 +612,17 @@ function rollGachaReward(poolKey, manufacturerId) {
             quantity: randInt(pool.moduleMin || 1, pool.moduleMax || 1)
         };
     }
-
     const rarityEntries = Object.keys(pool.weaponRarityWeights || {})
         .filter(rarity => rarity !== 'Mythic'
-            && WEAPON_RARITIES[rarity]
-            && (pool.weaponRarityWeights[rarity] || 0) > 0)
+        && WEAPON_RARITIES[rarity]
+        && (pool.weaponRarityWeights[rarity] || 0) > 0)
         .map(rarity => ({ rarity, weight: pool.weaponRarityWeights[rarity] }));
-    if (!rarityEntries.length || !weaponIds.length) return null;
+    if (!rarityEntries.length || !weaponIds.length)
+        return null;
     const rarity = pickWeighted(rarityEntries).rarity;
     const weaponId = weaponIds[Math.floor(Math.random() * weaponIds.length)];
-    if (isRailgunWeapon(weaponId)) return null;
+    if (isRailgunWeapon(weaponId))
+        return null;
     return {
         type: 'weapon',
         weaponId,
@@ -648,11 +632,13 @@ function rollGachaReward(poolKey, manufacturerId) {
         quantity: 1
     };
 }
-
 function applyGachaReward(reward) {
-    if (!reward) return null;
+    if (!reward)
+        return null;
     // レアリティは武装のみ。強化素材・鹵獲機強化モジュールには付与しない。
-    if (reward.type !== 'weapon') { delete reward.rarity; }
+    if (reward.type !== 'weapon') {
+        delete reward.rarity;
+    }
     if (reward.type === 'material') {
         state.enhanceMaterials = toNonNegativeInt(state.enhanceMaterials) + toNonNegativeInt(reward.quantity);
         return null;
@@ -666,30 +652,34 @@ function applyGachaReward(reward) {
         const key = reward.weaponId + '|' + reward.rarity;
         if (state.soldWeapons && state.soldWeapons[key]) {
             const gold = getWeaponSellGold(reward.rarity, reward.plus || 0);
-            if (typeof addGold === 'function') addGold(gold);
-            else state.gold = (Number(state.gold) || 0) + gold;
+            if (typeof addGold === 'function')
+                addGold(gold);
+            else
+                state.gold = (Number(state.gold) || 0) + gold;
             return null;
         }
         const inst = createWeaponInstance(reward.weaponId, reward.rarity, {
             plus: reward.plus || 0,
             level: reward.level || 1
         });
-        if (inst) state.weaponInstances.push(inst);
+        if (inst)
+            state.weaponInstances.push(inst);
         return inst;
     }
     return null;
 }
-
 // 武装・レアリティの売却額（基準値）。
 const WEAPON_SELL_GOLD = { Common: 200, Uncommon: 600, Rare: 2000, Epic: 6000, Legendary: 20000, Mythic: 60000 };
 function getWeaponSellGold(rarity, plus) {
     return Math.round((WEAPON_SELL_GOLD[rarity] || 200) * (1 + Math.max(0, Number(plus) || 0) * 0.5));
 }
-
 // 指定した武装・レアリティを全て売却し、以後の排出を資金に変換するロックを掛ける。
 function sellWeaponGroup(weaponId, rarity) {
     const instances = (state.weaponInstances || []).filter(i => i && i.weaponId === weaponId && i.rarity === rarity);
-    if (!instances.length) { showToast('売却対象の武装がありません'); return; }
+    if (!instances.length) {
+        showToast('売却対象の武装がありません');
+        return;
+    }
     let gold = 0;
     const removeUids = new Set();
     instances.forEach(i => { gold += getWeaponSellGold(rarity, i.plus); removeUids.add(i.uid); });
@@ -697,47 +687,59 @@ function sellWeaponGroup(weaponId, rarity) {
     (state.cars || []).forEach(car => {
         [CAR_SLOT_UPPER, CAR_SLOT_SIDE].forEach(slot => {
             const uid = getCarSlotWeaponUid(car, slot);
-            if (uid && removeUids.has(uid)) setCarSlotWeaponUid(car, slot, null);
+            if (uid && removeUids.has(uid))
+                setCarSlotWeaponUid(car, slot, null);
         });
     });
-    if (typeof addGold === 'function') addGold(gold);
-    else state.gold = (Number(state.gold) || 0) + gold;
-    if (!state.soldWeapons || typeof state.soldWeapons !== 'object') state.soldWeapons = {};
+    if (typeof addGold === 'function')
+        addGold(gold);
+    else
+        state.gold = (Number(state.gold) || 0) + gold;
+    if (!state.soldWeapons || typeof state.soldWeapons !== 'object')
+        state.soldWeapons = {};
     state.soldWeapons[weaponId + '|' + rarity] = true;
     SoundEngine.playUI('upgrade');
     showToast(`💰 ${getWeaponName(weaponId, rarity)} [${getRarityMeta(rarity).label}] を売却（+${formatMoney(gold)}）。以後の排出は資金に変換`);
-    if (typeof renderWeaponsTab === 'function') renderWeaponsTab();
+    if (typeof renderWeaponsTab === 'function')
+        renderWeaponsTab();
     updateHeaderUI();
     saveGame(true);
 }
-
 function formatGachaReward(reward) {
-    if (!reward) return '';
+    if (!reward)
+        return '';
     if (reward.type === 'weapon') {
         const meta = getRarityMeta(reward.rarity);
         return `${getWeaponName(reward.weaponId, reward.rarity)} [${meta.label}] +${reward.plus || 0}`;
     }
-    if (reward.type === 'material') return `強化素材 ×${reward.quantity}`;
-    if (reward.type === 'escort_module') return `鹵獲機強化モジュール ×${reward.quantity}`;
+    if (reward.type === 'material')
+        return `強化素材 ×${reward.quantity}`;
+    if (reward.type === 'escort_module')
+        return `鹵獲機強化モジュール ×${reward.quantity}`;
     return '';
 }
-
 // 連続抽選の回数。UI とロジックの両方がこの配列を参照する。
 const GACHA_BULK_COUNTS = [10, 50, 100, 1000];
-
 // count 回まとめて引く。チケットが足りなければ何も消費しない。
 // 1回ずつと同じ抽選経路を通すので、排出率は単発と完全に一致する。
 let gachaBulkRunning = false;
 // count 回まとめて引く。大量（10万〜100万連）でもUIを固めないよう、
 // 1フレームあたり約10msの時間予算で分割処理する。失敗分のチケットは返却する。
 function drawGachaBulk(poolKey, count, manufacturerId) {
-    if (gachaBulkRunning) { showToast('抽選処理中です…'); return; }
+    if (gachaBulkRunning) {
+        showToast('抽選処理中です…');
+        return;
+    }
     const pool = GACHA_POOLS[poolKey];
-    if (!pool) return;
+    if (!pool)
+        return;
     const requested = Math.max(1, Math.floor(Number(count) || 1));
     const man = poolKey === 'pickup' ? getManufacturer(manufacturerId) : null;
     if (poolKey === 'pickup') {
-        if (!man) { showToast('ピックアップ対象が不明です'); return; }
+        if (!man) {
+            showToast('ピックアップ対象が不明です');
+            return;
+        }
         if (!isManufacturerUnlocked(man)) {
             showToast('この製造元のピックアップは未解放です');
             return;
@@ -757,13 +759,13 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
         showToast(`${label}が不足しています（所持 ${owned}）`);
         return;
     }
-    if (total < requested) showToast(`${label}が足りないため ${total}連 に調整します`);
+    if (total < requested)
+        showToast(`${label}が足りないため ${total}連 に調整します`);
     if (!spendGachaTickets(ticketType, unitCost * total)) {
         showToast('チケットが不足しています');
         return;
     }
     updateHeaderUI();
-
     gachaBulkRunning = true;
     const summary = { weapon: 0, material: 0, escort_module: 0, quantity: 0, mythic: 0 };
     const preview = [];
@@ -773,12 +775,12 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
     let lastToastAt = 0;
     const nowMs = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     showToast(`🎟 ${total}連 抽選中…`);
-
     const finish = () => {
         gachaBulkRunning = false;
         // 抽選に失敗した分のチケットを返却する。
         if (failed > 0) {
-            if (!state.gachaTickets || typeof state.gachaTickets !== 'object') state.gachaTickets = { normal: 0, rare: 0 };
+            if (!state.gachaTickets || typeof state.gachaTickets !== 'object')
+                state.gachaTickets = { normal: 0, rare: 0 };
             state.gachaTickets[ticketType] = toNonNegativeInt(state.gachaTickets[ticketType]) + unitCost * failed;
         }
         if (success === 0) {
@@ -802,14 +804,15 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
         renderGachaTab();
         saveGame(true);
     };
-
     const processChunk = () => {
         const start = nowMs();
         let guard = 0;
         while (processed < total) {
             const reward = rollGachaReward(poolKey, manufacturerId);
             processed++;
-            if (!reward) { failed++; }
+            if (!reward) {
+                failed++;
+            }
             else {
                 applyGachaReward(reward);
                 success++;
@@ -817,11 +820,14 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
                 if (reward.type === 'material' || reward.type === 'escort_module') {
                     summary.quantity += toNonNegativeInt(reward.quantity);
                 }
-                if (reward.rarity === 'Mythic') summary.mythic += 1;
-                if (preview.length < 100) preview.push(reward);
+                if (reward.rarity === 'Mythic')
+                    summary.mythic += 1;
+                if (preview.length < 100)
+                    preview.push(reward);
             }
             // 約64回ごとに時間予算を確認（1フレーム ~10ms）。
-            if ((++guard & 63) === 0 && (nowMs() - start) > 10) break;
+            if ((++guard & 63) === 0 && (nowMs() - start) > 10)
+                break;
         }
         if (processed < total) {
             const t = nowMs();
@@ -830,17 +836,17 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
                 showToast(`🎟 抽選中… ${processed.toLocaleString()} / ${total.toLocaleString()}`);
             }
             setTimeout(processChunk, 0);
-        } else {
+        }
+        else {
             finish();
         }
     };
-
     setTimeout(processChunk, 0);
 }
-
 function drawGachaFromPool(poolKey, manufacturerId) {
     const pool = GACHA_POOLS[poolKey];
-    if (!pool) return;
+    if (!pool)
+        return;
     const man = poolKey === 'pickup' ? getManufacturer(manufacturerId) : null;
     if (poolKey === 'pickup') {
         if (!man) {
@@ -862,7 +868,6 @@ function drawGachaFromPool(poolKey, manufacturerId) {
         showToast(`${GACHA_TICKET_LABELS[ticketType] || ticketType}が不足しています`);
         return;
     }
-
     const reward = rollGachaReward(poolKey, manufacturerId);
     if (!reward) {
         showToast('抽選できる報酬がありません');
@@ -877,7 +882,6 @@ function drawGachaFromPool(poolKey, manufacturerId) {
         showToast('武装の獲得に失敗しました');
         return;
     }
-
     state.gachaLastResult = Object.assign({}, reward, {
         at: Date.now(),
         poolKey,
@@ -890,14 +894,13 @@ function drawGachaFromPool(poolKey, manufacturerId) {
     renderGachaTab();
     saveGame(true);
 }
-
 // ==========================================================
 // ガチャUI
 // ==========================================================
-
 function getPoolRateHTML(poolKey) {
     const pool = GACHA_POOLS[poolKey];
-    if (!pool) return '';
+    if (!pool)
+        return '';
     const categoryLabels = {
         material: '強化素材',
         escort_module: '鹵獲モジュール',
@@ -927,7 +930,6 @@ function getPoolRateHTML(poolKey) {
         </div>
     `;
 }
-
 function renderGachaResultCard(result) {
     if (!result) {
         return `
@@ -1007,7 +1009,6 @@ function renderGachaResultCard(result) {
     }
     return '';
 }
-
 function renderManufacturerPickupCards() {
     return MANUFACTURERS.map(man => {
         const ticketType = man.ticketType || GACHA_POOLS.pickup.ticketType;
@@ -1043,17 +1044,16 @@ function renderManufacturerPickupCards() {
                 </button>
                 <div class="gacha-bulk-row is-compact" data-bulk-pool="pickup" data-bulk-man="${man.id}">
                     ${GACHA_BULK_COUNTS.map(n => {
-                        const enough = unlocked && ticketCount >= ticketCost * n;
-                        return `<button type="button" data-bulk-count="${n}"
+            const enough = unlocked && ticketCount >= ticketCost * n;
+            return `<button type="button" data-bulk-count="${n}"
                             class="${enough ? '' : 'is-short'}"
                             ${unlocked ? '' : 'disabled'}>${n}連</button>`;
-                    }).join('')}
+        }).join('')}
                 </div>
             </div>
         `;
     }).join('');
 }
-
 // 連続抽選の候補。基本は 10/50/100/1000。所持チケットで引ける回数の桁に応じて
 // 1000 以降も 10,000 / 100,000 …（10^(桁-1) まで）を追加する。
 function getGachaBulkCounts(available) {
@@ -1068,7 +1068,6 @@ function getGachaBulkCounts(available) {
     }
     return counts;
 }
-
 // 連続抽選ボタンは描画のたびに作り直されるので、委譲で1回だけ拾う。
 // 単発ボタンと同じ判定（残数・解放）をここでも反映する。
 function syncGachaBulkRows() {
@@ -1076,13 +1075,13 @@ function syncGachaBulkRows() {
         const poolKey = row.dataset.bulkPool;
         const manId = row.dataset.bulkMan || null;
         const pool = GACHA_POOLS[poolKey];
-        if (!pool) return;
+        if (!pool)
+            return;
         const man = poolKey === 'pickup' ? getManufacturer(manId) : null;
         const ticketType = (poolKey === 'pickup' && man && man.ticketType) ? man.ticketType : (pool.ticketType || 'normal');
         const unitCost = toNonNegativeInt((poolKey === 'pickup' && man && man.ticketCost) ? man.ticketCost : (pool.ticketCost || 1));
         const owned = getGachaTicketCount(ticketType);
         const unlocked = poolKey === 'pickup' ? isManufacturerUnlocked(man) : true;
-
         // 所持数から引ける回数の桁に応じてボタンを作り直す。
         const available = Math.floor(owned / Math.max(1, unitCost));
         const counts = getGachaBulkCounts(available);
@@ -1094,7 +1093,6 @@ function syncGachaBulkRows() {
                 .map(n => `<button type="button" data-bulk-count="${n}">${n}連</button>`)
                 .join('');
         }
-
         row.querySelectorAll('[data-bulk-count]').forEach(btn => {
             const n = toNonNegativeInt(btn.dataset.bulkCount);
             const enough = unlocked && owned >= unitCost * n;
@@ -1106,62 +1104,69 @@ function syncGachaBulkRows() {
         });
     });
 }
-
 let gachaBulkHandlerBound = false;
-
 function bindGachaBulkHandlers() {
-    if (gachaBulkHandlerBound) return;
+    if (gachaBulkHandlerBound)
+        return;
     gachaBulkHandlerBound = true;
     document.addEventListener('click', event => {
         const btn = event.target.closest('.gacha-bulk-row [data-bulk-count]');
-        if (!btn || btn.disabled) return;
+        if (!btn || btn.disabled)
+            return;
         const row = btn.closest('.gacha-bulk-row');
-        if (!row) return;
+        if (!row)
+            return;
         event.preventDefault();
         drawGachaBulk(row.dataset.bulkPool, toNonNegativeInt(btn.dataset.bulkCount), row.dataset.bulkMan || null);
     });
 }
-
 function renderGachaTab() {
-    if (!document.getElementById('tab-content-gacha')) return;
+    if (!document.getElementById('tab-content-gacha'))
+        return;
     const normalEl = document.getElementById('gacha-normal-tickets');
     const rareEl = document.getElementById('gacha-rare-tickets');
     const materialEl = document.getElementById('gacha-material-count');
     const moduleEl = document.getElementById('gacha-module-count');
-    if (normalEl) normalEl.textContent = formatNumber(getGachaTicketCount('normal'));
-    if (rareEl) rareEl.textContent = formatNumber(getGachaTicketCount('rare'));
-    if (materialEl) materialEl.textContent = formatNumber(toNonNegativeInt(state.enhanceMaterials));
-    if (moduleEl) moduleEl.textContent = formatNumber(toNonNegativeInt(state.escortEnhanceModules));
-
+    if (normalEl)
+        normalEl.textContent = formatNumber(getGachaTicketCount('normal'));
+    if (rareEl)
+        rareEl.textContent = formatNumber(getGachaTicketCount('rare'));
+    if (materialEl)
+        materialEl.textContent = formatNumber(toNonNegativeInt(state.enhanceMaterials));
+    if (moduleEl)
+        moduleEl.textContent = formatNumber(toNonNegativeInt(state.escortEnhanceModules));
     const tabs = ['normal', 'rare', 'pickup'];
     tabs.forEach(tab => {
         const btn = document.getElementById(`gacha-subtab-${tab}`);
-        if (!btn) return;
+        if (!btn)
+            return;
         const active = state.gachaSubTab === tab;
         btn.className = active
             ? 'px-2 py-2 rounded text-xs font-black border-2 border-amber-400 bg-amber-950/80 text-amber-200 transition'
             : 'px-2 py-2 rounded text-xs font-black border border-slate-600 bg-slate-900 text-slate-300 hover:border-amber-400 transition';
     });
-
     tabs.forEach(tab => {
         const view = document.getElementById(`gacha-subview-${tab}`);
-        if (!view) return;
+        if (!view)
+            return;
         if (state.gachaSubTab === tab) {
             view.classList.remove('hidden');
             view.classList.add('flex');
-        } else {
+        }
+        else {
             view.classList.add('hidden');
             view.classList.remove('flex');
         }
     });
-
     const normalInfo = document.getElementById('gacha-normal-info');
     const rareInfo = document.getElementById('gacha-rare-info');
     const pickupInfo = document.getElementById('gacha-pickup-info');
-    if (normalInfo) normalInfo.innerHTML = getPoolRateHTML('normal');
-    if (rareInfo) rareInfo.innerHTML = getPoolRateHTML('rare');
-    if (pickupInfo) pickupInfo.innerHTML = getPoolRateHTML('pickup');
-
+    if (normalInfo)
+        normalInfo.innerHTML = getPoolRateHTML('normal');
+    if (rareInfo)
+        rareInfo.innerHTML = getPoolRateHTML('rare');
+    if (pickupInfo)
+        pickupInfo.innerHTML = getPoolRateHTML('pickup');
     const normalBtn = document.getElementById('gacha-normal-draw');
     const rareBtn = document.getElementById('gacha-rare-draw');
     if (normalBtn) {
@@ -1174,66 +1179,61 @@ function renderGachaTab() {
         rareBtn.disabled = count < GACHA_POOLS.rare.ticketCost;
         rareBtn.textContent = `🎟 レアチケットで抽選 (所持 ${count})`;
     }
-
     const pickupGrid = document.getElementById('gacha-pickup-grid');
-    if (pickupGrid) pickupGrid.innerHTML = renderManufacturerPickupCards();
-
+    if (pickupGrid)
+        pickupGrid.innerHTML = renderManufacturerPickupCards();
     syncGachaBulkRows();
-
     const resultEl = document.getElementById('gacha-last-result');
-    if (resultEl) resultEl.innerHTML = renderGachaResultCard(state.gachaLastResult);
+    if (resultEl)
+        resultEl.innerHTML = renderGachaResultCard(state.gachaLastResult);
 }
-
 function switchGachaSubTab(tab) {
-    if (!['normal', 'rare', 'pickup'].includes(tab)) return;
+    if (!['normal', 'rare', 'pickup'].includes(tab))
+        return;
     state.gachaSubTab = tab;
     renderGachaTab();
 }
-
 // ==========================================================
 // 武装管理UI
 // ==========================================================
-
 // 武装タブは廃止し、研究開発タブの「武装」セクションへ統合した。
 // 旧名で呼ばれる箇所（ガチャ後の再描画など）は研究開発の再描画に流す。
 function renderWeaponsTab() {
-  if (typeof renderRDTab === 'function') renderRDTab();
+    if (typeof renderRDTab === 'function')
+        renderRDTab();
 }
-
 // ==========================================================
 // マージ
 // ==========================================================
-
 let pendingWeaponMerge = null;
-
 // マージで消費する3個を選ぶ。
 // 装備中の個体は最後に回す（予備があるのに装備が消えるのを避ける）。
 function getMergeConsumeCandidates(group) {
-    if (!group) return [];
+    if (!group)
+        return [];
     const mounted = typeof getMountedWeaponUids === 'function' ? getMountedWeaponUids() : new Set();
     const sorted = group.instances.slice().sort((a, b) => {
         const aEq = mounted.has(a.uid) ? 1 : 0;
         const bEq = mounted.has(b.uid) ? 1 : 0;
-        if (aEq !== bEq) return aEq - bEq;
-        if (MERGE_CONSUME_ORDER === 'highest') return b.level - a.level || a.uid - b.uid;
+        if (aEq !== bEq)
+            return aEq - bEq;
+        if (MERGE_CONSUME_ORDER === 'highest')
+            return b.level - a.level || a.uid - b.uid;
         return a.level - b.level || a.uid - b.uid;
     });
     return sorted.slice(0, 3);
 }
-
 function getMergeResultPreview(consume, weaponId, rarity, plus) {
     const levels = consume.map(inst => inst.level);
     let level = 1;
     if (MERGE_LEVEL_MODE === 'average') {
         level = Math.max(1, Math.floor(levels.reduce((sum, value) => sum + value, 0) / Math.max(1, levels.length)));
-    } else if (MERGE_LEVEL_MODE === 'max') {
+    }
+    else if (MERGE_LEVEL_MODE === 'max') {
         level = Math.max(1, ...levels);
     }
     const resultInst = createMergePreviewInstance(weaponId, rarity, plus + 1);
-    const unlocked = Math.min(
-        getWeaponInstanceMaxLevel(resultInst),
-        Math.max(...consume.map(inst => getWeaponInstanceUnlockedMaxLevel(inst)))
-    );
+    const unlocked = Math.min(getWeaponInstanceMaxLevel(resultInst), Math.max(...consume.map(inst => getWeaponInstanceUnlockedMaxLevel(inst))));
     return {
         plus: plus + 1,
         level: Math.min(level, unlocked),
@@ -1242,7 +1242,6 @@ function getMergeResultPreview(consume, weaponId, rarity, plus) {
         softCap: getWeaponInstanceSoftCap(resultInst)
     };
 }
-
 function createMergePreviewInstance(weaponId, rarity, plus) {
     return {
         weaponId,
@@ -1252,7 +1251,6 @@ function createMergePreviewInstance(weaponId, rarity, plus) {
         unlockedMaxLevel: getRarityData(weaponId, rarity).maxLevel + plus * WEAPON_PLUS_MAX_LEVEL_BONUS
     };
 }
-
 function openWeaponMergeConfirm(weaponId, rarity, plus) {
     const group = getWeaponInstanceGroup(weaponId, rarity, plus);
     if (!group || group.instances.length < 3) {
@@ -1308,27 +1306,25 @@ function openWeaponMergeConfirm(weaponId, rarity, plus) {
     modal.classList.add('flex');
     SoundEngine.playUI('click');
 }
-
 function closeWeaponMergeConfirmModal() {
     pendingWeaponMerge = null;
     const modal = document.getElementById('weapon-merge-confirm-modal');
-    if (!modal) return;
+    if (!modal)
+        return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
 }
-
 function executeWeaponMerge() {
     const pending = pendingWeaponMerge;
-    if (!pending) return;
+    if (!pending)
+        return;
     const instances = pending.uids
         .map(uid => (state.weaponInstances || []).find(inst => inst.uid === uid))
         .filter(Boolean);
-    const valid = instances.length === 3 && instances.every(inst =>
-        inst.weaponId === pending.weaponId
+    const valid = instances.length === 3 && instances.every(inst => inst.weaponId === pending.weaponId
         && inst.rarity === pending.rarity
         && inst.plus === pending.plus
-        && !isRailgunWeapon(inst.weaponId)
-    );
+        && !isRailgunWeapon(inst.weaponId));
     if (!valid) {
         closeWeaponMergeConfirmModal();
         showToast('マージ対象が変更されたため中断しました');
@@ -1350,81 +1346,85 @@ function executeWeaponMerge() {
     state.weaponInstances = (state.weaponInstances || []).filter(inst => !uidSet.has(inst.uid));
     state.weaponInstances.push(result);
     // 装備中を消費した場合は、そのスロットをマージ結果で埋め直す。
-    if (typeof replaceConsumedWeaponSlots === 'function') replaceConsumedWeaponSlots(uidSet, result.uid);
-    if (typeof pruneDanglingWeaponSlots === 'function') pruneDanglingWeaponSlots();
+    if (typeof replaceConsumedWeaponSlots === 'function')
+        replaceConsumedWeaponSlots(uidSet, result.uid);
+    if (typeof pruneDanglingWeaponSlots === 'function')
+        pruneDanglingWeaponSlots();
     SoundEngine.playUI('upgrade');
     showToast(`🔧 マージ完了！ ${getWeaponName(result.weaponId, result.rarity)} +${result.plus} (Lv.${result.level})`);
     updateHeaderUI();
     renderWeaponsTab();
     saveGame(true);
 }
-
 // ==========================================================
 // 一括合成
 // ==========================================================
-
 // その武器・レアリティで、3個以上そろっている最小の＋値を探す。
 // マージすると＋値が繰り上がるので、毎回引き直す必要がある。
 function getMergeablePlus(weaponId, rarity) {
-    const groups = getWeaponInstanceGroups().filter(g =>
-        g.weaponId === weaponId && g.rarity === rarity && g.count >= 3 && g.plus < WEAPON_MAX_PLUS
-    );
-    if (!groups.length) return -1;
+    const groups = getWeaponInstanceGroups().filter(g => g.weaponId === weaponId && g.rarity === rarity && g.count >= 3 && g.plus < WEAPON_MAX_PLUS);
+    if (!groups.length)
+        return -1;
     return Math.min(...groups.map(g => g.plus));
 }
-
 // 1グループぶんのマージを、条件を満たす限り繰り返す。
 function mergeGroupRepeatedly(weaponId, rarity) {
     let merged = 0;
     // 暴走しないための上限（＋値の最大段数ぶん）。
     for (let guard = 0; guard <= WEAPON_MAX_PLUS + 1; guard++) {
         const plus = getMergeablePlus(weaponId, rarity);
-        if (plus < 0) break;
+        if (plus < 0)
+            break;
         const group = getWeaponInstanceGroup(weaponId, rarity, plus);
-        if (!group) break;
+        if (!group)
+            break;
         const consume = getMergeConsumeCandidates(group);
-        if (consume.length < 3) break;
+        if (consume.length < 3)
+            break;
         const preview = getMergeResultPreview(consume, weaponId, rarity, plus);
         const result = createWeaponInstance(weaponId, rarity, {
             plus: plus + 1,
             level: preview.level,
             unlockedMaxLevel: preview.unlockedMaxLevel
         });
-        if (!result) break;
+        if (!result)
+            break;
         const uidSet = new Set(consume.map(inst => inst.uid));
         state.weaponInstances = (state.weaponInstances || []).filter(inst => !uidSet.has(inst.uid));
         state.weaponInstances.push(result);
-        if (typeof replaceConsumedWeaponSlots === 'function') replaceConsumedWeaponSlots(uidSet, result.uid);
-        if (typeof pruneDanglingWeaponSlots === 'function') pruneDanglingWeaponSlots();
+        if (typeof replaceConsumedWeaponSlots === 'function')
+            replaceConsumedWeaponSlots(uidSet, result.uid);
+        if (typeof pruneDanglingWeaponSlots === 'function')
+            pruneDanglingWeaponSlots();
         merged++;
     }
     return merged;
 }
-
 // すべての武装・レアリティを対象に、可能なマージを一気に実行する。
 function executeBulkMergeAll() {
     const groups = getWeaponInstanceGroups()
         .filter(g => !isRailgunWeapon(g.weaponId) && g.plus < WEAPON_MAX_PLUS)
-        .sort((a, b) =>
-            WEAPON_RARITY_ORDER.indexOf(a.rarity) - WEAPON_RARITY_ORDER.indexOf(b.rarity)
-            || a.plus - b.plus
-            || getWeaponName(a.weaponId).localeCompare(getWeaponName(b.weaponId), 'ja'));
+        .sort((a, b) => WEAPON_RARITY_ORDER.indexOf(a.rarity) - WEAPON_RARITY_ORDER.indexOf(b.rarity)
+        || a.plus - b.plus
+        || getWeaponName(a.weaponId).localeCompare(getWeaponName(b.weaponId), 'ja'));
     if (!groups.length) {
         showToast('合成できる武装がありません（同条件3個以上）');
         return;
     }
-
     let totalMerged = 0;
     let touchedKinds = 0;
     const seen = new Set();
     groups.forEach(group => {
         const key = `${group.weaponId}|${group.rarity}`;
-        if (seen.has(key)) return;
+        if (seen.has(key))
+            return;
         seen.add(key);
         const merged = mergeGroupRepeatedly(group.weaponId, group.rarity);
-        if (merged > 0) { totalMerged += merged; touchedKinds++; }
+        if (merged > 0) {
+            totalMerged += merged;
+            touchedKinds++;
+        }
     });
-
     if (totalMerged === 0) {
         showToast('合成できる組み合わせがありませんでした');
         return;
@@ -1435,14 +1435,13 @@ function executeBulkMergeAll() {
     renderWeaponsTab();
     saveGame(true);
 }
-
 // ==========================================================
 // レベルアップ・上限突破
 // ==========================================================
-
 function upgradeWeaponInstanceByUid(uid) {
     const inst = (state.weaponInstances || []).find(item => item.uid === uid);
-    if (!inst || isRailgunWeapon(inst.weaponId)) return;
+    if (!inst || isRailgunWeapon(inst.weaponId))
+        return;
     // 熱モード: 元の上限を超える強化は「熱」で行う。
     const baseMax = getWeaponInstanceMaxLevel(inst);
     if (isHeatMode() && inst.level >= baseMax) {
@@ -1485,10 +1484,10 @@ function upgradeWeaponInstanceByUid(uid) {
     renderWeaponsTab();
     saveGame(true);
 }
-
 function unlockWeaponInstanceCap(uid) {
     const inst = (state.weaponInstances || []).find(item => item.uid === uid);
-    if (!inst || isRailgunWeapon(inst.weaponId)) return;
+    if (!inst || isRailgunWeapon(inst.weaponId))
+        return;
     const max = getWeaponInstanceMaxLevel(inst);
     const unlocked = getWeaponInstanceUnlockedMaxLevel(inst);
     if (unlocked >= max) {
@@ -1511,23 +1510,23 @@ function unlockWeaponInstanceCap(uid) {
     renderWeaponsTab();
     saveGame(true);
 }
-
 // ==========================================================
 // 鹵獲機強化モジュール
 // ==========================================================
-
 function applyEscortModuleBonus(stats, bossId) {
-    if (!stats || !bossId) return stats;
+    if (!stats || !bossId)
+        return stats;
     const lv = clampInt((state.escortModuleLevels || {})[bossId], 0, ESCORT_MODULE_MAX_LEVEL, 0);
-    if (lv <= 0) return stats;
+    if (lv <= 0)
+        return stats;
     const mult = 1 + lv * ESCORT_MODULE_PER_LEVEL;
     stats.maxHp = Math.floor(stats.maxHp * mult);
     stats.damage = Math.floor(stats.damage * mult);
     return stats;
 }
-
 function enhanceEscortWithModule(bossId) {
-    if (!state.escortLevels[bossId]) return;
+    if (!state.escortLevels[bossId])
+        return;
     if (!state.escortModuleLevels || typeof state.escortModuleLevels !== 'object') {
         state.escortModuleLevels = {};
     }
@@ -1549,35 +1548,33 @@ function enhanceEscortWithModule(bossId) {
     renderEscortTab();
     saveGame(true);
 }
-
 // ==========================================================
 // セーブ補正・初期化
 // ==========================================================
-
 function normalizeGachaState() {
     if (!state.gachaTickets || typeof state.gachaTickets !== 'object') {
         state.gachaTickets = { normal: 0, rare: 0 };
     }
     state.gachaTickets.normal = toNonNegativeInt(state.gachaTickets.normal);
     state.gachaTickets.rare = toNonNegativeInt(state.gachaTickets.rare);
-
     state.enhanceMaterials = toNonNegativeInt(state.enhanceMaterials);
     state.escortEnhanceModules = toNonNegativeInt(state.escortEnhanceModules);
-
-    if (!['normal', 'rare', 'pickup'].includes(state.gachaSubTab)) state.gachaSubTab = 'normal';
-    if (!['inventory', 'merge'].includes(state.weaponSubTab)) state.weaponSubTab = 'inventory';
-
+    if (!['normal', 'rare', 'pickup'].includes(state.gachaSubTab))
+        state.gachaSubTab = 'normal';
+    if (!['inventory', 'merge'].includes(state.weaponSubTab))
+        state.weaponSubTab = 'inventory';
     if (state.gachaLastResult && typeof state.gachaLastResult === 'object') {
         const type = state.gachaLastResult.type;
         if (!['weapon', 'material', 'escort_module'].includes(type)) {
             state.gachaLastResult = null;
-        } else if (type === 'weapon' && (!WEAPONS[state.gachaLastResult.weaponId] || isRailgunWeapon(state.gachaLastResult.weaponId))) {
+        }
+        else if (type === 'weapon' && (!WEAPONS[state.gachaLastResult.weaponId] || isRailgunWeapon(state.gachaLastResult.weaponId))) {
             state.gachaLastResult = null;
         }
-    } else {
+    }
+    else {
         state.gachaLastResult = null;
     }
-
     if (!state.escortModuleLevels || typeof state.escortModuleLevels !== 'object') {
         state.escortModuleLevels = {};
     }
@@ -1587,18 +1584,22 @@ function normalizeGachaState() {
             return;
         }
         const lv = clampInt(state.escortModuleLevels[bossId], 0, ESCORT_MODULE_MAX_LEVEL, 0);
-        if (lv <= 0) delete state.escortModuleLevels[bossId];
-        else state.escortModuleLevels[bossId] = lv;
+        if (lv <= 0)
+            delete state.escortModuleLevels[bossId];
+        else
+            state.escortModuleLevels[bossId] = lv;
     });
-
     const rawInstances = Array.isArray(state.weaponInstances) ? state.weaponInstances : [];
     let nextUid = Math.max(1, Math.floor(Number(state.weaponNextUid) || 1));
     const seen = new Set();
     const normalized = [];
     rawInstances.forEach(raw => {
-        if (!raw || typeof raw !== 'object') return;
-        if (!WEAPONS[raw.weaponId] || isRailgunWeapon(raw.weaponId)) return;
-        if (!WEAPON_RARITIES[raw.rarity]) return;
+        if (!raw || typeof raw !== 'object')
+            return;
+        if (!WEAPONS[raw.weaponId] || isRailgunWeapon(raw.weaponId))
+            return;
+        if (!WEAPON_RARITIES[raw.rarity])
+            return;
         const plus = clampInt(raw.plus, 0, WEAPON_MAX_PLUS, 0);
         const data = getRarityData(raw.weaponId, raw.rarity);
         const max = data.maxLevel + plus * WEAPON_PLUS_MAX_LEVEL_BONUS;
@@ -1610,7 +1611,8 @@ function normalizeGachaState() {
         let uid = Math.floor(Number(raw.uid));
         if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) {
             uid = nextUid++;
-        } else {
+        }
+        else {
             nextUid = Math.max(nextUid, uid + 1);
         }
         seen.add(uid);
@@ -1626,13 +1628,11 @@ function normalizeGachaState() {
     });
     state.weaponInstances = normalized;
     state.weaponNextUid = nextUid;
-
     if (!state.manufacturerGachaUnlocked || typeof state.manufacturerGachaUnlocked !== 'object') {
         state.manufacturerGachaUnlocked = {};
     }
     syncManufacturerGachaUnlocks();
 }
-
 function initializeGacha() {
     syncManufacturerGachaUnlocks();
     bindGachaBulkHandlers();

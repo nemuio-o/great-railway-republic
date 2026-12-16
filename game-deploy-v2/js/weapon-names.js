@@ -13,7 +13,6 @@
 // ＋値（マージ）では名称を変えない。名称は「種類 × レアリティ」で決まる。
 // レールガンはレアリティ育成の対象外なので、全レアリティで同一名称。
 // ==========================================================
-
 const WEAPON_RARITY_NAMES = {
     mg_vulcan: {
         Common: '重機関銃バルカン',
@@ -73,7 +72,6 @@ const WEAPON_RARITY_NAMES = {
         Mythic: '国連決戦兵器「炎の剣－レプリカ」'
     }
 };
-
 // 製造元ピックアップで排出される Mythic 武装の対応表。
 // 名称テーブル側の Mythic 行と一致していることをテストで担保する。
 const MYTHIC_WEAPONS = {
@@ -84,24 +82,26 @@ const MYTHIC_WEAPONS = {
     missile_malkuth: 'un',
     laser_kether: 'gew'
 };
-
 const RARITY_FALLBACK_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
-
 function getWeaponRarityName(weaponId, rarity) {
-    if (!weaponId) return null;
+    if (!weaponId)
+        return null;
     const table = WEAPON_RARITY_NAMES[weaponId];
-    if (!table) return null;
-    if (rarity && table[rarity]) return table[rarity];
-    if (!rarity) return table.Common || null;
+    if (!table)
+        return null;
+    if (rarity && table[rarity])
+        return table[rarity];
+    if (!rarity)
+        return table.Common || null;
     // 定義の無いレアリティは、下位方向の直近定義へフォールバックする。
     const idx = RARITY_FALLBACK_ORDER.indexOf(rarity);
     for (let i = idx - 1; i >= 0; i--) {
         const name = table[RARITY_FALLBACK_ORDER[i]];
-        if (name) return name;
+        if (name)
+            return name;
     }
     return table.Common || null;
 }
-
 // その武装に Mythic 名称が定義されているか（ピックアップ対象の判定と一致させる）。
 function hasMythicName(weaponId) {
     const table = WEAPON_RARITY_NAMES[weaponId];

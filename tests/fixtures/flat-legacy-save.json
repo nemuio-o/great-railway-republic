@@ -1,0 +1,9 @@
+{
+  "gold": 800,
+  "stage": 3,
+  "currentFactionId": "pol",
+  "clearedFactions": [],
+  "maxReachedStages": { "pol": 3 },
+  "savedAt": "2026-10-01 00:00:00",
+  "seEnabled": false
+}

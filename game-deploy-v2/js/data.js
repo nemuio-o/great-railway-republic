@@ -1,6 +1,4 @@
-
 const SAVE_STORAGE_KEY = 'great_railway_republic_save_v1';
-
 // 天候マスターデータ（デフォルト：曇り）
 const WEATHERS = {
     cloudy: {
@@ -69,13 +67,10 @@ const WEATHERS = {
         weatherBossId: 'wboss_storm'
     }
 };
-
 const SPECIAL_WEATHER_KEYS = ['clear', 'rain', 'snow', 'storm'];
-
 function getCurrentWeather() {
     return WEATHERS[state.weather] || WEATHERS.cloudy;
 }
-
 function rollStageWeather(stageNum, factionId, notifyChange = true) {
     const prevWeather = state.weather || 'cloudy';
     let nextWeather = 'cloudy';
@@ -89,7 +84,6 @@ function rollStageWeather(stageNum, factionId, notifyChange = true) {
         showToast(`${w.icon} 気象変動！戦場の天候が「${w.name}（${w.effectText}）」へ変化しました！`);
     }
 }
-
 function syncWeatherUI() {
     const w = getCurrentWeather();
     const hEl = document.getElementById('ui-weather-header');
@@ -97,7 +91,6 @@ function syncWeatherUI() {
     const iconEl = document.getElementById('ui-weather-icon');
     const nameEl = document.getElementById('ui-weather-name');
     const effEl = document.getElementById('ui-weather-effect');
-
     if (hEl) {
         hEl.textContent = `${w.icon} ${w.name} (${w.effectText})`;
         hEl.className = `${w.textColor} font-bold`;
@@ -105,21 +98,21 @@ function syncWeatherUI() {
     if (bEl) {
         bEl.className = `bg-slate-950/90 backdrop-blur border ${w.borderColor} rounded px-2.5 py-1 text-[11px] shadow-lg flex items-center gap-1.5`;
     }
-    if (iconEl) iconEl.textContent = w.icon;
+    if (iconEl)
+        iconEl.textContent = w.icon;
     if (nameEl) {
         nameEl.textContent = w.name;
         nameEl.className = `font-bold ${w.textColor}`;
     }
-    if (effEl) effEl.textContent = w.effectText;
+    if (effEl)
+        effEl.textContent = w.effectText;
 }
-
 // --- Web Audio API サウンドエフェクト（SE）エンジン ---
 const SoundEngine = {
     ctx: null,
     enabled: true,
     noiseBuffer: null,
     lastFireTime: {},
-
     init() {
         try {
             if (!this.ctx) {
@@ -132,11 +125,12 @@ const SoundEngine = {
             if (this.ctx && this.ctx.state === 'suspended') {
                 this.ctx.resume();
             }
-        } catch (e) {}
+        }
+        catch (e) { }
     },
-
     createNoiseBuffer() {
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         const sampleRate = this.ctx.sampleRate;
         const length = sampleRate * 1.5;
         const buffer = this.ctx.createBuffer(1, length, sampleRate);
@@ -146,60 +140,52 @@ const SoundEngine = {
         }
         this.noiseBuffer = buffer;
     },
-
     playNoise(duration, filterFreq, filterType = 'lowpass', volume = 0.15) {
-        if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+        if (!this.enabled || !this.ctx || !this.noiseBuffer)
+            return;
         const now = this.ctx.currentTime;
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
-
         const filter = this.ctx.createBiquadFilter();
         filter.type = filterType;
         filter.frequency.setValueAtTime(filterFreq, now);
         filter.frequency.exponentialRampToValueAtTime(Math.max(40, filterFreq * 0.2), now + duration);
-
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(volume, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
         src.connect(filter);
         filter.connect(gain);
         gain.connect(this.ctx.destination);
-
         src.start(now);
         src.stop(now + duration);
     },
-
     playTone(type, startFreq, endFreq, duration, volume = 0.1, delay = 0) {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled || !this.ctx)
+            return;
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
         osc.type = type;
         osc.frequency.setValueAtTime(startFreq, now);
         osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-
         gain.gain.setValueAtTime(volume, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-
         osc.start(now);
         osc.stop(now + duration);
     },
-
     playWeaponFire(weaponId) {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
-
+        if (!this.ctx)
+            return;
         const nowMs = performance.now();
         const minGap = weaponId === 'mg_vulcan' ? 75 : 55;
-        if (this.lastFireTime[weaponId] && nowMs - this.lastFireTime[weaponId] < minGap) return;
+        if (this.lastFireTime[weaponId] && nowMs - this.lastFireTime[weaponId] < minGap)
+            return;
         this.lastFireTime[weaponId] = nowMs;
-
         switch (weaponId) {
             case 'railgun_tiphareth':
                 this.playTone('sawtooth', 980, 140, 0.26, 0.11);
@@ -235,12 +221,12 @@ const SoundEngine = {
                 break;
         }
     },
-
     playEnemyExplode(isBoss = false) {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
-
+        if (!this.ctx)
+            return;
         if (isBoss) {
             this.playNoise(0.65, 340, 'lowpass', 0.26);
             this.playTone('sawtooth', 130, 28, 0.6, 0.2);
@@ -252,109 +238,123 @@ const SoundEngine = {
             this.playTone('triangle', 659.25, 659.25, 0.16, 0.11, 0.34);
             this.playTone('triangle', 783.99, 783.99, 0.18, 0.12, 0.46);
             this.playTone('triangle', 1046.5, 1046.5, 0.45, 0.14, 0.58);
-        } else {
+        }
+        else {
             const nowMs = performance.now();
-            if (this.lastFireTime['explode'] && nowMs - this.lastFireTime['explode'] < 50) return;
+            if (this.lastFireTime['explode'] && nowMs - this.lastFireTime['explode'] < 50)
+                return;
             this.lastFireTime['explode'] = nowMs;
             this.playNoise(0.16, 650, 'lowpass', 0.09);
             this.playTone('sine', 140, 42, 0.14, 0.07);
         }
     },
-
     playGrandBossEntrance() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         this.playTone('sawtooth', 95, 42, 0.95, 0.22, 0);
         this.playTone('square', 580, 880, 0.22, 0.13, 0.05);
         this.playTone('square', 580, 880, 0.22, 0.13, 0.32);
         this.playTone('sawtooth', 130.81, 65.41, 0.85, 0.18, 0.15);
         this.playNoise(0.65, 420, 'lowpass', 0.20);
     },
-
     playGrandBossUltimate(style = 'beam') {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         if (style === 'beam') {
             this.playTone('sawtooth', 1400, 110, 0.65, 0.20, 0);
             this.playTone('sine', 2200, 260, 0.60, 0.15, 0.04);
             this.playNoise(0.55, 950, 'bandpass', 0.18);
-        } else if (style === 'missiles') {
+        }
+        else if (style === 'missiles') {
             for (let i = 0; i < 4; i++) {
                 this.playTone('sawtooth', 480, 140, 0.25, 0.12, i * 0.09);
                 this.playNoise(0.28, 520, 'lowpass', 0.15);
             }
-        } else {
+        }
+        else {
             this.playTone('sawtooth', 260, 38, 0.72, 0.22, 0);
             this.playTone('triangle', 840, 95, 0.65, 0.14, 0.05);
             this.playNoise(0.60, 380, 'lowpass', 0.20);
         }
     },
-
     playStageClear() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         this.playTone('triangle', 440, 440, 0.12, 0.09, 0);
         this.playTone('triangle', 554.37, 554.37, 0.12, 0.09, 0.1);
         this.playTone('triangle', 659.25, 659.25, 0.14, 0.1, 0.2);
         this.playTone('triangle', 880, 880, 0.32, 0.12, 0.3);
     },
-
     playTrainDamage() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         const nowMs = performance.now();
-        if (this.lastFireTime['trainHit'] && nowMs - this.lastFireTime['trainHit'] < 120) return;
+        if (this.lastFireTime['trainHit'] && nowMs - this.lastFireTime['trainHit'] < 120)
+            return;
         this.lastFireTime['trainHit'] = nowMs;
         this.playNoise(0.18, 320, 'lowpass', 0.14);
         this.playTone('sawtooth', 95, 35, 0.18, 0.12);
     },
-
     playThunder() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         this.playNoise(0.32, 260, 'lowpass', 0.12);
         this.playTone('sawtooth', 120, 32, 0.28, 0.08);
     },
-
     playBossWarning() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         this.playTone('sawtooth', 520, 780, 0.24, 0.12, 0);
         this.playTone('sawtooth', 520, 780, 0.24, 0.12, 0.32);
         this.playTone('sine', 110, 55, 0.55, 0.16, 0.05);
     },
-
     playFactionEntry() {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         this.playTone('sawtooth', 220, 220, 0.16, 0.08, 0);
         this.playTone('sawtooth', 277.18, 277.18, 0.16, 0.08, 0.12);
         this.playTone('sawtooth', 329.63, 329.63, 0.18, 0.09, 0.24);
         this.playTone('sawtooth', 440, 440, 0.42, 0.11, 0.36);
     },
-
     playUI(type = 'click') {
-        if (!this.enabled) return;
+        if (!this.enabled)
+            return;
         this.init();
-        if (!this.ctx) return;
+        if (!this.ctx)
+            return;
         if (type === 'upgrade') {
             this.playTone('sine', 520, 1040, 0.14, 0.08);
-        } else if (type === 'launch') {
+        }
+        else if (type === 'launch') {
             this.playTone('sawtooth', 180, 540, 0.25, 0.1);
             this.playNoise(0.2, 900, 'bandpass', 0.08);
-        } else {
+        }
+        else {
             this.playTone('sine', 660, 880, 0.06, 0.05);
         }
     }
 };
-
 function toggleSoundEffect() {
     SoundEngine.enabled = !SoundEngine.enabled;
     if (SoundEngine.enabled) {
@@ -365,19 +365,19 @@ function toggleSoundEffect() {
     saveGame(true);
     showToast(SoundEngine.enabled ? '🔊 効果音（SE）を ON にしました' : '🔇 効果音（SE）を OFF にしました');
 }
-
 function updateSoundToggleButton() {
     const btn = document.getElementById('btn-se-toggle');
-    if (!btn) return;
+    if (!btn)
+        return;
     if (SoundEngine.enabled) {
         btn.textContent = '🔊';
         btn.className = 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/60 px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] font-bold transition';
-    } else {
+    }
+    else {
         btn.textContent = '🔇';
         btn.className = 'bg-slate-900 hover:bg-slate-800 text-slate-500 border border-slate-700 px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] font-bold transition';
     }
 }
-
 // 兵装マスターデータ
 const WEAPONS = {
     'railgun_tiphareth': {
@@ -497,7 +497,6 @@ const WEAPONS = {
         desc: '【第3段階・超兵器】国連の禁断技術を転用。全属性に高倍率の焼灼ダメージ。'
     }
 };
-
 // セフィラ（駅員）マスターデータ
 const SEPHIROTH = [
     {
@@ -755,63 +754,64 @@ const SEPHIROTH = [
         }
     }
 ];
-
 let sephirahAutoTimers = {};
 let sephirahCalloutTimer = null;
-
 function triggerSephirahBossKillCallout(enemy) {
     const unlockedPool = SEPHIROTH.filter(s => state.hiredSephiroth.includes(s.id));
-    if (unlockedPool.length === 0) return;
-
+    if (unlockedPool.length === 0)
+        return;
     const chosen = unlockedPool[Math.floor(Math.random() * unlockedPool.length)];
     const quotes = chosen.victoryQuotes || ['「目標撃破を確認した。前進を続けるぞ！」'];
     const line = quotes[Math.floor(Math.random() * quotes.length)];
-
     const box = document.getElementById('sephirah-victory-callout');
     const portraitEl = document.getElementById('sephirah-callout-portrait');
     const nameEl = document.getElementById('sephirah-callout-name');
     const lineEl = document.getElementById('sephirah-callout-line');
-    if (!box || !portraitEl || !nameEl || !lineEl) return;
-
+    if (!box || !portraitEl || !nameEl || !lineEl)
+        return;
     portraitEl.innerHTML = getSephirahPortraitSVG(chosen.id, 'w-12 h-14');
     nameEl.textContent = `${chosen.name} Lv.${state.sephirahLevels[chosen.id] || 1}`;
     lineEl.textContent = line;
-
     box.classList.remove('hidden');
     clearTimeout(sephirahCalloutTimer);
     sephirahCalloutTimer = setTimeout(() => {
         box.classList.add('hidden');
     }, 4200);
 }
-
 function getSephirahPassiveEffects() {
     let atkBonus = 0;
     let goldBonus = 0;
     let slowBonus = 0;
     let critRate = 0;
     let critMult = 1.8;
-
     state.cars.forEach(car => {
-        if (!car.sephirahId) return;
+        if (!car.sephirahId)
+            return;
         const lv = state.sephirahLevels[car.sephirahId] || 1;
         switch (car.sephirahId) {
-            case 'netzach': atkBonus += 0.10 + (lv - 1) * 0.04; break;
-            case 'kether': atkBonus += 0.15 + (lv - 1) * 0.05; break;
-            case 'chesed': goldBonus += 0.18 + (lv - 1) * 0.07; break;
-            case 'malkuth': slowBonus += Math.min(0.45, 0.12 + (lv - 1) * 0.03); break;
+            case 'netzach':
+                atkBonus += 0.10 + (lv - 1) * 0.04;
+                break;
+            case 'kether':
+                atkBonus += 0.15 + (lv - 1) * 0.05;
+                break;
+            case 'chesed':
+                goldBonus += 0.18 + (lv - 1) * 0.07;
+                break;
+            case 'malkuth':
+                slowBonus += Math.min(0.45, 0.12 + (lv - 1) * 0.03);
+                break;
             case 'chokmah':
                 critRate += Math.min(0.65, 0.14 + (lv - 1) * 0.03);
                 critMult = Math.max(critMult, 1.8 + (lv - 1) * 0.15);
                 break;
         }
     });
-
     // 収集アイテムによる会心率・会心ダメージ上乗せ。
     if (typeof getCollectibleBonus === 'function') {
         critRate += getCollectibleBonus('crit');
         critMult += getCollectibleBonus('critDmg');
     }
-
     return {
         atkMult: 1 + atkBonus,
         goldMult: 1 + goldBonus,
@@ -820,20 +820,20 @@ function getSephirahPassiveEffects() {
         critMult
     };
 }
-
 function updateSephirahAutoSkills() {
-    if (!state.inWave) return;
+    if (!state.inWave)
+        return;
     const h = canvas.height || 260;
-
     state.cars.forEach(car => {
-        if (!car.sephirahId) return;
+        if (!car.sephirahId)
+            return;
         const s = SEPHIROTH.find(item => item.id === car.sephirahId);
-        if (!s) return;
-
+        if (!s)
+            return;
         sephirahAutoTimers[s.id] = (sephirahAutoTimers[s.id] || s.autoInterval) - 1;
-        if (sephirahAutoTimers[s.id] > 0) return;
+        if (sephirahAutoTimers[s.id] > 0)
+            return;
         sephirahAutoTimers[s.id] = s.autoInterval;
-
         const lv = state.sephirahLevels[s.id] || 1;
         // 自動スキルの威力は上部・側面のうち高いほうを基準にする。
         const upperStats = getCarEffectiveStats(car, CAR_SLOT_UPPER);
@@ -843,7 +843,6 @@ function updateSephirahAutoSkills() {
         const basePower = carStats ? carStats.damage : Math.max(30, getWeaponDamage('railgun_tiphareth') * 0.5);
         const cx = getCarX(car.index);
         const cy = h * 0.62;
-
         if (s.id === 'yesod') {
             if (state.hp < state.maxHp) {
                 const healRatio = Math.min(0.25, 0.04 + (lv - 1) * 0.012);
@@ -853,18 +852,17 @@ function updateSephirahAutoSkills() {
             }
             return;
         }
-
         const aliveEnemiesAll = enemies.filter(e => e.hp > 0);
-        if (aliveEnemiesAll.length === 0) return;
-
+        if (aliveEnemiesAll.length === 0)
+            return;
         // 自動スキルも射程の制約を受ける。射程外の敵をここで処理してしまうと、
         // 画面外に滞留した敵が自動スキルだけでゆっくり溶け、
         // 「攻撃が届いていないのに勝手にステージが進む」状態になるため。
         const autoRange = carStats ? carStats.range : 480;
         const carXForRange = getCarX(car.index);
         const aliveEnemies = aliveEnemiesAll.filter(e => (e.x - carXForRange) <= autoRange);
-        if (aliveEnemies.length === 0) return;
-
+        if (aliveEnemies.length === 0)
+            return;
         switch (s.id) {
             case 'tiphareth': {
                 const target = aliveEnemies.reduce((a, b) => (b.hp > a.hp ? b : a), aliveEnemies[0]);
@@ -952,20 +950,19 @@ function updateSephirahAutoSkills() {
         }
     });
 }
-
 // セフィラ専用キャラクターポートレート生成
 function getSephirahPortraitSVG(id, sizeClass = 'w-16 h-20', mood = null, altName = null) {
     const configs = {
         tiphareth: { hair: '#568c32', hairDark: '#2f5219', eye: '#e11d48', wink: true, smile: 'smirk', item: 'pipe', bgTop: '#1e293b', bgBot: '#3f3f26', accent: '#f59e0b' },
-        geburah:   { hair: '#dc2626', hairDark: '#7f1d1d', eye: '#fbbf24', wink: false, smile: 'fierce', item: 'sword', bgTop: '#2a0e0e', bgBot: '#451a1a', accent: '#ef4444' },
-        netzach:   { hair: '#10b981', hairDark: '#065f46', eye: '#38bdf8', wink: false, smile: 'grin', item: 'headset', bgTop: '#062c24', bgBot: '#134e4a', accent: '#34d399' },
-        chokmah:   { hair: '#60a5fa', hairDark: '#1e3a8a', eye: '#c084fc', wink: false, smile: 'calm', item: 'monocle', bgTop: '#0f172a', bgBot: '#1e3a8a', accent: '#38bdf8' },
-        hod:       { hair: '#facc15', hairDark: '#a16207', eye: '#2563eb', wink: true, smile: 'grin', item: 'watch', bgTop: '#272009', bgBot: '#423310', accent: '#fde047' },
-        binah:     { hair: '#3730a3', hairDark: '#1e1b4b', eye: '#2dd4bf', wink: false, smile: 'calm', item: 'radar', bgTop: '#091526', bgBot: '#115e59', accent: '#2dd4bf' },
-        yesod:     { hair: '#d97706', hairDark: '#78350f', eye: '#22c55e', wink: false, smile: 'grin', item: 'goggles', bgTop: '#241509', bgBot: '#452710', accent: '#fb923c' },
-        chesed:    { hair: '#f472b6', hairDark: '#9d174d', eye: '#0284c7', wink: false, smile: 'gentle', item: 'emblem', bgTop: '#261020', bgBot: '#4c1d3d', accent: '#f9a8d4' },
-        malkuth:   { hair: '#9333ea', hairDark: '#4c1d95', eye: '#f43f5e', wink: false, smile: 'smirk', item: 'baton', bgTop: '#1e0b36', bgBot: '#3b0764', accent: '#c084fc' },
-        kether:    { hair: '#fef08a', hairDark: '#ca8a04', eye: '#f59e0b', wink: false, smile: 'calm', item: 'crown', bgTop: '#29210a', bgBot: '#524010', accent: '#fef08a' }
+        geburah: { hair: '#dc2626', hairDark: '#7f1d1d', eye: '#fbbf24', wink: false, smile: 'fierce', item: 'sword', bgTop: '#2a0e0e', bgBot: '#451a1a', accent: '#ef4444' },
+        netzach: { hair: '#10b981', hairDark: '#065f46', eye: '#38bdf8', wink: false, smile: 'grin', item: 'headset', bgTop: '#062c24', bgBot: '#134e4a', accent: '#34d399' },
+        chokmah: { hair: '#60a5fa', hairDark: '#1e3a8a', eye: '#c084fc', wink: false, smile: 'calm', item: 'monocle', bgTop: '#0f172a', bgBot: '#1e3a8a', accent: '#38bdf8' },
+        hod: { hair: '#facc15', hairDark: '#a16207', eye: '#2563eb', wink: true, smile: 'grin', item: 'watch', bgTop: '#272009', bgBot: '#423310', accent: '#fde047' },
+        binah: { hair: '#3730a3', hairDark: '#1e1b4b', eye: '#2dd4bf', wink: false, smile: 'calm', item: 'radar', bgTop: '#091526', bgBot: '#115e59', accent: '#2dd4bf' },
+        yesod: { hair: '#d97706', hairDark: '#78350f', eye: '#22c55e', wink: false, smile: 'grin', item: 'goggles', bgTop: '#241509', bgBot: '#452710', accent: '#fb923c' },
+        chesed: { hair: '#f472b6', hairDark: '#9d174d', eye: '#0284c7', wink: false, smile: 'gentle', item: 'emblem', bgTop: '#261020', bgBot: '#4c1d3d', accent: '#f9a8d4' },
+        malkuth: { hair: '#9333ea', hairDark: '#4c1d95', eye: '#f43f5e', wink: false, smile: 'smirk', item: 'baton', bgTop: '#1e0b36', bgBot: '#3b0764', accent: '#c084fc' },
+        kether: { hair: '#fef08a', hairDark: '#ca8a04', eye: '#f59e0b', wink: false, smile: 'calm', item: 'crown', bgTop: '#29210a', bgBot: '#524010', accent: '#fef08a' }
     };
     const c = Object.assign({}, configs[id] || configs.tiphareth);
     // 会話シーンでは表情だけ差し替える（髪・持ち物・背景は同一人物のまま）。
@@ -974,7 +971,6 @@ function getSephirahPortraitSVG(id, sizeClass = 'w-16 h-20', mood = null, altNam
         c.wink = mood === 'smirk';
     }
     const uid = `sep_${id}_${Math.random().toString(36).slice(2, 6)}`;
-
     const eyesHtml = c.wink
         ? `<path d="M 42 52 Q 46 49 50 52" stroke="#271a12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
            <ellipse cx="62" cy="52" rx="4.2" ry="3.2" fill="#fff"/>
@@ -987,13 +983,11 @@ function getSephirahPortraitSVG(id, sizeClass = 'w-16 h-20', mood = null, altNam
            <ellipse cx="61" cy="52" rx="4" ry="3" fill="#fff"/>
            <circle cx="61.5" cy="52" r="2.4" fill="${c.eye}"/>
            <circle cx="62.2" cy="51" r="0.8" fill="#fff"/>`;
-
     const mouthHtml = c.smile === 'smirk'
         ? `<path d="M 49 62 Q 52 64 54 62 Q 56 64 59 61" stroke="#5c2b1e" stroke-width="1.5" fill="none" stroke-linecap="round"/>`
         : c.smile === 'fierce'
-        ? `<path d="M 49 63 L 58 61" stroke="#5c2b1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
-        : `<path d="M 49 61 Q 54 65 59 61" stroke="#5c2b1e" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
-
+            ? `<path d="M 49 63 L 58 61" stroke="#5c2b1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+            : `<path d="M 49 61 Q 54 65 59 61" stroke="#5c2b1e" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
     let extraHtml = '';
     if (c.item === 'pipe') {
         extraHtml = `
@@ -1002,18 +996,22 @@ function getSephirahPortraitSVG(id, sizeClass = 'w-16 h-20', mood = null, altNam
             <path d="M 36 66 C 24 58 14 48 22 36 C 28 28 16 20 8 24" stroke="rgba(241,245,249,0.45)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
             <ellipse cx="42" cy="80" rx="5.5" ry="4.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
         `;
-    } else if (c.item === 'monocle') {
+    }
+    else if (c.item === 'monocle') {
         extraHtml = `<circle cx="61" cy="52" r="6" fill="none" stroke="#fbbf24" stroke-width="1.2"/><path d="M 67 52 Q 70 62 66 72" stroke="#fbbf24" stroke-width="0.8" fill="none"/>`;
-    } else if (c.item === 'goggles') {
+    }
+    else if (c.item === 'goggles') {
         extraHtml = `<rect x="37" y="34" width="14" height="7" rx="2" fill="#38bdf8" stroke="#d97706" stroke-width="1.5"/><rect x="55" y="34" width="14" height="7" rx="2" fill="#38bdf8" stroke="#d97706" stroke-width="1.5"/>`;
-    } else if (c.item === 'sword') {
+    }
+    else if (c.item === 'sword') {
         extraHtml = `<path d="M 28 98 L 36 74" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><path d="M 31 76 L 41 79" stroke="#fbbf24" stroke-width="2.5"/>`;
-    } else if (c.item === 'watch') {
+    }
+    else if (c.item === 'watch') {
         extraHtml = `<circle cx="36" cy="79" r="5" fill="#fde047" stroke="#b45309" stroke-width="1.2"/><path d="M 36 74 Q 44 68 48 76" stroke="#fde047" stroke-width="0.9" fill="none"/>`;
-    } else if (c.item === 'crown') {
+    }
+    else if (c.item === 'crown') {
         extraHtml = `<path d="M 45 22 L 49 16 L 54 21 L 59 16 L 63 22 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>`;
     }
-
     return `
     <div class="${sizeClass} rounded-lg overflow-hidden border border-amber-500/60 shadow-inner flex-shrink-0 bg-slate-950 relative">
         <svg viewBox="0 0 100 115" class="w-full h-full block">
@@ -1059,7 +1057,6 @@ function getSephirahPortraitSVG(id, sizeClass = 'w-16 h-20', mood = null, altNam
         </svg>
     </div>`;
 }
-
 // 敵ユニットテンプレート（通常敵＋勢力ボス46種＋天候特殊ボス4種）
 const ENEMY_TYPES = {
     infantry: { id: 'infantry', name: '機械化歩兵部隊', attr: 'LAND', hp: 210, speed: 1.05, reward: 16, damage: 18, color: '#a3e635', radius: 11 },
@@ -1067,117 +1064,96 @@ const ENEMY_TYPES = {
     jet: { id: 'jet', name: '制空戦闘攻撃機', attr: 'AIR', hp: 290, speed: 1.75, reward: 22, damage: 24, color: '#38bdf8', radius: 13 },
     gunship: { id: 'gunship', name: '重武装攻撃ヘリ', attr: 'AIR', hp: 540, speed: 1.15, reward: 28, damage: 32, color: '#0284c7', radius: 15 },
     destroyer: { id: 'destroyer', name: '沿海域駆逐艦', attr: 'SEA', hp: 880, speed: 0.72, reward: 36, damage: 45, color: '#2dd4bf', radius: 18 },
-
     // 天候特殊ボス（4種）
     wboss_clear: { id: 'wboss_clear', name: '【天候ボス】灼熱の太陽機神・ヘリオス', attr: 'AIR', hp: 3780, speed: 0.34, reward: 320, damage: 117, color: '#fbbf24', radius: 38, isBoss: true, isWeatherBoss: true, weatherKey: 'clear' },
-    wboss_rain:  { id: 'wboss_rain',  name: '【天候ボス】豪雨の深海巨獣・レヴィアタン', attr: 'SEA', hp: 4140, speed: 0.32, reward: 340, damage: 126, color: '#38bdf8', radius: 40, isBoss: true, isWeatherBoss: true, weatherKey: 'rain' },
-    wboss_snow:  { id: 'wboss_snow',  name: '【天候ボス】氷結の白銀機竜・フェンリル', attr: 'LAND', hp: 4050, speed: 0.36, reward: 340, damage: 122, color: '#67e8f9', radius: 38, isBoss: true, isWeatherBoss: true, weatherKey: 'snow' },
+    wboss_rain: { id: 'wboss_rain', name: '【天候ボス】豪雨の深海巨獣・レヴィアタン', attr: 'SEA', hp: 4140, speed: 0.32, reward: 340, damage: 126, color: '#38bdf8', radius: 40, isBoss: true, isWeatherBoss: true, weatherKey: 'rain' },
+    wboss_snow: { id: 'wboss_snow', name: '【天候ボス】氷結の白銀機竜・フェンリル', attr: 'LAND', hp: 4050, speed: 0.36, reward: 340, damage: 122, color: '#67e8f9', radius: 38, isBoss: true, isWeatherBoss: true, weatherKey: 'snow' },
     wboss_storm: { id: 'wboss_storm', name: '【天候ボス】雷嵐の天空裁定者・インドラ', attr: 'AIR', hp: 4500, speed: 0.35, reward: 380, damage: 140, color: '#c084fc', radius: 42, isBoss: true, isWeatherBoss: true, weatherKey: 'storm' },
-
     pol_mid: { id: 'pol_mid', name: '【中ボス】機動隊重装放水戦車ライオット', attr: 'LAND', hp: 1215, speed: 0.44, reward: 95, damage: 43, color: '#38bdf8', radius: 28, isBoss: true },
     pol_final: { id: 'pol_final', name: '【大ボス】国連治安維持司令・ケルベロス', attr: 'LAND', hp: 2880, speed: 0.36, reward: 260, damage: 86, color: '#60a5fa', radius: 36, isBoss: true, isGrandBoss: true },
-
     un_mid: { id: 'un_mid', name: '【中ボス】陸上巡洋戦艦ベヒーモス', attr: 'LAND', hp: 3960, speed: 0.38, reward: 180, damage: 126, color: '#f97316', radius: 32, isBoss: true },
     un_n10: { id: 'un_n10', name: '【ネームド】空母機動艦隊司令・提督ネルソン', attr: 'SEA', hp: 9450, speed: 0.34, reward: 400, damage: 207, color: '#14b8a6', radius: 38, isBoss: true },
     un_n20: { id: 'un_n20', name: '【ネームド】天空の覇者・ヴァルキュリア隊長', attr: 'AIR', hp: 16650, speed: 0.48, reward: 720, damage: 306, color: '#60a5fa', radius: 34, isBoss: true },
     un_final: { id: 'un_final', name: '【大ボス】国連軌道防衛総司令・メタトロン', attr: 'AIR', hp: 27600, speed: 0.28, reward: 1800, damage: 522, color: '#f43f5e', radius: 44, isBoss: true, isGrandBoss: true },
-
     usa_mid: { id: 'usa_mid', name: '【中ボス】M1X2 エイブラムス・タイタン', attr: 'LAND', hp: 5040, speed: 0.42, reward: 220, damage: 144, color: '#3b82f6', radius: 32, isBoss: true },
     usa_n10: { id: 'usa_n10', name: '【ネームド】超原子力空母ルーズベルト', attr: 'SEA', hp: 11250, speed: 0.34, reward: 480, damage: 225, color: '#2563eb', radius: 40, isBoss: true },
     usa_n20: { id: 'usa_n20', name: '【ネームド】ステルス戦略爆撃機 B-21X', attr: 'AIR', hp: 19800, speed: 0.52, reward: 850, damage: 324, color: '#60a5fa', radius: 36, isBoss: true },
     usa_final: { id: 'usa_final', name: '【大ボス】自由の軌道決戦要塞・リバティプライム', attr: 'LAND', hp: 48600, speed: 0.26, reward: 2200, damage: 558, color: '#ef4444', radius: 46, isBoss: true, isGrandBoss: true },
-
     chn_mid: { id: 'chn_mid', name: '【中ボス】99式改・炎龍重戦車', attr: 'LAND', hp: 5850, speed: 0.4, reward: 270, damage: 158, color: '#dc2626', radius: 32, isBoss: true },
     chn_n10: { id: 'chn_n10', name: '【ネームド】電磁カタパルト巨艦・遼寧改', attr: 'SEA', hp: 12780, speed: 0.34, reward: 580, damage: 252, color: '#ef4444', radius: 40, isBoss: true },
     chn_n20: { id: 'chn_n20', name: '【ネームド】極超音速戦略機・神龍（シェンロン）', attr: 'AIR', hp: 22950, speed: 0.56, reward: 980, damage: 360, color: '#f59e0b', radius: 36, isBoss: true },
     chn_final: { id: 'chn_final', name: '【大ボス】大陸横断軌道レールガン・天帝', attr: 'LAND', hp: 57600, speed: 0.24, reward: 2600, damage: 612, color: '#fbbf24', radius: 46, isBoss: true, isGrandBoss: true },
-
     isl_mid: { id: 'isl_mid', name: '【中ボス】砂漠の重機動要塞・イフリート', attr: 'LAND', hp: 6660, speed: 0.45, reward: 310, damage: 171, color: '#10b981', radius: 32, isBoss: true },
     isl_n10: { id: 'isl_n10', name: '【ネームド】紅海艦隊総旗艦・サラディン', attr: 'SEA', hp: 14400, speed: 0.36, reward: 660, damage: 270, color: '#059669', radius: 40, isBoss: true },
     isl_n20: { id: 'isl_n20', name: '【ネームド】砂塵の巨鳥・ロック鳥重爆撃機', attr: 'AIR', hp: 25650, speed: 0.5, reward: 1100, damage: 387, color: '#fbbf24', radius: 38, isBoss: true },
     isl_final: { id: 'isl_final', name: '【大ボス】黄金の空中宮殿・バビロン・コア', attr: 'AIR', hp: 67500, speed: 0.26, reward: 3200, damage: 666, color: '#f59e0b', radius: 48, isBoss: true, isGrandBoss: true },
-
     rus_mid: { id: 'rus_mid', name: '【中ボス】超重自走列車砲・ドーラ改', attr: 'LAND', hp: 7920, speed: 0.36, reward: 380, damage: 189, color: '#94a3b8', radius: 34, isBoss: true },
     rus_n10: { id: 'rus_n10', name: '【ネームド】重原子力巡洋戦艦・ピョートル大帝', attr: 'SEA', hp: 16650, speed: 0.32, reward: 780, damage: 297, color: '#38bdf8', radius: 40, isBoss: true },
     rus_n20: { id: 'rus_n20', name: '【ネームド】超重戦略爆撃機・ツァーリ', attr: 'AIR', hp: 28800, speed: 0.46, reward: 1300, damage: 432, color: '#e2e8f0', radius: 38, isBoss: true },
     rus_final: { id: 'rus_final', name: '【大ボス】冬将軍・氷結軌道要塞モローズ', attr: 'AIR', hp: 77400, speed: 0.24, reward: 3800, damage: 738, color: '#7dd3fc', radius: 48, isBoss: true, isGrandBoss: true },
-
     eu_mid: { id: 'eu_mid', name: '【中ボス】レオパルト3X・パラディン', attr: 'LAND', hp: 9180, speed: 0.44, reward: 450, damage: 216, color: '#6366f1', radius: 34, isBoss: true },
     eu_n10: { id: 'eu_n10', name: '【ネームド】超大型強襲揚陸艦・シャルルマーニュ', attr: 'SEA', hp: 19350, speed: 0.34, reward: 920, damage: 333, color: '#818cf8', radius: 42, isBoss: true },
     eu_n20: { id: 'eu_n20', name: '【ネームド】成層圏迎撃機・エクスカリバー', attr: 'AIR', hp: 33300, speed: 0.58, reward: 1500, damage: 468, color: '#c084fc', radius: 38, isBoss: true },
     eu_final: { id: 'eu_final', name: '【大ボス】円卓軌道防衛システム・アーサー王', attr: 'AIR', hp: 94500, speed: 0.28, reward: 4500, damage: 855, color: '#fbbf24', radius: 50, isBoss: true, isGrandBoss: true },
-
     ter_mid: { id: 'ter_mid', name: '【中ボス】軌道降下重機甲・ガイア・タイタン', attr: 'LAND', hp: 12150, speed: 0.45, reward: 580, damage: 261, color: '#22d3ee', radius: 36, isBoss: true },
     ter_n10: { id: 'ter_n10', name: '【ネームド】成層圏浮遊戦艦・テラ・インヴィクタ', attr: 'SEA', hp: 25200, speed: 0.35, reward: 1200, damage: 396, color: '#06b6d4', radius: 44, isBoss: true },
     ter_n20: { id: 'ter_n20', name: '【ネームド】恒星間迎撃機・アストラル・セイバー', attr: 'AIR', hp: 43200, speed: 0.62, reward: 1950, damage: 549, color: '#67e8f9', radius: 40, isBoss: true },
     ter_final: { id: 'ter_final', name: '【大ボス】地球惑星連邦最高防衛中枢・ユグドラシル', attr: 'AIR', hp: 130500, speed: 0.28, reward: 6000, damage: 1035, color: '#34d399', radius: 52, isBoss: true, isGrandBoss: true },
-
     // 世界企業連合
     corp_mid: { id: 'corp_mid', name: '【中ボス】民間警備自律重機・タイタンPM-9', attr: 'LAND', hp: 16650, speed: 0.48, reward: 780, damage: 324, color: '#eab308', radius: 36, isBoss: true },
     corp_n10: { id: 'corp_n10', name: '【ネームド】海上データセンター巨艦・ネオ・アトランティス', attr: 'SEA', hp: 34200, speed: 0.36, reward: 1650, damage: 495, color: '#f59e0b', radius: 44, isBoss: true },
     corp_n20: { id: 'corp_n20', name: '【ネームド】成層圏アルゴリズム衛星・オラクルX', attr: 'AIR', hp: 58500, speed: 0.64, reward: 2600, damage: 684, color: '#fde047', radius: 42, isBoss: true },
     corp_final: { id: 'corp_final', name: '【大ボス】世界企業連合最高取締役AI・クロノスCEO', attr: 'AIR', hp: 175500, speed: 0.30, reward: 8200, damage: 1305, color: '#fbbf24', radius: 54, isBoss: true, isGrandBoss: true },
-
     // Gewinner（企業連合と同時に出現する過激テロリスト組織）
     gew_mid: { id: 'gew_mid', name: '【中ボス】ゲヴィナー爆装自走列車・ファントム', attr: 'LAND', hp: 18450, speed: 0.52, reward: 860, damage: 369, color: '#f43f5e', radius: 36, isBoss: true },
     gew_n10: { id: 'gew_n10', name: '【ネームド】深海隠密強襲潜航艦・リヴァイアサン黒', attr: 'SEA', hp: 37800, speed: 0.40, reward: 1850, damage: 558, color: '#e11d48', radius: 44, isBoss: true },
     gew_n20: { id: 'gew_n20', name: '【ネームド】成層圏ジャミング母艦・イクリプス', attr: 'AIR', hp: 64800, speed: 0.66, reward: 2900, damage: 765, color: '#fb7185', radius: 42, isBoss: true },
     gew_final: { id: 'gew_final', name: '【大ボス】Gewinner最高指導者・黒衣のヴィクター', attr: 'LAND', hp: 198000, speed: 0.34, reward: 9500, damage: 1485, color: '#ef4444', radius: 54, isBoss: true, isGrandBoss: true },
-
     // Gewinner南極基地（全ビーコンキー所持で解放）
     ant_mid: { id: 'ant_mid', name: '【中ボス】南極氷床掘削重機・ヨルムンガンド', attr: 'LAND', hp: 25200, speed: 0.50, reward: 1200, damage: 468, color: '#38bdf8', radius: 38, isBoss: true },
     ant_n10: { id: 'ant_n10', name: '【ネームド】氷海砕氷核ミサイル艦・ニヴルヘイム', attr: 'SEA', hp: 52200, speed: 0.38, reward: 2500, damage: 711, color: '#0284c7', radius: 46, isBoss: true },
     ant_n20: { id: 'ant_n20', name: '【ネームド】極光次元干渉機・ラグナロク・ゼロ', attr: 'AIR', hp: 86400, speed: 0.68, reward: 3900, damage: 972, color: '#818cf8', radius: 44, isBoss: true },
     ant_final: { id: 'ant_final', name: '【大ボス】南極次元ゲート守護神・アポフィスΩ', attr: 'AIR', hp: 261000, speed: 0.32, reward: 13000, damage: 1890, color: '#c084fc', radius: 58, isBoss: true, isGrandBoss: true },
-
     // 南米方面軍（地球連邦防衛軍）
     saf_mid: { id: 'saf_mid', name: '【中ボス】陸上巡洋艦サン・マルティン', attr: 'LAND', hp: 31500, speed: 0.28, reward: 1400, damage: 540, color: '#727c45', radius: 42, isBoss: true },
     saf_n10: { id: 'saf_n10', name: '【ネームド】陸上戦艦3番艦リベルタドール', attr: 'LAND', hp: 64800, speed: 0.26, reward: 2800, damage: 828, color: '#9b914b', radius: 44, isBoss: true },
     saf_n20: { id: 'saf_n20', name: '【ネームド】陸上戦艦2番艦コンキスタドール', attr: 'LAND', hp: 106200, speed: 0.25, reward: 4300, damage: 1116, color: '#8c7040', radius: 47, isBoss: true },
     saf_final: { id: 'saf_final', name: '【大ボス】陸上戦艦1番艦インデペンデンシア', attr: 'LAND', hp: 324000, speed: 0.24, reward: 15500, damage: 2160, color: '#555e35', radius: 50, isBoss: true, isGrandBoss: true },
-
     // 新勢力：暗黒世界最初の勢力「Gewinnerビーコン基地」
     gwb_mid: { id: 'gwb_mid', name: '【暗黒中ボス】反転次元哨戒戦車・タナトス', attr: 'LAND', hp: 31500, speed: 0.52, reward: 1550, damage: 576, color: '#f43f5e', radius: 38, isBoss: true },
     gwb_n10: { id: 'gwb_n10', name: '【暗黒ネームド】黒海次元潜航母艦・エレボス', attr: 'SEA', hp: 64800, speed: 0.40, reward: 3100, damage: 864, color: '#a855f7', radius: 46, isBoss: true },
     gwb_n20: { id: 'gwb_n20', name: '【暗黒ネームド】異次元ビーコン防衛衛星・アザトース', attr: 'AIR', hp: 106200, speed: 0.68, reward: 4800, damage: 1188, color: '#e879f9', radius: 44, isBoss: true },
     gwb_final: { id: 'gwb_final', name: '【暗黒大ボス】Gewinnerビーコン基地総司令・暗黒卿ヴィクターΩ', attr: 'AIR', hp: 324000, speed: 0.34, reward: 16500, damage: 2250, color: '#f43f5e', radius: 58, isBoss: true, isGrandBoss: true },
-
     // 暗黒世界・クリフォト中枢
     drk_mid: { id: 'drk_mid', name: '【暗黒中ボス】深淵の黒鉄装甲獣・ベヒモス・オルタ', attr: 'LAND', hp: 43200, speed: 0.54, reward: 2200, damage: 792, color: '#a855f7', radius: 40, isBoss: true },
     drk_n10: { id: 'drk_n10', name: '【暗黒ネームド】虚無海溝の魔艦・カオス・アビス', attr: 'SEA', hp: 88200, speed: 0.42, reward: 4300, damage: 1170, color: '#9333ea', radius: 48, isBoss: true },
     drk_n20: { id: 'drk_n20', name: '【暗黒ネームド】堕天の黒翼熾天使・ルシファー・ノワール', attr: 'AIR', hp: 148500, speed: 0.72, reward: 6600, damage: 1602, color: '#e879f9', radius: 46, isBoss: true },
     drk_final: { id: 'drk_final', name: '【暗黒大ボス】暗黒世界統治神・クリフォトの王', attr: 'AIR', hp: 324000, speed: 0.35, reward: 24000, damage: 3060, color: '#f43f5e', radius: 60, isBoss: true, isGrandBoss: true },
-
     // ===== アメリカ大西洋艦隊 (atl) =====
     atl_mid: { id: 'atl_mid', name: '【中ボス】原子力潜水艦 USS ネプチューン', attr: 'SEA', hp: 1800, speed: 0.34, reward: 420, damage: 48, color: '#164e63', radius: 35, isBoss: true },
     atl_n10: { id: 'atl_n10', name: '【ネームド】巨大原子力重巡洋艦 USS アトラス', attr: 'SEA', hp: 2600, speed: 0.27, reward: 620, damage: 60, color: '#334155', radius: 44, isBoss: true },
     atl_n20: { id: 'atl_n20', name: '【ネームド】巨大原子力空母 USS コンステレーション', attr: 'SEA', hp: 3500, speed: 0.24, reward: 850, damage: 70, color: '#1e3a8a', radius: 48, isBoss: true },
     atl_final: { id: 'atl_final', name: '【大ボス】原子力海中要塞 USS リヴァイアサン', attr: 'SEA', hp: 4800, speed: 0.20, reward: 1300, damage: 85, color: '#0c4a6e', radius: 50, isBoss: true, isGrandBoss: true },
-
     // ===== 第二次ヨーロッパ神聖帝国 (seh) =====
     seh_mid: { id: 'seh_mid', name: '【中ボス】黒鋼要塞戦車「ヴァルハイト」', attr: 'LAND', hp: 18500, speed: 0.28, reward: 5200, damage: 430, color: '#202b3a', radius: 34, isBoss: true },
     seh_n10: { id: 'seh_n10', name: '【ネームド】帝国機動要塞戦車「グロース・カイザー」', attr: 'LAND', hp: 28500, speed: 0.24, reward: 8200, damage: 620, color: '#111827', radius: 42, isBoss: true },
     seh_n20: { id: 'seh_n20', name: '【ネームド】黒翼戦略爆撃機「アーベントシュテルン」', attr: 'AIR', hp: 31000, speed: 0.42, reward: 9000, damage: 650, color: '#172033', radius: 40, isBoss: true },
     seh_final: { id: 'seh_final', name: '【大ボス】天空機動皇都「ノイエ・ヒンメルブルク」', attr: 'AIR', hp: 324000, speed: 0.26, reward: 16000, damage: 950, color: '#0b1220', radius: 50, isBoss: true, isGrandBoss: true },
-
     // ===== アフリカ諸国連合 (afn) =====
     afn_mid: { id: 'afn_mid', name: '【中ボス】砂漠迷彩重戦車・サハラ・ガーディアン', attr: 'LAND', hp: 1450, speed: 0.34, reward: 460, damage: 38, color: '#a8843d', radius: 34, isBoss: true },
     afn_n10: { id: 'afn_n10', name: '【ネームド】砂嵐突破重戦車・サンドストーム・レックス', attr: 'LAND', hp: 2250, speed: 0.31, reward: 720, damage: 58, color: '#c49a45', radius: 39, isBoss: true },
     afn_n20: { id: 'afn_n20', name: '【ネームド】多脚式超長距離重砲兵器・バアル・シージウォーカー', attr: 'LAND', hp: 3150, speed: 0.27, reward: 980, damage: 76, color: '#8b7650', radius: 43, isBoss: true },
     afn_final: { id: 'afn_final', name: '【大ボス】地中潜航型巨大蛇行兵器・アペプ・アンダーデューン', attr: 'LAND', hp: 4400, speed: 0.24, reward: 1450, damage: 96, color: '#66502d', radius: 50, isBoss: true, isGrandBoss: true },
-
     // ===== 暗黒帝国石油採掘プラント基地 (dpf) =====
     dpf_mid: { id: 'dpf_mid', name: '【中ボス】ディーゼル重装甲戦車・ブラック・タール', attr: 'LAND', hp: 1550, speed: 0.32, reward: 480, damage: 42, color: '#78350f', radius: 35, isBoss: true },
     dpf_n10: { id: 'dpf_n10', name: '【ネームド】超重ディーゼル突破戦車・ヘルファイア・ドーザー', attr: 'LAND', hp: 2350, speed: 0.28, reward: 760, damage: 62, color: '#92400e', radius: 40, isBoss: true },
     dpf_n20: { id: 'dpf_n20', name: '【ネームド】多発ディーゼル重爆撃機・ナイトメア・ハウラー', attr: 'AIR', hp: 2850, speed: 0.38, reward: 940, damage: 72, color: '#52525b', radius: 42, isBoss: true },
     dpf_final: { id: 'dpf_final', name: '【大ボス】超大型ディーゼル採掘機動要塞・アビス・デリック', attr: 'LAND', hp: 324000, speed: 0.22, reward: 1550, damage: 102, color: '#292524', radius: 52, isBoss: true, isGrandBoss: true },
-
     // ===== 国際連合世界高速道路オーシャンハイウェイ (ohw) =====
     ohw_mid: { id: 'ohw_mid', name: '【中ボス】異界国連海軍・重巡洋艦アトランティス', attr: 'SEA', hp: 50400, speed: 0.46, reward: 2500, damage: 900, color: '#14b8a6', radius: 42, isBoss: true },
     ohw_n10: { id: 'ohw_n10', name: '【ネームド】異界国連海軍総旗艦・超大型航空母艦ブルー・ホライゾン', attr: 'SEA', hp: 108000, speed: 0.42, reward: 5200, damage: 1350, color: '#0ea5e9', radius: 48, isBoss: true },
     ohw_n20: { id: 'ohw_n20', name: '【ネームド】異界国連空軍・高高度戦略迎撃機セラフィム・ランサー', attr: 'AIR', hp: 186000, speed: 0.72, reward: 8500, damage: 1920, color: '#60a5fa', radius: 46, isBoss: true },
     ohw_final: { id: 'ohw_final', name: '【大ボス】異界国連空軍最高司令・超大型空中戦略要塞アストラル・ノア', attr: 'AIR', hp: 324000, speed: 0.38, reward: 28000, damage: 3600, color: '#22d3ee', radius: 62, isBoss: true, isGrandBoss: true },
-
     // ===== 追加勢力（第2弾）=====
     // 難易度は globalStageOffset で与えるため、基礎HPは同格帯（現実=南極相当 / 暗黒=標準）に揃えて
     // 「各勢力 +30 で約×10」の等比を保つ。
@@ -1185,42 +1161,34 @@ const ENEMY_TYPES = {
     nsw_n10: { id: 'nsw_n10', name: '【ネームド】森林伐採機「ヴェンダー」', attr: 'LAND', hp: 52200, speed: 0.32, reward: 8500, damage: 711, color: '#8c8060', radius: 40, isBoss: true },
     nsw_n20: { id: 'nsw_n20', name: '【ネームド】スーパー列車砲「カイザーウルシアス」', attr: 'LAND', hp: 86400, speed: 0.24, reward: 11500, damage: 972, color: '#686d70', radius: 45, isBoss: true },
     nsw_final: { id: 'nsw_final', name: '【大ボス】鋼鉄飛行戦艦「ゲルマニカ」', attr: 'AIR', hp: 261000, speed: 0.28, reward: 21500, damage: 1890, color: '#42494e', radius: 50, isBoss: true, isGrandBoss: true },
-
     nor_mid: { id: 'nor_mid', name: '【中ボス】八脚式重装甲戦車・スレイプニル', attr: 'LAND', hp: 25200, speed: 0.36, reward: 4600, damage: 468, color: '#31566b', radius: 34, isBoss: true },
     nor_n10: { id: 'nor_n10', name: '【ネームド】竜首型超大型戦艦・ヨルムンガンド', attr: 'SEA', hp: 52200, speed: 0.30, reward: 8200, damage: 711, color: '#164e63', radius: 40, isBoss: true },
     nor_n20: { id: 'nor_n20', name: '【ネームド】神槍型航空戦闘要塞・グングニル', attr: 'AIR', hp: 86400, speed: 0.48, reward: 10800, damage: 972, color: '#475569', radius: 42, isBoss: true },
     nor_final: { id: 'nor_final', name: '【大ボス】終末神獣型陸上戦艦・フェンリル', attr: 'LAND', hp: 261000, speed: 0.27, reward: 20500, damage: 1890, color: '#172b3d', radius: 50, isBoss: true, isGrandBoss: true },
-
     inca_mid: { id: 'inca_mid', name: '【中ボス】インカ神殿', attr: 'LAND', hp: 25200, speed: 0.26, reward: 4900, damage: 468, color: '#9b9070', radius: 36, isBoss: true },
     inca_n10: { id: 'inca_n10', name: '【ネームド】ウミガメ', attr: 'LAND', hp: 52200, speed: 0.30, reward: 8700, damage: 711, color: '#487344', radius: 40, isBoss: true },
     inca_n20: { id: 'inca_n20', name: '【ネームド】巨大投石器', attr: 'LAND', hp: 86400, speed: 0.25, reward: 11800, damage: 972, color: '#80603d', radius: 45, isBoss: true },
     inca_final: { id: 'inca_final', name: '【大ボス】自走イリャパ像', attr: 'LAND', hp: 261000, speed: 0.28, reward: 22000, damage: 1890, color: '#a99b70', radius: 50, isBoss: true, isGrandBoss: true },
-
     gbr_mid: { id: 'gbr_mid', name: '【中ボス】超重菱形戦車・マークX', attr: 'LAND', hp: 25200, speed: 0.36, reward: 4600, damage: 468, color: '#39443e', radius: 34, isBoss: true },
     gbr_n10: { id: 'gbr_n10', name: '【ネームド】超弩級戦艦・ドレッドノート', attr: 'SEA', hp: 52200, speed: 0.30, reward: 8200, damage: 711, color: '#465361', radius: 40, isBoss: true },
     gbr_n20: { id: 'gbr_n20', name: '【ネームド】巨大空中戦艦・ランカスター', attr: 'AIR', hp: 86400, speed: 0.48, reward: 10800, damage: 972, color: '#35483d', radius: 42, isBoss: true },
     gbr_final: { id: 'gbr_final', name: '【大ボス】王立超巨大海上要塞・ブリタニア', attr: 'SEA', hp: 261000, speed: 0.27, reward: 20500, damage: 1890, color: '#283746', radius: 50, isBoss: true, isGrandBoss: true },
-
     qlpo_mid: { id: 'qlpo_mid', name: '【中ボス】禁軍重戦車「ガマリエル」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5200, damage: 576, color: '#30243e', radius: 34, isBoss: true },
     qlpo_n10: { id: 'qlpo_n10', name: '【ネームド】禁軍超重戦車「ゴラカブ」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9200, damage: 864, color: '#3c263d', radius: 42, isBoss: true },
     qlpo_n20: { id: 'qlpo_n20', name: '【ネームド】禁軍超大型航空戦艦「アアラブ・ザラク」', attr: 'AIR', hp: 106200, speed: 0.46, reward: 12000, damage: 1188, color: '#33264a', radius: 44, isBoss: true },
     qlpo_final: { id: 'qlpo_final', name: '【大ボス】禁軍陸上戦艦空母「タウミエル」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23000, damage: 3060, color: '#292037', radius: 50, isBoss: true, isGrandBoss: true },
-
     ssu_mid: { id: 'ssu_mid', name: '【中ボス】重戦車「IS-12 スターリン」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5400, damage: 576, color: '#46533a', radius: 34, isBoss: true },
     ssu_n10: { id: 'ssu_n10', name: '【ネームド】超重陸上戦艦「オブイェークト999」', attr: 'LAND', hp: 64800, speed: 0.25, reward: 9500, damage: 864, color: '#35432e', radius: 42, isBoss: true },
     ssu_n20: { id: 'ssu_n20', name: '【ネームド】超大型航空戦艦「ツァーリ・ボンバ」', attr: 'AIR', hp: 106200, speed: 0.43, reward: 12500, damage: 1188, color: '#657066', radius: 44, isBoss: true },
     ssu_final: { id: 'ssu_final', name: '【大ボス】超重原子力戦艦「ソビエツキー・ソユーズ」', attr: 'SEA', hp: 324000, speed: 0.24, reward: 24000, damage: 3060, color: '#3e514b', radius: 50, isBoss: true, isGrandBoss: true },
-
     sibr_mid: { id: 'sibr_mid', name: '【中ボス】武装移動観測所「アルゴス」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5500, damage: 576, color: '#343344', radius: 34, isBoss: true },
     sibr_n10: { id: 'sibr_n10', name: '【ネームド】超大型地層掘削要塞「タルタロス」', attr: 'LAND', hp: 64800, speed: 0.25, reward: 9900, damage: 864, color: '#343344', radius: 42, isBoss: true },
     sibr_n20: { id: 'sibr_n20', name: '【ネームド】空中モノリス観測研究所「プロメテウス」', attr: 'AIR', hp: 106200, speed: 0.40, reward: 13200, damage: 1188, color: '#343344', radius: 44, isBoss: true },
     sibr_final: { id: 'sibr_final', name: '【大ボス】モノリス統合研究武装要塞「パンドラ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 24200, damage: 3060, color: '#343344', radius: 50, isBoss: true, isGrandBoss: true },
-
     spr_mid: { id: 'spr_mid', name: '【中ボス】極地重戦車「モロース」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5280, damage: 576, color: '#c2d0da', radius: 34, isBoss: true },
     spr_n10: { id: 'spr_n10', name: '【ネームド】雪原超重戦車「ブラーン」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#c2d0da', radius: 42, isBoss: true },
     spr_n20: { id: 'spr_n20', name: '【ネームド】極地航空戦艦「セーヴェル」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#c2d0da', radius: 44, isBoss: true },
     spr_final: { id: 'spr_final', name: '【大ボス】超大型雪原移動要塞「ジーマ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true },
-
     // エジプト王国（ロシア連邦相当帯）
     egy_mid: { id: 'egy_mid', name: '【中ボス】スフィンクス', attr: 'LAND', hp: 25200, speed: 0.24, reward: 5200, damage: 468, color: '#c49a36', radius: 36, isBoss: true },
     egy_n10: { id: 'egy_n10', name: '【ネームド】神殿要塞', attr: 'LAND', hp: 52200, speed: 0.20, reward: 9600, damage: 711, color: '#d6a52c', radius: 42, isBoss: true },
@@ -1228,7 +1196,6 @@ const ENEMY_TYPES = {
     egy_n20: { id: 'egy_n20', name: '【ネームド】𓉻𓊪𓊪𓆙', attr: 'LAND', hp: 62000, speed: 0.30, reward: 12400, damage: 1350, color: '#17151a', radius: 44, isBoss: true, powerMult: 120 },
     egy_final: { id: 'egy_final', name: '【大ボス】神話機械ピラミッド・ラーの終焉', attr: 'LAND', hp: 110000, speed: 0.18, reward: 22000, damage: 2200, color: '#d4a52c', radius: 50, isBoss: true, isGrandBoss: true }
 };
-
 // 各大ボスの固有特性。属性相性とは別に、攻略のリズムを変える修飾効果を持たせる。
 // 無効化・必須装備のような「これが無いと倒せない」設計は避け、数値と挙動の差で個性を出す。
 const BOSS_TRAITS = {
@@ -1309,7 +1276,6 @@ const BOSS_TRAITS = {
         name: '異界統合防空管制網', desc: '被ダメージ -12%。さらに攻撃間隔を10%短縮する。',
         damageTakenMult: 0.88, attackIntervalMult: 0.90
     },
-
     // ===== 追加勢力（第2弾）=====
     nsw_final: { name: '地下本社防衛機構', desc: '被ダメージ -20%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.60 },
     nor_final: { name: 'グレイプニルの拘束鎖', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60% / 移動速度 +25%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60, enrageSpeedMult: 1.25 },
@@ -1321,8 +1287,6 @@ const BOSS_TRAITS = {
     spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 },
     egy_final: { name: 'ラーの神核', desc: '12秒ごとに最大HPの2%を自己修復。HP40%以下で攻撃力+80%。', regenPct: 0.02, regenInterval: 360, enrageHp: 0.40, enrageAtkMult: 1.80 }
 };
-
-
 // 全13大ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
 const GRAND_BOSS_ULTIMATES = {
     pol_final: {
@@ -1534,7 +1498,6 @@ const GRAND_BOSS_ULTIMATES = {
         entranceQuote: '「異界国際連合最高防衛司令部より通告する。オーシャンハイウェイ全域の防衛権限を最終段階へ移行――アストラル・ノア、戦闘空域へ展開！」',
         castQuote: '「全航空母艦・全戦略航空隊へ命令！全ミサイル発射管制を同期せよ――オーシャン・オーバーラン、発動！」'
     },
-
     // ===== 追加勢力（第2弾）=====
     nsw_final: {
         name: '全周防衛・ターボレーザー斉射', style: 'laser', color: '#ef4444', secondaryColor: '#fca5a5',
@@ -1597,14 +1560,12 @@ const GRAND_BOSS_ULTIMATES = {
         castQuote: '「太陽の船を飲み込む蛇――𓉻𓊪𓊪𓆙、全てを闇へと引きずり込め！」'
     }
 };
-
 // ボス図鑑用 機体解説データ
 const BOSS_LORE = {
     wboss_clear: { rank: '☀️ 晴天特殊ボス (3%出現)', lore: '雲一つない晴天時に高高度太陽光を集束して降臨する灼熱の自律太陽機神。撃破すると「晴天の太陽集光鏡」をドロップする。' },
-    wboss_rain:  { rank: '🌧️ 雨天特殊ボス (3%出現)', lore: '豪雨とともに海面から浮上する超巨大水陸両用機械海獣。撃破すると「雨天の海神羅針盤」をドロップする。' },
-    wboss_snow:  { rank: '❄️ 雪天特殊ボス (3%出現)', lore: '吹雪の戦場に現れる絶対零度装甲の白銀機竜。撃破すると「雪天の白銀氷晶核」をドロップする。' },
+    wboss_rain: { rank: '🌧️ 雨天特殊ボス (3%出現)', lore: '豪雨とともに海面から浮上する超巨大水陸両用機械海獣。撃破すると「雨天の海神羅針盤」をドロップする。' },
+    wboss_snow: { rank: '❄️ 雪天特殊ボス (3%出現)', lore: '吹雪の戦場に現れる絶対零度装甲の白銀機竜。撃破すると「雪天の白銀氷晶核」をドロップする。' },
     wboss_storm: { rank: '⛈️ 嵐天特殊ボス (3%出現)', lore: '雷鳴と暴風を纏い成層圏から降下する天空の雷神兵器。撃破すると「嵐天の雷鳴避雷針」をドロップする。' },
-
     pol_mid: { rank: '中ボス (STAGE 5)', lore: '暴動鎮圧用に配備された国連警察の重装甲車。高圧放水砲と催涙弾ランチャーを備え、列車の進行阻止を試みる。' },
     pol_final: { rank: '大ボス (STAGE 10)', lore: '国連警察特務部隊の指揮戦車。出現時と一定時間ごとに必殺技【三連装高圧鎮圧斉射】を発動する。' },
     un_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '旧国連軍が誇る多輪駆動式の超重装移動要塞。二段構えの連装巨砲塔を備え、線路上の障害物を強行突破する。' },
@@ -1635,63 +1596,51 @@ const BOSS_LORE = {
     ter_n10: { rank: 'ネームド (STAGE 10)', lore: '低軌道から海面スレスレまで自在に航行する成層圏浮遊戦艦。連装荷電粒子砲と波動防壁を誇る連邦艦隊の象徴。' },
     ter_n20: { rank: 'ネームド (STAGE 20)', lore: '縮退炉推進器と光の翼を備えた次世代軌道迎撃機。大気圏内外を問わず極超音速で目標を両断する。' },
     ter_final: { rank: '大ボス (STAGE 30)', lore: '地球惑星連邦最高防衛中枢。必殺技【世界樹終末ジャッジメント・レイ】で審判の光線を照射し自己再生する。' },
-
     corp_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '国家警察解体後にメガテック企業が量産した自律型重警備ロボット戦車。株主利益の最大化のみを目的として無慈悲に砲火を浴びせる。' },
     corp_n10: { rank: 'ネームド (STAGE 10)', lore: '公海上に建造された巨大浮遊サーバー＆重武装旗艦。世界中の金融・軍事ネットワークを演算しながら艦隊を遠隔指揮する。' },
     corp_n20: { rank: 'ネームド (STAGE 20)', lore: 'テック右派オリガルヒが私財を投じて打ち上げた低軌道予測アルゴリズム攻撃機。敵の回避行動を0.01秒単位で先読みする。' },
     corp_final: { rank: '大ボス (STAGE 30)', lore: '世界企業連合最高取締役AI。必殺技【黄金アルゴリズム軌道飽和爆撃】で精密誘導弾幕を浴びせる。' },
-
     gew_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '企業連合の正規軍から奪取した列車砲を魔改造したゲヴィナーの爆装突撃車両。自爆特攻ドローンと高威力榴弾をばら撒く。' },
     gew_n10: { rank: 'ネームド (STAGE 10)', lore: 'ソナー探知を無効化する特殊黒色装甲を纏ったゲヴィナーの隠密強襲艦。海中から突然浮上し魚雷の雨を浴びせる。' },
     gew_n20: { rank: 'ネームド (STAGE 20)', lore: '世界企業連合の衛星網をハッキングして奪い取った大型電子戦母艦。戦場全体に強力な妨害電磁波を放射する。' },
     gew_final: { rank: '大ボス (STAGE 30)', lore: 'テロ組織Gewinner最高指導者ヴィクター。必殺技【異次元振動クラスター殲滅爆撃】で前線全体を粉砕する。' },
-
     ant_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '南極永久凍土の深層遺跡を発掘するために建造された超巨大ドリル重戦車。氷塊ごと敵陣を粉砕する。' },
     ant_n10: { rank: 'ネームド (STAGE 10)', lore: '厚さ10メートルの氷盤を砕きながら進軍する原子力砕氷ミサイル巡洋艦。極低温弾頭による広域凍結攻撃を行う。' },
     ant_n20: { rank: 'ネームド (STAGE 20)', lore: '南極基地の地下遺跡から発掘された異次元エネルギー機関を搭載した試作機。空間を歪めながら高速飛翔する。' },
     ant_final: { rank: '大ボス (STAGE 30)', lore: '南極次元ゲート守護神。必殺技【南極次元ゲート崩壊・重力波】で空間そのものを歪曲させる。' },
-
     saf_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '南米方面軍の主力陸上巡洋艦。アマゾン流域の鉄路を封鎖し、重装甲の艦体で正面から進路を塞ぐ。' },
     saf_n10: { rank: 'ネームド (STAGE 10)', lore: '方面軍第3艦。アンデス山脈の急勾配を踏破するため増設された多重履帯と、山岳砲撃用の長射程主砲を備える。' },
     saf_n20: { rank: 'ネームド (STAGE 20)', lore: '方面軍第2艦。南部ビーコン封鎖区域の防衛を担う重装陸上戦艦。三層構造の装甲甲板に多数の砲塔を搭載する。' },
     saf_final: { rank: '大ボス (STAGE 30)', lore: '南米方面軍旗艦にして最大の陸上戦艦。必殺技【主砲斉射・南十字星】で全砲門から一斉射撃を行う。' },
-
     gwb_mid: { rank: '暗黒中ボス (STAGE 5/15/25)', lore: '暗黒世界側のビーコン基地を防衛する黒紅の重装哨戒戦車。反転次元の負エネルギーを砲弾へ変換して発射する。' },
     gwb_n10: { rank: '暗黒ネームド (STAGE 10)', lore: '暗黒世界の黒い海域に潜む巨大次元潜航母艦。ビーコン基地の周辺海域を完全に封鎖する。' },
     gwb_n20: { rank: '暗黒ネームド (STAGE 20)', lore: '次元ゲートの安定化と防衛を担う異次元ビーコン衛星。空間歪曲ビームで侵入者を殲滅する。' },
     gwb_final: { rank: '暗黒大ボス (STAGE 30)', lore: 'Gewinnerビーコン基地総司令。必殺技【反転ビーコン・オメガ次元光線】を放つ次元反転体のヴィクター。' },
-
     drk_mid: { rank: '暗黒中ボス (STAGE 5/15/25)', lore: '暗黒世界の負のエーテルを纏った黒鉄の重装獣。現実世界の兵器常識を覆す圧倒的な質量と再生能力を持つ。' },
     drk_n10: { rank: '暗黒ネームド (STAGE 10)', lore: '暗黒世界の黒い海を航行する呪われた超弩級戦艦。無数の砲門から深淵のエネルギー弾を斉射する。' },
     drk_n20: { rank: '暗黒ネームド (STAGE 20)', lore: '12枚の漆黒の翼を持つ暗黒世界の空の支配者。光の速度に匹敵する軌跡を描きながら空襲を仕掛ける。' },
     drk_final: { rank: '暗黒大ボス (STAGE 30)', lore: '暗黒世界統治神。必殺技【クリフォト深淵・終焉の黙示録】で終末の深淵波動と自己再生を発動する。' },
-
     atl_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '原子力潜水艦。複数方向へ魚雷を放つ海軍特化の中ボス。' },
     atl_n10: { rank: 'ネームド (STAGE 10)', lore: '巨大原子力重巡洋艦。前後主砲塔から時間差で重砲斉射を行う。' },
     atl_n20: { rank: 'ネームド (STAGE 20)', lore: '巨大原子力空母。艦載機による波状攻撃で前線を制圧する。' },
     atl_final: { rank: '大ボス (STAGE 30)', lore: '原子力海中要塞。深海核融合砲【アビスブレイカー】で戦場を薙ぎ払う。' },
-
     seh_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '黒鋼の要塞戦車。基地管制塔のような上部構造を持つ重戦車。' },
     seh_n10: { rank: 'ネームド (STAGE 10)', lore: '帝国機動要塞戦車。多層装甲と複数砲塔を備えた移動基地。' },
     seh_n20: { rank: 'ネームド (STAGE 20)', lore: '黒翼戦略爆撃機。全翼機の中央に青いコックピットを備える。' },
     seh_final: { rank: '大ボス (STAGE 30)', lore: '天空機動皇都。必殺技【ブルーコメット】で全砲門を解放する。' },
-
     afn_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '砂漠迷彩の重戦車。砂塵に紛れて進軍する。' },
     afn_n10: { rank: 'ネームド (STAGE 10)', lore: '砂嵐突破の強化型重戦車。長砲身で遠距離から撃ち抜く。' },
     afn_n20: { rank: 'ネームド (STAGE 20)', lore: '多脚式超長距離重砲。複数の脚で大地を掴み砲撃する。' },
     afn_final: { rank: '大ボス (STAGE 30)', lore: '地中潜航型巨大蛇行兵器。必殺技【アンダーデューン・サンドブレイク】で地殻を破砕する。' },
-
     dpf_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'ディーゼル重装甲戦車。重油機関を装甲で覆った重量級車体。' },
     dpf_n10: { rank: 'ネームド (STAGE 10)', lore: '超重ディーゼル突破戦車。前面排土ブレードで陣地を押し潰す。' },
     dpf_n20: { rank: 'ネームド (STAGE 20)', lore: '多発ディーゼル重爆撃機。多数のエンジンポッドを備える。' },
     dpf_final: { rank: '大ボス (STAGE 30)', lore: '超大型ディーゼル採掘機動要塞。必殺技【アビス・デリック重油圧壊爆撃】で大地ごと破壊する。' },
-
     ohw_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '異界国連海軍の重巡洋艦。前後主砲で海上封鎖を行う。' },
     ohw_n10: { rank: 'ネームド (STAGE 10)', lore: '異界国連海軍総旗艦の超大型空母。艦載機を次々と発進させる。' },
     ohw_n20: { rank: 'ネームド (STAGE 20)', lore: '高高度戦略迎撃機。翼端ミサイルで広域を制圧する。' },
     ohw_final: { rank: '大ボス (STAGE 30)', lore: '超大型空中戦略要塞。必殺技【オーシャン・オーバーラン】で全ミサイルを斉射する。' }
 };
-
 // 追加勢力（第2弾）のボス解説
 Object.assign(BOSS_LORE, {
     nsw_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '開発公社が遺跡発掘用に偽装した超重戦車。地中深くの残存技術で武装している。' },
@@ -1727,7 +1676,6 @@ Object.assign(BOSS_LORE, {
     spr_n20: { rank: 'ネームド (STAGE 20)', lore: '極地の空を支配する航空戦艦セーヴェル。' },
     spr_final: { rank: '大ボス (STAGE 30)', lore: '超大型雪原移動要塞ジーマ。必殺技【白嵐・極地防衛砲総斉射】で総攻撃を仕掛ける。' }
 });
-
 // 1. レリック（勢力制圧報酬：すべて「○○のビーコンキー」・バフ効果なし）
 const BEACON_KEYS = [
     { id: 'key_un', factionId: 'un', name: '国連防衛軍のビーコンキー', icon: '🔑', color: '#38bdf8', lore: '国連防衛軍の軌道防衛網を掌握し、戦線を突破した証となる暗号認証キー。' },
@@ -1740,7 +1688,6 @@ const BEACON_KEYS = [
     { id: 'key_corp', factionId: 'corp', name: '企業連合のビーコンキー', icon: '🗝️', color: '#eab308', lore: '国家崩壊後に台頭した世界企業連合の黄金アルゴリズム中枢を制圧した証となるマスターキー。' },
     { id: 'key_gew', factionId: 'gew', name: 'ゲヴィナーのビーコンキー', icon: '🔑', color: '#f43f5e', lore: '過激テロリスト組織Gewinnerの中枢司令部を制圧して奪取した漆黒の暗号ビーコンキー。' }
 ];
-
 // 2. 収集アイテム（大ボス3%レアドロップ9種＋天候ボス4種）
 const COLLECTIBLES = [
     { id: 'relic_un', sourceType: 'boss', bossId: 'un_final', name: 'メタトロンの光翼炉', icon: '🪽', color: '#f43f5e', dropRate: 0.03, effectType: 'atk', perLv: 0.35, effectText: (lv) => `全兵装の基礎攻撃力 +${Math.round(lv * 35)}%`, lore: '国連軌道防衛総司令メタトロンの中枢に内蔵されていた小型縮退炉。全車両の兵器出力を永続的に底上げする。' },
@@ -1752,12 +1699,10 @@ const COLLECTIBLES = [
     { id: 'relic_ter', sourceType: 'boss', bossId: 'ter_final', name: 'ユグドラシルの世界樹種子', icon: '🌱', color: '#34d399', dropRate: 0.03, effectType: 'regen', perLv: 0.15, effectText: (lv) => `ウェーブ開始時に装甲HPを ${Math.min(100, Math.round(lv * 15))}% 自動修復`, lore: '地球惑星連邦最高中枢ユグドラシルが守護していた生命ナノマシン結晶。出撃のたびに装甲列車の損傷を自己再生する。' },
     { id: 'relic_corp', sourceType: 'boss', bossId: 'corp_final', name: 'クロノスの黄金演算台帳', icon: '💳', color: '#eab308', dropRate: 0.03, effectType: 'gold', perLv: 0.55, effectText: (lv) => `敵撃破・ステージ報酬資金 +${Math.round(lv * 55)}%`, lore: '世界企業連合の最高取締役AIクロノスCEOが運用していた超量子資産台帳。世界中の資本の流れを鉄道共和国へ還流させる。' },
     { id: 'relic_gew', sourceType: 'boss', bossId: 'gew_final', name: 'ヴィクターの黒曜起爆装置', icon: '💣', color: '#f43f5e', dropRate: 0.03, effectType: 'atk', perLv: 0.50, effectText: (lv) => `全兵装の基礎攻撃力 +${Math.round(lv * 50)}%`, lore: 'Gewinner最高指導者ヴィクターが携帯していた異次元振動起爆装置。砲弾の破壊エネルギーを極限まで増幅する。' },
-
     { id: 'witem_clear', sourceType: 'weather', weatherKey: 'clear', bossId: 'wboss_clear', name: '晴天の太陽集光鏡', icon: '🔆', color: '#fbbf24', effectText: (lv) => `【☀️晴れ時限定】全兵装攻撃力 +${Math.round(lv * 45)}% ＆ 獲得資金 +${Math.round(lv * 30)}%`, lore: '太陽機神ヘリオスの集光レンズ。晴天時の強烈な太陽光をエネルギーへ変換し、列車砲の威力を劇的に高める。' },
     { id: 'witem_rain', sourceType: 'weather', weatherKey: 'rain', bossId: 'wboss_rain', name: '雨天の海神羅針盤', icon: '🧭', color: '#38bdf8', effectText: (lv) => `【🌧️雨時限定】雨の火力低下無効化 ＋ 全兵装攻撃力 +${Math.round(lv * 35)}% ＆ 装填速度 +${Math.round(lv * 20)}%`, lore: '深海巨獣レヴィアタンの制御中枢。雨天時の視界・弾道低下を完全に打ち消し、逆に水上戦力を増幅する。' },
     { id: 'witem_snow', sourceType: 'weather', weatherKey: 'snow', bossId: 'wboss_snow', name: '雪天の白銀氷晶核', icon: '💠', color: '#67e8f9', effectText: (lv) => `【❄️雪時限定】全兵装攻撃力 +${Math.round(lv * 40)}% ＆ 敵移動速度さらに -${Math.min(40, Math.round(lv * 10))}%`, lore: '白銀機竜フェンリルの永久凍土コア。降雪時に超伝導冷却を発生させ、レールガンや光学兵器の出力を向上させる。' },
     { id: 'witem_storm', sourceType: 'weather', weatherKey: 'storm', bossId: 'wboss_storm', name: '嵐天の雷鳴避雷針', icon: '⚡', color: '#c084fc', effectText: (lv) => `【⛈️嵐時限定】嵐スリップダメージ90%軽減 ＋ 全兵装攻撃力 +${Math.round(lv * 50)}%`, lore: '天空裁定者インドラの雷撃吸収ロッド。暴風落雷の電力を装甲列車の動力炉へ還元し、圧倒的火力を生み出す。' },
-
     // ===== 追加収集アイテム（勢力報酬）=====
     { id: 'relic_afn', sourceType: 'boss', bossId: 'afn_final', name: '𓇶𓊛𓈖𓇳𓏤（聖なる船の断片）', icon: '⛵', color: '#d6a84f', dropRate: 0.04, effectType: 'atk', perLv: 0.20, effectText: (lv) => `全兵装の基礎攻撃力 +${Math.round(lv * 20)}%`, lore: 'アフリカ諸国連合の聖域に眠る古代の船の断片。' },
     { id: 'relic_atl', sourceType: 'boss', bossId: 'atl_final', name: '大西洋戦略衛星制御権', icon: '🛰️', color: '#2563eb', dropRate: 0.04, effectType: 'crit', perLv: 0.01, maxLevel: 60, effectText: (lv) => `クリティカル率 +${Math.round(lv * 1)}%`, lore: '大西洋艦隊が掌握していた戦略衛星網の管制権。' },
@@ -1772,7 +1717,6 @@ const COLLECTIBLES = [
     { id: 'relic_spr', sourceType: 'boss', bossId: 'spr_final', name: '暗黒帝国首都座標アクセス権', icon: '🗝️', color: '#b9d9e8', dropRate: 0.04, effectType: 'rareTicket', perLv: 1, maxLevel: 15, effectText: (lv) => `ボスステージクリア時のレアチケットドロップ +${lv}`, lore: 'シベリア農民共和国が握る暗黒帝国首都への座標アクセス権。' },
     { id: 'relic_egy', sourceType: 'boss', bossId: 'egy_final', name: '𓅓𓂝𓈖𓆓𓏏𓊛（昼の船）', icon: '☀️', color: '#d6a52c', dropRate: 0.04, effectType: 'weatherClearPermanent', perLv: 0, weatherPermanent: 'clear', effectText: () => `晴天の収集アイテム効果を恒常化（𓉻𓊪𓊪𓆙 の必殺技も使用）`, lore: '太陽の船を模した古代の聖遺物。晴天の加護を常時もたらす。' }
 ];
-
 // 勢力マスターデータ（暗黒世界最初の勢力として「Gewinnerビーコン基地」を追加）
 const FACTIONS = [
     {
@@ -2236,7 +2180,6 @@ const FACTIONS = [
         desc: '古代エジプトの神話と機械文明を融合させた王国。黄金の装甲をまとった戦車と巨大陸上兵器を主力とし、神々を模した機械兵器で侵略者を迎え撃つ。'
     }
 ];
-
 // ==========================================================
 // キャンペーン進行順（ユーザー指定）
 // FACTIONS 配列の順序は難易度計算に使われるため変更せず、
@@ -2256,9 +2199,9 @@ FACTIONS.forEach((f, i) => {
 // 世界の振り分け（新指定）: 南米方面軍・第二次神聖帝国は暗黒世界へ
 ['saf', 'seh'].forEach(id => {
     const f = FACTIONS.find(x => x.id === id);
-    if (f) f.world = 'dark';
+    if (f)
+        f.world = 'dark';
 });
-
 // 新キャンペーン順に沿った「通しステージ開始番号」。
 // これで順番どおり後半ほど強くなる（既存の個別オフセットは上書き）。
 // real: pol..ant, endless / dark: gew_beacon..dark_endless（暗黒は上限開放前提でさらに上）。
@@ -2280,7 +2223,6 @@ FACTIONS.forEach(f => {
         f.globalStageOffset = FACTION_STAGE_OFFSETS[f.id];
     }
 });
-
 // プレステージ「セフィロトの樹」10ノード定義
 const SEPHIROTH_TREE_NODES = [
     {
@@ -2439,7 +2381,6 @@ const SEPHIROTH_TREE_NODES = [
         ],
     }
 ];
-
 const SEPHIROTH_TREE_PATHS = [
     ['kether', 'chokmah'], ['kether', 'binah'], ['kether', 'tiphareth'],
     ['chokmah', 'binah'], ['chokmah', 'chesed'], ['chokmah', 'tiphareth'],
@@ -2451,5 +2392,4 @@ const SEPHIROTH_TREE_PATHS = [
     ['hod', 'yesod'], ['hod', 'malkuth'],
     ['yesod', 'malkuth']
 ];
-
 // ゲーム状態管理

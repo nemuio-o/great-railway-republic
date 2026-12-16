@@ -1,0 +1,26 @@
+{
+  "savedAt": "x",
+  "state": {
+    "gold": "NaN",
+    "stage": -5,
+    "currentFactionId": 123,
+    "unlockedFactions": "bad",
+    "clearedFactions": null,
+    "maxReachedStages": null,
+    "factionStages": null,
+    "prestigeCount": -1,
+    "sephirothShards": "abc",
+    "armorLevel": 999999,
+    "weaponLevels": { "mg_vulcan": "oops", "aa_flak": -3 },
+    "sephirahLevels": { "tiphareth": "bad", "geburah": 0 },
+    "escortLevels": { "un_final": "bad" },
+    "weaponInstances": [
+      { "uid": "x", "weaponId": "nope", "rarity": "Nope", "level": "bad" }
+    ],
+    "relics": "bad",
+    "soldWeapons": "bad",
+    "interior": "bad",
+    "bossRecords": null,
+    "activeTab": "nonsense"
+  }
+}

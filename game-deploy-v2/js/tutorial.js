@@ -13,7 +13,6 @@
 //   台詞は仕様で指定された原文を改変せずに保持する。
 //   HTML として解釈させない（innerHTML に流さない）。
 // ==========================================================
-
 const TIPHARETH_TUTORIALS = [
     {
         id: 'intro',
@@ -110,11 +109,9 @@ const TIPHARETH_TUTORIALS = [
         ]
     }
 ];
-
 function getTutorialById(id) {
     return TIPHARETH_TUTORIALS.find(t => t.id === id) || null;
 }
-
 function getTutorialForTab(tabId) {
     return TIPHARETH_TUTORIALS.find(t => t.tab === tabId) || null;
 }

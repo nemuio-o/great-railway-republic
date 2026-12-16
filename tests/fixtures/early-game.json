@@ -1,0 +1,24 @@
+{
+  "savedAt": "2026-12-02 00:00:00",
+  "soundEnabled": true,
+  "state": {
+    "gold": 12500,
+    "stage": 1,
+    "currentFactionId": "un",
+    "unlockedFactions": ["pol", "un"],
+    "clearedFactions": ["pol"],
+    "runClearedFactions": ["pol"],
+    "factionStages": { "pol": 1, "un": 1 },
+    "maxReachedStages": { "pol": 10, "un": 1 },
+    "prestigeCount": 0,
+    "unlockedWeapons": ["railgun_tiphareth", "mg_vulcan", "aa_flak"],
+    "weaponLevels": { "railgun_tiphareth": 5, "mg_vulcan": 4, "aa_flak": 3 },
+    "armorLevel": 5,
+    "interior": {
+      "features": { "cryoPodLevel": 1, "armory": true, "warehouse": true, "mapRoom": true },
+      "tutorialDone": true,
+      "grandfathered": false
+    },
+    "activeTab": "train"
+  }
+}

@@ -4,68 +4,70 @@
 // 「プレステージできない」等の報告を受けたとき、状態を推測せずに
 // 事実を集めるためのスナップショット。セーブには最小限だけ残し、
 // 詳細は必要なときに書き出す。
-
 // プレイ時間の計測。タブが非表示の間は数えない（実プレイ時間にする）。
 const PLAY_TIME_KEY = 'great_railway_republic_playtime_v1';
 let playTimeMs = 0;
 let playTimeTickAt = 0;
 let playTimeTicker = null;
-
 function loadPlayTime() {
     try {
         const raw = localStorage.getItem(PLAY_TIME_KEY);
         const n = Number(raw);
         playTimeMs = Number.isFinite(n) && n > 0 ? n : 0;
-    } catch (e) {
+    }
+    catch (e) {
         playTimeMs = 0;
     }
     playTimeTickAt = Date.now();
 }
-
 function flushPlayTime() {
-    if (!playTimeTickAt) return;
+    if (!playTimeTickAt)
+        return;
     const now = Date.now();
     const delta = now - playTimeTickAt;
     playTimeTickAt = now;
     // タブが見えていない間は加算しない。
-    if (document.visibilityState === 'hidden') return;
+    if (document.visibilityState === 'hidden')
+        return;
     // 異常に大きい差分（スリープ復帰など）は上限を切る。
-    if (delta > 0 && delta < 60000) playTimeMs += delta;
+    if (delta > 0 && delta < 60000)
+        playTimeMs += delta;
     try {
         localStorage.setItem(PLAY_TIME_KEY, String(Math.round(playTimeMs)));
-    } catch (e) {}
+    }
+    catch (e) { }
 }
-
 function startPlayTimeTracking() {
     loadPlayTime();
-    if (playTimeTicker) clearInterval(playTimeTicker);
+    if (playTimeTicker)
+        clearInterval(playTimeTicker);
     playTimeTicker = setInterval(flushPlayTime, 5000);
     document.addEventListener('visibilitychange', flushPlayTime);
     window.addEventListener('pagehide', flushPlayTime);
 }
-
 function getPlayTimeMs() {
     flushPlayTime();
     return playTimeMs;
 }
-
 function formatPlayTime(ms) {
     const total = Math.floor(Math.max(0, ms) / 1000);
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
-    if (h > 0) return `${h}時間${m}分`;
-    if (m > 0) return `${m}分${s}秒`;
+    if (h > 0)
+        return `${h}時間${m}分`;
+    if (m > 0)
+        return `${m}分${s}秒`;
     return `${s}秒`;
 }
-
 // ---- 現在の戦闘状態（残りHP） ----------------------------------------
 // 出現中の敵を種類ごとにまとめ、残HPの合計と最大を出す。
 // 「どこで詰まっているか」を数字で見るための情報。
 function collectBattleSnapshot() {
     const byType = {};
     (enemies || []).forEach(e => {
-        if (!e || e.hp <= 0) return;
+        if (!e || e.hp <= 0)
+            return;
         const key = e.id || 'unknown';
         if (!byType[key]) {
             byType[key] = {
@@ -86,7 +88,6 @@ function collectBattleSnapshot() {
         const pct = e.maxHp > 0 ? (e.hp / e.maxHp) * 100 : 0;
         row.minHpPct = Math.min(row.minHpPct, pct);
     });
-
     return Object.values(byType).map(row => ({
         ...row,
         hp: Math.round(row.hp),
@@ -94,12 +95,12 @@ function collectBattleSnapshot() {
         minHpPct: Math.round(row.minHpPct * 10) / 10
     }));
 }
-
 // ---- 全レベル情報 ----------------------------------------------------
 function collectLevels() {
     const weaponLevels = {};
     Object.keys(WEAPONS).forEach(id => {
-        if (isRailgunWeapon(id)) return;
+        if (isRailgunWeapon(id))
+            return;
         const best = typeof getBestWeaponInstance === 'function' ? getBestWeaponInstance(id) : null;
         weaponLevels[id] = {
             name: WEAPONS[id].name,
@@ -109,12 +110,10 @@ function collectLevels() {
             legacyLevel: state.weaponLevels[id] || 1
         };
     });
-
     const sephirahLevels = {};
     Object.keys(state.sephirahLevels || {}).forEach(id => {
         sephirahLevels[id] = state.sephirahLevels[id];
     });
-
     const skillLevels = {};
     (typeof TACTICAL_SKILLS !== 'undefined' ? TACTICAL_SKILLS : []).forEach(sk => {
         skillLevels[sk.id] = {
@@ -123,7 +122,6 @@ function collectLevels() {
             selected: isTacticSelected(sk.id)
         };
     });
-
     const escortLevels = {};
     Object.keys(state.escortLevels || {}).forEach(id => {
         escortLevels[id] = {
@@ -133,13 +131,12 @@ function collectLevels() {
             dups: (state.escortDuplicateCounts || {})[id] || 0
         };
     });
-
     const relicLevels = {};
     Object.keys(state.relics || {}).forEach(id => {
         const lv = Number(state.relics[id]) || 0;
-        if (lv > 0) relicLevels[id] = lv;
+        if (lv > 0)
+            relicLevels[id] = lv;
     });
-
     return {
         armorLevel: state.armorLevel,
         weaponLevels,
@@ -150,7 +147,6 @@ function collectLevels() {
         relicLevels
     };
 }
-
 // ---- プレステージ診断 ------------------------------------------------
 // 「なぜ押せないのか」を1か所にまとめる。原因の切り分けはここを見る。
 function diagnosePrestige() {
@@ -158,12 +154,13 @@ function diagnosePrestige() {
     const gain = calcPrestigeGainShards();
     const canPrestige = canPrestigeNow();
     const tabUnlocked = typeof isTabUnlocked === 'function' ? isTabUnlocked('prestige') : null;
-
     let blockedBy = 'none';
-    if (!tabUnlocked) blockedBy = 'tab_locked';
-    else if (!canPrestige) blockedBy = 'requirement';
-    else if (gain <= 0) blockedBy = 'no_shards';
-
+    if (!tabUnlocked)
+        blockedBy = 'tab_locked';
+    else if (!canPrestige)
+        blockedBy = 'requirement';
+    else if (gain <= 0)
+        blockedBy = 'no_shards';
     return {
         tabUnlocked,
         canPrestige,
@@ -177,22 +174,22 @@ function diagnosePrestige() {
         runClearedFactions: [...(state.runClearedFactions || [])]
     };
 }
-
 // ---- 端末ID（匿名） --------------------------------------------------
 // 同じ人の推移を見るためだけの乱数。個人情報は含めない。
 const INSTALL_ID_KEY = 'great_railway_republic_install_id_v1';
 const REPORT_SEQ_KEY = 'great_railway_republic_report_seq_v1';
-
 function getInstallId() {
     try {
         let id = localStorage.getItem(INSTALL_ID_KEY);
-        if (id && /^[a-z0-9-]{8,64}$/i.test(id)) return id;
+        if (id && /^[a-z0-9-]{8,64}$/i.test(id))
+            return id;
         const buf = new Uint8Array(16);
         (window.crypto || window.msCrypto).getRandomValues(buf);
         id = [...buf].map(b => b.toString(16).padStart(2, '0')).join('');
         localStorage.setItem(INSTALL_ID_KEY, id);
         return id;
-    } catch (e) {
+    }
+    catch (e) {
         // localStorage が使えない環境ではセッション内だけのIDにする。
         if (!window.__fallbackInstallId) {
             window.__fallbackInstallId = `sess-${Math.random().toString(36).slice(2, 12)}`;
@@ -200,23 +197,21 @@ function getInstallId() {
         return window.__fallbackInstallId;
     }
 }
-
 function nextReportSeq() {
     try {
         const n = Number(localStorage.getItem(REPORT_SEQ_KEY)) || 0;
         const next = n + 1;
         localStorage.setItem(REPORT_SEQ_KEY, String(next));
         return next;
-    } catch (e) {
+    }
+    catch (e) {
         window.__fallbackSeq = (window.__fallbackSeq || 0) + 1;
         return window.__fallbackSeq;
     }
 }
-
 // 送信用のペイロード。テーブル定義に合わせて平らにしておく。
 function buildReportPayload() {
     const r = collectPlayerReport();
-
     const levels = [];
     Object.entries(r.levels.weaponLevels).forEach(([id, w]) => {
         levels.push({
@@ -252,7 +247,6 @@ function buildReportPayload() {
         const item = (typeof COLLECTIBLES !== 'undefined' ? COLLECTIBLES : []).find(c => c.id === id);
         levels.push({ category: 'relic', itemId: id, itemName: item ? item.name : id, level: lv });
     });
-
     return {
         installId: getInstallId(),
         reportSeq: nextReportSeq(),
@@ -299,38 +293,34 @@ function buildReportPayload() {
         levels
     };
 }
-
 // 送信間隔の下限（1時間）。自動送信はこの間隔を空ける。
 const REPORT_MIN_INTERVAL_MS = 60 * 60 * 1000;
-
 function getLastReportAt() {
     return Math.max(0, Number(state && state.lastReportAt) || 0);
 }
-
 function shouldAutoSendReport() {
     return Date.now() - getLastReportAt() >= REPORT_MIN_INTERVAL_MS;
 }
-
 // 送信成功時刻をセーブデータ（state）に記録する。次回起動でも引き継ぐ。
 function markReportSent() {
-    if (!state) return;
+    if (!state)
+        return;
     state.lastReportAt = Date.now();
     if (typeof saveGame === 'function') {
-        try { saveGame(true); } catch (e) {}
+        try {
+            saveGame(true);
+        }
+        catch (e) { }
     }
 }
-
 // 自動送信。失敗してもゲームには影響させない。
 let reportSendQueue = Promise.resolve();
-
 function sendPlayerReport(options = {}) {
     const { silent = false, manual = false } = options;
-
     // 自動送信は直近1時間以内ならスキップ（手動送信は常に送る）。
     if (!manual && !shouldAutoSendReport()) {
         return Promise.resolve(false);
     }
-
     // 計測なので、多重送信は直列化して順に流す。
     reportSendQueue = reportSendQueue.then(async () => {
         try {
@@ -341,33 +331,36 @@ function sendPlayerReport(options = {}) {
                 body: JSON.stringify(payload),
                 keepalive: true
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok)
+                throw new Error(`HTTP ${res.status}`);
             markReportSent();
-            if (!silent) showToast('📡 プレイ情報を送信しました');
+            if (!silent)
+                showToast('📡 プレイ情報を送信しました');
             return true;
-        } catch (e) {
-            if (!silent) showToast('送信できませんでした（オフラインの可能性）');
+        }
+        catch (e) {
+            if (!silent)
+                showToast('送信できませんでした（オフラインの可能性）');
             return false;
         }
     });
-
     // 手動送信のときだけ、押した手応えを返す。
     return manual ? reportSendQueue : Promise.resolve(true);
 }
-
 // 起動時・プレステージ後・一定時間ごとに「前回送信から1時間以上」なら静かに送る。
 function startReportHeartbeat() {
-    const trySend = () => { if (shouldAutoSendReport()) sendPlayerReport({ silent: true }); };
+    const trySend = () => { if (shouldAutoSendReport())
+        sendPlayerReport({ silent: true }); };
     // 起動直後は読み込みが落ち着いてから。
     setTimeout(trySend, 8000);
     // 1分ごとにチェック（実際に送るのは前回送信から1時間以上経過したときだけ）。
     setInterval(trySend, 60 * 1000);
     // 離脱時も1時間以上経っていれば送る（keepalive なので送信が完了しやすい）。
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') trySend();
+        if (document.visibilityState === 'hidden')
+            trySend();
     });
 }
-
 // ---- 収集本体 --------------------------------------------------------
 function collectPlayerReport() {
     const faction = typeof getCurrentFaction === 'function' ? getCurrentFaction() : null;
@@ -413,14 +406,12 @@ function collectPlayerReport() {
         }
     };
 }
-
 // ---- 出力 ------------------------------------------------------------
 // 表示用の本文（貼り付けやすいテキスト）と JSON の両方を用意する。
 function buildPlayerReportText(report) {
     const r = report || collectPlayerReport();
     const lines = [];
     const push = (label, value) => lines.push(`${label}: ${value}`);
-
     lines.push('=== 大鉄道共和国 プレイ情報 ===');
     push('生成', r.generatedAt);
     push('ビルド', r.build || '不明');
@@ -429,7 +420,6 @@ function buildPlayerReportText(report) {
     push('所持欠片', r.sephirothShards);
     push('資金', r.gold);
     lines.push('');
-
     lines.push('--- プレステージ診断 ---');
     push('タブ解放', r.prestige.tabUnlocked);
     push('条件達成', r.prestige.canPrestige);
@@ -438,7 +428,6 @@ function buildPlayerReportText(report) {
     push('進行スコア', r.prestige.rawScore);
     push('条件戦線', `${r.prestige.requirement.factionName} ST.${r.prestige.requirement.requiredStage} / 到達 ${r.prestige.requirement.reached}`);
     lines.push('');
-
     lines.push('--- 最終到達 ---');
     push('戦線', r.lastStage.factionName);
     push('ステージ', r.lastStage.stage);
@@ -453,7 +442,6 @@ function buildPlayerReportText(report) {
         });
     }
     lines.push('');
-
     lines.push('--- レベル ---');
     push('装甲', r.levels.armorLevel);
     Object.entries(r.levels.weaponLevels).forEach(([id, w]) => {
@@ -470,16 +458,13 @@ function buildPlayerReportText(report) {
         lines.push(`  鹵獲 ${e.name}: Lv.${e.level}${e.equipped ? '（配備中）' : ''} 凸${e.dups}`);
     });
     lines.push('');
-
     lines.push('--- その他 ---');
     push('速度', `${r.mods.gameSpeed}x`);
     push('オート進軍', r.mods.autoMarch);
     push('天候', r.mods.weather);
     push('チケット', `通常${r.tickets.normal || 0} / レア${r.tickets.rare || 0}`);
-
     return lines.join('\n');
 }
-
 // クリップボードへコピー（失敗したら選択状態にして手動コピーできるようにする）。
 async function copyPlayerReport() {
     const report = collectPlayerReport();
@@ -488,7 +473,8 @@ async function copyPlayerReport() {
         await navigator.clipboard.writeText(text);
         showToast('📋 プレイ情報をコピーしました');
         return true;
-    } catch (e) {
+    }
+    catch (e) {
         const area = document.getElementById('player-report-text');
         if (area) {
             area.value = text;
@@ -498,7 +484,6 @@ async function copyPlayerReport() {
         return false;
     }
 }
-
 // JSON をファイルとして保存する。
 function downloadPlayerReport() {
     const report = collectPlayerReport();
@@ -515,36 +500,40 @@ function downloadPlayerReport() {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast('📥 プレイ情報を保存しました');
-    } catch (e) {
+    }
+    catch (e) {
         showToast('保存に失敗しました');
     }
 }
-
 function openPlayerReportModal() {
     const modal = document.getElementById('player-report-modal');
     const area = document.getElementById('player-report-text');
-    if (!modal || !area) return;
+    if (!modal || !area)
+        return;
     area.value = buildPlayerReportText(collectPlayerReport());
     modal.classList.remove('hidden');
     modal.classList.add('flex');
 }
-
 function closePlayerReportModal() {
     const modal = document.getElementById('player-report-modal');
-    if (!modal) return;
+    if (!modal)
+        return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
 }
-
 // モーダルから手動送信。結果をその場で出す。
 async function sendPlayerReportFromModal() {
     const btn = document.getElementById('btn-send-report');
-    if (btn) { btn.disabled = true; btn.textContent = '送信中…'; }
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '送信中…';
+    }
     const ok = await sendPlayerReport({ manual: true });
     if (btn) {
         btn.disabled = false;
         btn.textContent = ok ? '送信済み ✓' : '📡 送信';
     }
     const area = document.getElementById('player-report-text');
-    if (area) area.value = buildPlayerReportText(collectPlayerReport());
+    if (area)
+        area.value = buildPlayerReportText(collectPlayerReport());
 }
