@@ -8055,8 +8055,10 @@ function initializeMobileCommandDock() {
 // モバイルでは艦橋タブを常設レールへ複製する（元のDOMはデスクトップ用に残す）。
 const MOBILE_TAB_RAIL = [
     ['train', '車両編成'],
+    ['interior', '内政'],
     ['staff', '駅員'],
     ['rd', '研究開発'],
+    ['warehouse', '保有武装'],
     ['skills', '戦術'],
     ['escort', '鹵獲'],
     ['gacha', 'ガチャ'],

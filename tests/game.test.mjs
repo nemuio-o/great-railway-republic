@@ -225,6 +225,16 @@ test('セーブのラウンドトリップで主要値が保持される', () =>
     assert.equal(got.sold, true);
 });
 
+test('モバイル用タブレールに全タブ（内政・保有武装を含む）が並ぶ', () => {
+    const { run } = withFixture('mid-game.json');
+    const rail = J(run, `MOBILE_TAB_RAIL.map(x => x[0])`);
+    const tabs = J(run, `Object.keys(TAB_UNLOCKS)`);
+    assert.deepEqual(rail, tabs);
+    assert.ok(rail.includes('interior'));
+    assert.ok(rail.includes('warehouse'));
+    assert.equal(run(`document.querySelectorAll('.mobile-tab-rail-button').length`), rail.length);
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));
