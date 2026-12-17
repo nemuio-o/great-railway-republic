@@ -277,6 +277,8 @@ test('列車・武装デザインの描画が例外なく動く', () => {
         return n;
     })()`);
     assert.ok(calls > 100, `draw calls=${calls}`);
+    assert.doesNotThrow(() => run(`TrainDesign.renderProjectile(ctx, 'vulcan', 3)`));
+    assert.doesNotThrow(() => run(`TrainDesign.renderProjectile(ctx, 'howitzer', 5)`));
 });
 
 test('ガチャ演出が実アイテムを表示し、テスト用仮データを使わない', () => {

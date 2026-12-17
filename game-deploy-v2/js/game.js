@@ -1174,6 +1174,9 @@ function fireCarWeapon(car, stats, target, slot = CAR_SLOT_UPPER) {
     const isCrit = Math.random() < sephPassive.critRate;
     // コクマーの加護は「会心倍率 +0.25倍/Lv」の加算扱い（カード表記と一致させる）。
     const finalShotDmg = isCrit ? Math.round(stats.damage * (sephPassive.critMult + chokmahBonus.critMultBonus)) : stats.damage;
+    const visInst = typeof getCarSlotWeaponInstance === 'function' ? getCarSlotWeaponInstance(car, slot) : null;
+    const visualCat = getWeaponVisualCat(stats.weapon.id);
+    const visualTier = getWeaponVisualRarityIndex(stats.weapon.id, visInst);
     projectiles.push({
         weaponId: stats.weapon.id,
         type: stats.weapon.type,
@@ -1181,6 +1184,8 @@ function fireCarWeapon(car, stats, target, slot = CAR_SLOT_UPPER) {
         multipliers: stats.multipliers,
         damage: finalShotDmg,
         isCrit,
+        visualCat,
+        visualTier,
         x: startX,
         y: startY,
         targetX: target.x,
@@ -5415,7 +5420,7 @@ function drawScene() {
             ctx.rotate(ang);
             const sc = p.visualCat === 'howitzer' ? 0.8 : 0.72;
             ctx.scale(sc, sc);
-            TrainDesign.renderProjectile(p.visualCat, p.visualTier || 0);
+            TrainDesign.renderProjectile(ctx, p.visualCat, p.visualTier || 0);
         }
         else {
             ctx.fillStyle = p.color;

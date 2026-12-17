@@ -1740,5 +1740,12 @@ const TrainDesign = (function () {
         ctx = null;
     }
 
-    return { renderTrain, renderWeaponIcon, drawWeaponModel, renderProjectile: drawProjectileSprite };
+    function renderProjectile(ctx2, cat, tier) {
+        if (!ctx2 || typeof ctx2.save !== 'function' || !cat) return;
+        ctx = ctx2;
+        drawProjectileSprite(cat, Math.max(0, Math.min(5, Number(tier) || 0)));
+        ctx = null;
+    }
+
+    return { renderTrain, renderWeaponIcon, drawWeaponModel, renderProjectile };
 })();
