@@ -136,6 +136,7 @@ function closeMinigame() {
     if (frame) frame.src = 'about:blank';
     activeMinigameId = null;
     stopBackgroundFarming();
+    if (typeof saveGame === 'function') saveGame(true);
     renderMissionTab();
 }
 

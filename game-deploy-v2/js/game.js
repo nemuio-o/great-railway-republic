@@ -5691,10 +5691,29 @@ function syncInteriorFromStorage() {
         syncProgressionUI();
 }
 function openInterior() {
+    // 内政モジュールが最新の所持金を読めるよう、開く前にセーブを確定させる。
+    if (typeof saveGame === 'function')
+        saveGame(true);
     if (typeof openMinigame === 'function') {
         openMinigame('interior', 'interior/index.html', '内政統括モジュール // INTERNAL AFFAIRS', '#fbbf24');
     }
 }
+// 同一オリジンの内政モジュール（iframe）と所持金を共有するためのブリッジ。
+// 内政側は毎秒このブリッジ経由で読み書きするため、背景周回で増えた資金も同期される。
+window.__grrGoldBridge = {
+    getGold() {
+        const g = Number(state.gold);
+        return Number.isFinite(g) && g >= 0 ? g : 0;
+    },
+    setGold(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n))
+            return;
+        state.gold = Math.min(Math.max(0, n), MAX_GOLD);
+        if (typeof updateHeaderUI === 'function')
+            updateHeaderUI();
+    }
+};
 window.addEventListener('message', event => {
     const d = event.data;
     if (!d || typeof d !== 'object')
@@ -5703,6 +5722,10 @@ window.addEventListener('message', event => {
         return;
     if (d.unlockedFeatures)
         applyInteriorFeatures(d.unlockedFeatures, { silent: false });
+    if (d.action === 'sync_gold' && Number.isFinite(Number(d.gold))) {
+        window.__grrGoldBridge.setGold(Number(d.gold));
+        saveGame(true);
+    }
     if (d.action === 'return_to_bridge' && typeof closeMinigame === 'function') {
         closeMinigame();
     }

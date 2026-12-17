@@ -74,6 +74,26 @@ test('内政モジュールが基本構造と構文を満たす', () => {
     assertInlineScriptsParse(html, 'interior');
 });
 
+test('内政モジュールにテスト無限資金モードが残っていない', () => {
+    const html = fs.readFileSync(path.join(GAME_DIR, 'interior', 'index.html'), 'utf8');
+    assert.equal(html.includes('btn-toggle-money-mode'), false);
+    assert.equal(html.includes('テスト用無限'), false);
+    assert.equal(html.includes('テスト無限'), false);
+    assert.equal(html.includes('money-mode-badge'), false);
+    assert.equal(/gameState\.infiniteMoney\s*(\|\||&&|[!=]=)/.test(html), false);
+    assert.equal(html.includes("'∞'"), false);
+});
+
+test('内政モジュールが本編資金との同期処理を持つ', () => {
+    const html = fs.readFileSync(path.join(GAME_DIR, 'interior', 'index.html'), 'utf8');
+    assert.match(html, /MAIN_SAVE_STORAGE_KEY\s*=\s*'great_railway_republic_save_v1'/);
+    assert.match(html, /function pullMoneyFromMain\(/);
+    assert.match(html, /function pushMoneyToMain\(/);
+    assert.match(html, /window\.parent\.__grrGoldBridge/);
+    assert.match(html, /function runSimulationTick\(\) \{\s*pullMoneyFromMain\(\);/);
+    assert.match(html, /pushMoneyToMain\(\);/);
+});
+
 test('Gemini由来の注入残骸（data-bard）が存在しない', () => {
     const files = walk(GAME_DIR).filter(f => /\.(html|ts|js|css)$/.test(f));
     for (const f of files) {

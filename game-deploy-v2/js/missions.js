@@ -138,6 +138,8 @@ function closeMinigame() {
         frame.src = 'about:blank';
     activeMinigameId = null;
     stopBackgroundFarming();
+    if (typeof saveGame === 'function')
+        saveGame(true);
     renderMissionTab();
 }
 function openNightWatch() {

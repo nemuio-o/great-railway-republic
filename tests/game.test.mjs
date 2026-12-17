@@ -235,6 +235,27 @@ test('モバイル用タブレールに全タブ（内政・保有武装を含�
     assert.equal(run(`document.querySelectorAll('.mobile-tab-rail-button').length`), rail.length);
 });
 
+test('内政との所持金ブリッジが読み書きでき、表示も更新される', () => {
+    const { run } = withFixture('new-player.json');
+    assert.equal(run('window.__grrGoldBridge.getGold()'), 300);
+    run('window.__grrGoldBridge.setGold(1234)');
+    assert.equal(run('state.gold'), 1234);
+    assert.equal(run(`document.querySelector('.ui-gold-display').textContent`), '1.2K');
+    run('window.__grrGoldBridge.setGold(Infinity)');
+    assert.equal(run('state.gold'), 1234);
+    run('window.__grrGoldBridge.setGold(-50)');
+    assert.equal(run('state.gold'), 0);
+});
+
+test('内政からのsync_goldメッセージで本編の所持金が同期される', () => {
+    const { window, run } = withFixture('new-player.json');
+    window.dispatchEvent(new window.MessageEvent('message', {
+        data: { source: 'ein_sof_aur_internal_affairs', action: 'sync_gold', gold: 9876 }
+    }));
+    assert.equal(run('state.gold'), 9876);
+    assert.equal(run(`JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY)).state.gold`), 9876);
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));

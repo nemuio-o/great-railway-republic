@@ -806,12 +806,12 @@
                         <span id="gov-rank-text" class="font-mono-tech text-xs font-black text-purple-200">RANK 2</span>
                     </button>
 
-                    <!-- 資金 -->
-                    <button id="btn-toggle-money-mode" type="button" title="クリックで実資金モード / テスト無限モードを切替" class="bg-black/80 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/60 rounded px-2.5 py-1.5 flex items-center gap-2 transition cursor-pointer">
+                    <!-- 資金（本編の所持金と同期） -->
+                    <div id="money-display" title="本編の所持資金と同期しています" class="bg-black/80 border border-slate-800 rounded px-2.5 py-1.5 flex items-center gap-2">
                         <span class="text-[10px] font-mono-tech text-slate-400">CR</span>
                         <span id="money-text" class="font-mono-tech text-sm font-bold text-amber-400">5,500</span>
-                        <span id="money-mode-badge" class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded font-mono-tech">REAL</span>
-                    </button>
+                        <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded font-mono-tech">SYNC</span>
+                    </div>
 
                     <!-- 国民数＆稼働状況 -->
                     <button id="btn-open-roster" type="button" title="クリックで国民名簿・階級・指名配属・命名管理を開く" class="bg-black/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/60 rounded px-2.5 py-1.5 min-w-[144px] text-left transition cursor-pointer">
@@ -1352,6 +1352,66 @@
         const MAX_UNIT_RATE_MULT = 3.2;
         const SAVE_STORAGE_KEY = 'ein_sof_aur_internal_affairs_save_v7';
         const BRIDGE_LINK_KEY = 'ein_sof_aur_bridge_link_v1';
+        const MAIN_SAVE_STORAGE_KEY = 'great_railway_republic_save_v1';
+
+        // 本編（親ウィンドウ）の所持金と同期するためのヘルパー。
+        // 同一オリジンのiframeでは親のブリッジを直接呼び、単体起動時はlocalStorageで同期する。
+        function getMainGoldBridge() {
+            try {
+                if (window.parent && window.parent !== window && window.parent.__grrGoldBridge) {
+                    return window.parent.__grrGoldBridge;
+                }
+            } catch (e) {}
+            return null;
+        }
+        function readMainGoldFromSave() {
+            try {
+                const raw = localStorage.getItem(MAIN_SAVE_STORAGE_KEY);
+                if (!raw) return null;
+                const p = JSON.parse(raw);
+                const g = p && p.state && typeof p.state === 'object' ? Number(p.state.gold) : Number(p && p.gold);
+                return Number.isFinite(g) && g >= 0 ? g : null;
+            } catch (e) { return null; }
+        }
+        function writeMainGoldToSave(gold) {
+            try {
+                const raw = localStorage.getItem(MAIN_SAVE_STORAGE_KEY);
+                if (!raw) return;
+                const p = JSON.parse(raw);
+                if (p && p.state && typeof p.state === 'object') p.state.gold = gold;
+                else if (p && typeof p === 'object') p.gold = gold;
+                else return;
+                localStorage.setItem(MAIN_SAVE_STORAGE_KEY, JSON.stringify(p));
+            } catch (e) {}
+        }
+        function pullMoneyFromMain() {
+            const bridge = getMainGoldBridge();
+            let gold = null;
+            if (bridge && typeof bridge.getGold === 'function') {
+                try {
+                    const g = Number(bridge.getGold());
+                    if (Number.isFinite(g) && g >= 0) gold = g;
+                } catch (e) {}
+            }
+            if (gold === null) gold = readMainGoldFromSave();
+            if (gold === null) return;
+            gameState.realMoney = Math.max(0, gold);
+        }
+        function pushMoneyToMain() {
+            const raw = Number(gameState.realMoney);
+            const gold = Math.max(0, Number.isFinite(raw) ? raw : 0);
+            gameState.realMoney = gold;
+            const bridge = getMainGoldBridge();
+            if (bridge && typeof bridge.setGold === 'function') {
+                try { bridge.setGold(gold); return; } catch (e) {}
+            }
+            writeMainGoldToSave(gold);
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ source: 'ein_sof_aur_internal_affairs', action: 'sync_gold', gold }, '*');
+                }
+            } catch (e) {}
+        }
         const HAS_HOVER_POINTER = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
         /**
@@ -2347,7 +2407,6 @@
         function createInitialState() {
             return {
                 trainName: 'アインソフオウル',
-                infiniteMoney: false,
                 realMoney: 5500,
                 totalEarned: 0,
                 totalSpent: 0,
@@ -2472,16 +2531,19 @@
             if (!Array.isArray(gameState.claimedMilestones)) {
                 gameState.claimedMilestones = [];
             }
+            let rewarded = false;
             for (const ms of INTERNAL_MILESTONES) {
                 if (gameState.claimedMilestones.includes(ms.id)) continue;
                 if (ms.check(gameState)) {
                     gameState.claimedMilestones.push(ms.id);
                     gameState.realMoney += ms.rewardCr;
                     gameState.totalEarned = (gameState.totalEarned || 0) + ms.rewardCr;
+                    rewarded = true;
                     recordFacilityLog('MILESTONE', `実績「${ms.title}」達成 (+${ms.rewardCr.toLocaleString()} CR)`);
                     showToast(`MILESTONE // 「${ms.title}」達成！ +${ms.rewardCr.toLocaleString()} CR 獲得`, 'success');
                 }
             }
+            if (rewarded) pushMoneyToMain();
         }
 
         function getGovernanceInfo() {
@@ -2539,7 +2601,7 @@
             const costCr = curRank.promoteCr || 0;
             const reqRes = curRank.promoteRes;
 
-            if (!gameState.infiniteMoney && gameState.realMoney < costCr) {
+            if (gameState.realMoney < costCr) {
                 showToast(`特進資金不足（必要: ${costCr.toLocaleString()} CR）`, 'error');
                 return;
             }
@@ -2905,7 +2967,7 @@
 
         function checkUpgradeRequirements(upInfo) {
             if (!upInfo) return { ok: false, reason: '最大レベル到達' };
-            if (!gameState.infiniteMoney && gameState.realMoney < upInfo.cost) {
+            if (gameState.realMoney < upInfo.cost) {
                 return {
                     ok: false,
                     reason: `資金不足（必要: ${upInfo.cost.toLocaleString()} CR / 所持: ${Math.floor(gameState.realMoney).toLocaleString()} CR）`
@@ -3264,6 +3326,7 @@
                 reactorLevel: getReactorLevel(),
                 governanceRank: gov.current.rank,
                 power,
+                gold: Math.max(0, Math.floor(gameState.realMoney)),
                 unlockedFeatures: {
                     armory: getRoomCount('armory') > 0,
                     cryoPodLevel: cryoRoom ? cryoRoom.level : 0,
@@ -3518,6 +3581,9 @@
                             };
                         })
                 };
+
+                delete gameState.infiniteMoney;
+                pullMoneyFromMain();
 
                 if (typeof parsed.rebootEffectEnabled === 'boolean') rebootEffectEnabled = parsed.rebootEffectEnabled;
                 if (typeof parsed.tutorialActive === 'boolean') tutorialActive = parsed.tutorialActive;
@@ -4208,8 +4274,8 @@
             const nextAvailable = nextSupply - nextUsage;
 
             const powerOk = nextAvailable >= 0;
-            const moneyOk = gameState.infiniteMoney || gameState.realMoney >= def.cost;
-            const nextMoney = gameState.infiniteMoney ? Infinity : (gameState.realMoney - def.cost);
+            const moneyOk = gameState.realMoney >= def.cost;
+            const nextMoney = gameState.realMoney - def.cost;
 
             let extraImpact = def.effectText;
             const stats = getCitizenStats();
@@ -4358,6 +4424,7 @@
             gameState.inventory[resId] -= qty;
             gameState.realMoney += gain;
             gameState.totalEarned += gain;
+            pushMoneyToMain();
 
             const remaining = Math.floor(gameState.inventory[resId] || 0);
             tradeSellQty = remaining > 0 ? Math.min(tradeSellQty, remaining) : 1;
@@ -4393,6 +4460,7 @@
             tradeSellQty = 1;
             gameState.realMoney += totalGain;
             gameState.totalEarned += totalGain;
+            pushMoneyToMain();
             recordFacilityLog('SELL', `全在庫(${totalSold}個)を +${totalGain.toLocaleString()} CR で一括売却`);
             saveGame(true);
             showToast(`MARKET // 全在庫(${totalSold}個)を +${totalGain.toLocaleString()} CR で一括売却しました`, 'success');
@@ -4418,6 +4486,7 @@
             gameState.inventory[ord.resId] -= ord.qty;
             gameState.realMoney += ord.rewardCr;
             gameState.totalEarned += ord.rewardCr;
+            pushMoneyToMain();
             gameState.ordersCompleted = (gameState.ordersCompleted || 0) + 1;
 
             const alloc = computeWorkforceAllocation();
@@ -4471,13 +4540,13 @@
         }
 
         function trySpendMoney(cost) {
-            if (gameState.infiniteMoney) return true;
             if (gameState.realMoney < cost) {
                 showToast(`資金不足（必要: ${cost.toLocaleString()} CR / 所持: ${Math.floor(gameState.realMoney).toLocaleString()} CR）`, 'error');
                 return false;
             }
             gameState.realMoney -= cost;
             gameState.totalSpent = (gameState.totalSpent || 0) + cost;
+            pushMoneyToMain();
             return true;
         }
 
@@ -4514,7 +4583,7 @@
                 return { ok: false, shortReason: '電力不足', reason: `電力不足（必要: ${Math.abs(effDelta)}MW / 残: ${power.available}MW）` };
             }
 
-            if (!gameState.infiniteMoney && gameState.realMoney < def.cost) {
+            if (gameState.realMoney < def.cost) {
                 return { ok: false, shortReason: '資金不足', reason: `資金不足（必要: ${def.cost.toLocaleString()} CR）` };
             }
 
@@ -5050,6 +5119,7 @@
         }
 
         function runSimulationTick() {
+            pullMoneyFromMain();
             if (!gameState.marketTrend) gameState.marketTrend = createInitialMarketTrend();
             gameState.marketTrend.remainingSec = (gameState.marketTrend.remainingSec || 50) - 1;
             if (gameState.marketTrend.remainingSec <= 0) {
@@ -5137,7 +5207,7 @@
 
                 const opCost = calculateRoomOperatingCostPerSec(room, rDef, gov, syn);
 
-                if (!gameState.infiniteMoney && gameState.realMoney < opCost) {
+                if (gameState.realMoney < opCost) {
                     nextHaltReasons.set(room.uid, 'no_funds');
                     continue;
                 }
@@ -5159,10 +5229,8 @@
                     }
                 }
 
-                if (!gameState.infiniteMoney) {
-                    gameState.realMoney = Math.max(0, gameState.realMoney - opCost);
-                    gameState.totalSpent = (gameState.totalSpent || 0) + opCost;
-                }
+                gameState.realMoney = Math.max(0, gameState.realMoney - opCost);
+                gameState.totalSpent = (gameState.totalSpent || 0) + opCost;
                 totalOpCost += opCost;
 
                 const prevCraftedFloor = Math.floor(gameState.craftedCounts?.[targetResId] || 0);
@@ -5229,6 +5297,7 @@
             }
 
             evaluateInternalMilestones();
+            pushMoneyToMain();
 
             for (const [uid, reason] of nextHaltReasons.entries()) {
                 if (roomRuntimeHaltReasons.get(uid) !== reason) {
@@ -5813,17 +5882,8 @@
             if (govEl) govEl.textContent = `RANK ${gov.current.rank}`;
 
             const moneyText = document.getElementById('money-text');
-            const moneyBadge = document.getElementById('money-mode-badge');
-            if (moneyText && moneyBadge) {
-                if (gameState.infiniteMoney) {
-                    moneyText.textContent = '∞';
-                    moneyBadge.textContent = 'TEST';
-                    moneyBadge.className = 'text-[9px] bg-amber-500/10 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded font-mono-tech';
-                } else {
-                    moneyText.textContent = `${Math.floor(gameState.realMoney).toLocaleString()}`;
-                    moneyBadge.textContent = 'REAL';
-                    moneyBadge.className = 'text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded font-mono-tech';
-                }
+            if (moneyText) {
+                moneyText.textContent = `${Math.floor(gameState.realMoney).toLocaleString()}`;
             }
 
             const stats = getCitizenStats();
@@ -6142,7 +6202,7 @@
             const powerLabel = delta > 0
                 ? `+${delta}MW → 残 ${f.nextAvailable}MW`
                 : `${delta}MW → 使用 ${f.nextUsage}/${f.nextSupply}MW (残 ${f.nextAvailable}MW)`;
-            const costLabel = gameState.infiniteMoney ? '∞' : `${f.def.cost.toLocaleString()} CR → 残 ${Math.floor(f.nextMoney).toLocaleString()}`;
+            const costLabel = `${f.def.cost.toLocaleString()} CR → 残 ${Math.floor(f.nextMoney).toLocaleString()}`;
 
             const synBadges = (f.syn && f.syn.tags.length > 0)
                 ? f.syn.tags.map(t => `<span class="px-1.5 py-0.2 rounded border text-[9px] ${t.positive ? 'bg-emerald-950/90 border-emerald-500/70 text-emerald-200' : 'bg-red-950/90 border-red-500/70 text-red-200'}">${t.text}</span>`).join(' ')
@@ -6619,7 +6679,7 @@
                 const reqInfo = getNextRearCarUnlockRequirement();
                 const currentReactorLv = getReactorLevel();
                 const reactorMet = currentReactorLv >= reqInfo.requiredReactorLv;
-                const costLabel = gameState.infiniteMoney ? '∞' : `${reqInfo.cost.toLocaleString()} CR`;
+                const costLabel = `${reqInfo.cost.toLocaleString()} CR`;
 
                 const unlockUnit = document.createElement('div');
                 unlockUnit.className = 'unlock-car-stage';
@@ -6682,7 +6742,7 @@
                     </div>
                 `;
             } else {
-                const hCost = gameState.infiniteMoney ? '∞' : `${gameState.heliport.unlockCost.toLocaleString()}`;
+                const hCost = `${gameState.heliport.unlockCost.toLocaleString()}`;
                 el.innerHTML = `
                     <div class="w-full h-full bg-black/95 relative flex items-center justify-center px-3"
                          style="background-image: repeating-linear-gradient(45deg, rgba(245,158,11,0.14) 0, rgba(245,158,11,0.14) 10px, transparent 10px, transparent 20px);">
@@ -6958,7 +7018,7 @@
                         ${powerBadge}
                     </div>
                     <div class="text-[10px] font-mono-tech text-slate-500 flex items-center justify-between pt-1 border-t border-slate-800/80">
-                        <span>${gameState.infiniteMoney ? 'COST: ∞' : `${def.cost.toLocaleString()} CR`}</span>
+                        <span>${def.cost.toLocaleString()} CR</span>
                         ${statusText}
                     </div>
                 `;
@@ -7031,7 +7091,7 @@
 
             if (selectedTarget.type === 'heliport') {
                 const h = gameState.heliport;
-                const hCostText = gameState.infiniteMoney ? '∞' : `${h.unlockCost.toLocaleString()} CR`;
+                const hCostText = `${h.unlockCost.toLocaleString()} CR`;
                 container.innerHTML = `
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-black/60 border border-slate-800 rounded-xl p-4">
                         <div class="flex-1">
@@ -7087,7 +7147,7 @@
             const runtimeHalt = roomRuntimeHaltReasons.get(room.uid) || null;
             const gov = getGovernanceInfo();
 
-            const upCostText = upInfo ? (gameState.infiniteMoney ? '∞' : `${upInfo.cost.toLocaleString()} CR`) : '';
+            const upCostText = upInfo ? `${upInfo.cost.toLocaleString()} CR` : '';
 
             const bridgeReturnBtn = room.typeId === 'cockpit'
                 ? `<button id="btn-return-main-game" type="button"
@@ -7742,20 +7802,6 @@
                 startTutorialFromBeginning();
             });
 
-            document.getElementById('btn-toggle-money-mode').addEventListener('click', () => {
-                gameState.infiniteMoney = !gameState.infiniteMoney;
-                saveGame(true);
-                showToast(
-                    gameState.infiniteMoney
-                        ? 'MODE // テスト用無限資金モード（∞）に切り替えました'
-                        : `MODE // 実資金モードに切り替えました（現在 ${Math.floor(gameState.realMoney).toLocaleString()} CR）`,
-                    'info'
-                );
-                renderHUD();
-                renderDrawerUI();
-                renderProductionPanel();
-            });
-
             document.getElementById('btn-open-gov-modal').addEventListener('click', openGovModal);
             const closeGov = () => {
                 document.getElementById('gov-modal').classList.add('hidden');
@@ -7962,6 +8008,7 @@
 
             try {
                 const loaded = loadGame();
+                pullMoneyFromMain();
                 initEvents();
                 applyRebootFxState();
                 renderAll();
