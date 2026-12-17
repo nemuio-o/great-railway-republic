@@ -548,6 +548,8 @@ const GachaStage = (function () {
         isRare: false,
         bannerKey: 'standard',
         activeFilter: 'all',
+        selectedPool: 'normal',
+        selectedManufacturer: 'usa',
         isAnimating: false,
         timers: [] as any[],
         soundEnabled: true
@@ -737,6 +739,34 @@ const GachaStage = (function () {
         </main>
         <div class="h-2 w-full hazard-stripe shrink-0"></div>
 
+
+        <footer class="steel-panel shrink-0 px-3 sm:px-5 pt-2 pb-4 border-t-2 border-slate-600">
+            <div class="max-w-5xl mx-auto flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2 py-1 bg-black/75 border border-slate-700 font-mono-tech text-[10px]">
+                    <div id="gst-active-pool" class="text-amber-300 truncate"></div>
+                    <div id="gst-ticket-counts" class="text-slate-400"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-gst-pool="normal" class="console-btn px-2.5 py-1 text-[11px] font-bold border border-slate-500 bg-slate-800 text-white">ノーマル</button>
+                    <button type="button" data-gst-pool="rare" class="console-btn px-2.5 py-1 text-[11px] font-bold border border-slate-500 bg-slate-900 text-slate-300">レア</button>
+                    <button type="button" data-gst-pool="pickup" class="console-btn px-2.5 py-1 text-[11px] font-bold border border-slate-500 bg-slate-900 text-slate-300">ピックアップ</button>
+                    <span id="gst-manufacturer-wrap" class="hidden items-center gap-1 ml-1">
+                        <button type="button" data-gst-man="usa" class="console-btn px-2 py-1 text-[10px] border border-sky-700 text-sky-300 bg-slate-900">アメリカ製</button>
+                        <button type="button" data-gst-man="un" class="console-btn px-2 py-1 text-[10px] border border-emerald-700 text-emerald-300 bg-slate-900">地球連邦製</button>
+                        <button type="button" data-gst-man="gew" class="console-btn px-2 py-1 text-[10px] border border-rose-700 text-rose-300 bg-slate-900">Gewinner製</button>
+                    </span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button type="button" data-gst-draw="1" class="console-btn py-2 bg-emerald-800 hover:bg-emerald-700 border-emerald-500 text-emerald-100 font-black text-xs">1回</button>
+                    <button type="button" data-gst-draw="10" class="console-btn py-2 bg-slate-700 hover:bg-slate-600 border-slate-400 text-white font-black text-xs">10連</button>
+                    <button type="button" data-gst-draw="50" class="console-btn py-2 bg-sky-800 hover:bg-sky-700 border-sky-500 text-sky-100 font-black text-xs">50連</button>
+                    <button type="button" data-gst-draw="100" class="console-btn py-2 bg-purple-800 hover:bg-purple-700 border-purple-500 text-purple-100 font-black text-xs">100連</button>
+                    <button type="button" data-gst-draw="1000" class="console-btn py-2 bg-amber-600 hover:bg-amber-500 border-amber-300 text-black font-black text-xs">1000連</button>
+                </div>
+            </div>
+        </footer>
+        <div class="h-2 w-full hazard-stripe shrink-0"></div>
+
         <div id="results-modal" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-2 sm:p-4">
             <div class="steel-panel w-full max-w-5xl max-h-[92vh] flex flex-col border border-slate-500">
                 <div class="px-4 py-3 border-b border-slate-600 flex items-center justify-between bg-slate-900/90">
@@ -783,6 +813,12 @@ const GachaStage = (function () {
             const target = ev.target as any;
             if (!target || !target.closest) return;
             if (target.closest('[data-gst-close]')) { closeStage(); return; }
+            const poolBtn = target.closest('[data-gst-pool]');
+            if (poolBtn && poolBtn.dataset) { gs.selectedPool = poolBtn.dataset.gstPool; syncControls(); return; }
+            const manBtn = target.closest('[data-gst-man]');
+            if (manBtn && manBtn.dataset) { gs.selectedManufacturer = manBtn.dataset.gstMan; syncControls(); return; }
+            const drawBtn = target.closest('[data-gst-draw]');
+            if (drawBtn && drawBtn.dataset) { startDraw(Number(drawBtn.dataset.gstDraw) || 1); return; }
             if (target.closest('[data-gst-close-results]')) { closeStage(); return; }
             if (target.closest('#btn-skip-anim')) { skipAnimation(); return; }
             if (target.closest('#btn-open-all')) { openAllCrates(); return; }
@@ -804,6 +840,55 @@ const GachaStage = (function () {
                 openSingleCrate(Number(crateBtn.dataset.crateIdx));
             }
         });
+    }
+
+
+    function syncControls() {
+        document.querySelectorAll('#gacha-stage-overlay [data-gst-pool]').forEach((btn: any) => {
+            const on = btn.dataset && btn.dataset.gstPool === gs.selectedPool;
+            btn.className = 'console-btn px-2.5 py-1 text-[11px] font-bold border ' + (on ? 'border-amber-400 bg-amber-900/60 text-amber-200' : 'border-slate-500 bg-slate-900 text-slate-300');
+        });
+        document.querySelectorAll('#gacha-stage-overlay [data-gst-man]').forEach((btn: any) => {
+            const on = btn.dataset && btn.dataset.gstMan === gs.selectedManufacturer;
+            btn.classList.toggle('ring-1', on);
+            btn.classList.toggle('ring-amber-400', on);
+        });
+        const wrap = document.getElementById('gst-manufacturer-wrap');
+        if (wrap) { wrap.classList.toggle('hidden', gs.selectedPool !== 'pickup'); wrap.classList.toggle('flex', gs.selectedPool === 'pickup'); }
+        const activePool = document.getElementById('gst-active-pool');
+        if (activePool) activePool.textContent = poolLabelFor(gs.selectedPool, gs.selectedManufacturer) + ' // ' + (gs.selectedPool === 'normal' ? 'ノーマルチケット' : 'レアチケット');
+        const counts = document.getElementById('gst-ticket-counts');
+        if (counts) {
+            try {
+                counts.textContent = 'ノーマル ' + getGachaTicketCount('normal') + ' / レア ' + getGachaTicketCount('rare');
+            } catch (e) { counts.textContent = ''; }
+        }
+        const poolLabelEl = document.getElementById('gst-pool-label');
+        if (poolLabelEl) poolLabelEl.textContent = poolLabelFor(gs.selectedPool, gs.selectedManufacturer);
+    }
+    function startDraw(count) {
+        if (gs.isAnimating) return;
+        const poolKey = gs.selectedPool;
+        if (count <= 1) {
+            if (typeof drawGachaFromPool === 'function') drawGachaFromPool(poolKey, gs.selectedManufacturer);
+        } else if (typeof drawGachaBulk === 'function') {
+            drawGachaBulk(poolKey, count, gs.selectedManufacturer);
+        }
+    }
+    function open() {
+        ensureDom();
+        const overlay = document.getElementById('gacha-stage-overlay');
+        if (!overlay) return;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        ['crate-stage', 'results-modal', 'rates-modal', 'vfx-flash-layer', 'red-alert-layer', 'aircraft-banner-badge', 'btn-skip-anim'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+        });
+        const sprite = document.getElementById('aircraft-sprite');
+        if (sprite) sprite.classList.add('hidden');
+        gs.isAnimating = false;
+        syncControls();
     }
 
     function showCrateStage() {
@@ -1050,6 +1135,8 @@ const GachaStage = (function () {
         gs.totalCount = Math.max(count, allRewards.length);
         gs.count = count;
         gs.poolKey = p.poolKey || 'normal';
+        gs.selectedPool = gs.poolKey;
+        if (p.manufacturerId) gs.selectedManufacturer = p.manufacturerId;
         gs.manufacturerId = p.manufacturerId || null;
         gs.poolLabel = poolLabelFor(gs.poolKey, gs.manufacturerId);
         gs.isRare = gs.poolKey === 'rare' || gs.poolKey === 'pickup';
@@ -1067,6 +1154,7 @@ const GachaStage = (function () {
         if (overlay) { overlay.classList.remove('hidden'); overlay.classList.add('flex'); }
         const poolLabelEl = document.getElementById('gst-pool-label');
         if (poolLabelEl) poolLabelEl.textContent = `${gs.poolLabel} • ${gs.totalCount}連`;
+        syncControls();
         const rareFlare = document.getElementById('rare-flare-layer');
         if (rareFlare) rareFlare.classList.toggle('hidden', !gs.isRare);
 
@@ -1116,5 +1204,5 @@ const GachaStage = (function () {
     if (document.body) ensureDom();
     else window.addEventListener('DOMContentLoaded', ensureDom);
 
-    return { play, close: closeStage, skipAnimation, toStageItem };
+    return { play, open, close: closeStage, skipAnimation, toStageItem, syncControls };
 })();

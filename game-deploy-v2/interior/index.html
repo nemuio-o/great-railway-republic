@@ -903,7 +903,7 @@
                         </span>
                         <span class="text-[10px] font-mono-tech text-slate-500 hidden md:inline">巨大リアクター強化で新規車両開放 / 大規模工場で重工業品製造</span>
                     </div>
-                    <div id="car-nav-buttons" class="flex items-center gap-1.5 flex-wrap"><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-amber-950/80 hover:bg-amber-900 border border-amber-500/80 text-amber-200 transition cursor-pointer">BRIDGE (本編帰還)</button><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-sky-950/80 hover:bg-sky-900 border border-sky-500/80 text-sky-200 transition cursor-pointer">リアクター (Lv.1)</button><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/70 text-slate-300 hover:text-emerald-300 transition cursor-pointer">先頭 (UNIT-00)</button><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-amber-950/60 hover:bg-amber-900/80 border border-amber-600/60 text-amber-300 transition cursor-pointer">+ 車両開放 (要炉Lv.2)</button></div>
+                    <div id="car-nav-buttons" class="flex items-center gap-1.5 flex-wrap"><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-sky-950/80 hover:bg-sky-900 border border-sky-500/80 text-sky-200 transition cursor-pointer">リアクター (Lv.1)</button><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/70 text-slate-300 hover:text-emerald-300 transition cursor-pointer">先頭 (UNIT-00)</button><button type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold bg-amber-950/60 hover:bg-amber-900/80 border border-amber-600/60 text-amber-300 transition cursor-pointer">+ 車両開放 (要炉Lv.2)</button></div>
                 </div>
 
                 <div id="train-scroll-viewport" class="overflow-x-auto py-4 px-2 bg-[#070b10]">
@@ -1020,7 +1020,7 @@
                     
                         
                         
-                        <div class="absolute top-1 right-1.5 flex items-center gap-1 px-1.5 py-0.2 rounded bg-black/85 border border-amber-500/80 pointer-events-none">
+                        <div class="hidden">
                             <span class="text-[7px] font-mono-tech font-bold text-amber-300">BRIDGE // 本編帰還</span>
                         </div>
                     
@@ -1750,7 +1750,7 @@
                 workersRequired: 0,
                 colorClass: 'bg-amber-950',
                 description: '装甲フード直下に張り出した展望式操縦ブリッジ。選択することでアインソフオウルの戦闘・進行パート（ゲーム本編）へ戻ることができる。（固定施設）',
-                effectText: '本編連動：ゲーム本編へ戻るトリガー'
+                effectText: '本編連動：運転席（内政モジュール）'
             },
             salvage_bay: {
                 id: 'salvage_bay',
@@ -6338,7 +6338,6 @@
             nav.innerHTML = '';
 
             const items = [
-                { id: 'bridge', label: 'BRIDGE (本編帰還)' },
                 { id: 'reactor', label: `リアクター (Lv.${getReactorLevel()})` },
                 { id: 0, label: '先頭 (UNIT-00)' }
             ];
@@ -6839,7 +6838,7 @@
                 let statusLamp = '';
                 if (room.typeId === 'cockpit') {
                     statusLamp = `
-                        <div class="absolute top-1 right-1.5 flex items-center gap-1 px-1.5 py-0.2 rounded bg-black/85 border border-amber-500/80 pointer-events-none">
+                        <div class="hidden">
                             <span class="text-[7px] font-mono-tech font-bold text-amber-300">BRIDGE // 本編帰還</span>
                         </div>
                     `;
@@ -7149,13 +7148,7 @@
 
             const upCostText = upInfo ? `${upInfo.cost.toLocaleString()} CR` : '';
 
-            const bridgeReturnBtn = room.typeId === 'cockpit'
-                ? `<button id="btn-return-main-game" type="button"
-                       class="w-full py-3 px-3 rounded bg-amber-500 hover:bg-amber-400 text-black font-mono-tech font-black text-xs shadow-lg transition cursor-pointer flex flex-col items-center justify-center gap-0.5">
-                       <span>BRIDGE // ゲーム本編へ戻る</span>
-                       <span class="text-[10px] font-bold opacity-80">RETURN TO MAIN GAME</span>
-                   </button>`
-                : '';
+            const bridgeReturnBtn = '';
 
             // 巨大リアクター専用：車両開放ロードマップ表示
             let reactorRoadmapMarkup = '';

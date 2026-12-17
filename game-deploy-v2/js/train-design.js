@@ -1986,6 +1986,417 @@ const TrainDesign = (function () {
         else if (cat === 'beam')
             drawWeaponBeam(rarity, isSide, isNight, time, fireLevel);
     }
+    function drawHeavyShell(tier) {
+        const isWash = tier === 5; // 400mm 2A3試作弾風 / 280mm W9・W19風
+        const L = isWash ? 24 : 18;
+        const H = isWash ? 8.0 : 6.0;
+        // 細い実弾排気・熱気テール（短め）
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+        ctx.lineWidth = isWash ? 2.2 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-L * 0.5, 0);
+        ctx.lineTo(-L * 0.95, 0);
+        ctx.stroke();
+        if (isWash) {
+            // 4枚小型鋼製尾翼
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.45, -H * 0.42);
+            ctx.lineTo(-L * 0.62, -H * 0.88);
+            ctx.lineTo(-L * 0.25, -H * 0.44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.45, H * 0.42);
+            ctx.lineTo(-L * 0.62, H * 0.88);
+            ctx.lineTo(-L * 0.25, H * 0.44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // 灰白×スレート実験弾体
+            const g = ctx.createLinearGradient(0, -H * 0.5, 0, H * 0.5);
+            g.addColorStop(0, '#e2e8f0');
+            g.addColorStop(0.5, '#94a3b8');
+            g.addColorStop(1, '#334155');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.48, -H * 0.45);
+            ctx.lineTo(L * 0.14, -H * 0.46);
+            ctx.quadraticCurveTo(L * 0.42, -H * 0.36, L * 0.54, 0);
+            ctx.quadraticCurveTo(L * 0.42, H * 0.36, L * 0.14, H * 0.46);
+            ctx.lineTo(-L * 0.48, H * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // 国際オレンジ計測帯
+            ctx.fillStyle = '#c2410c';
+            ctx.fillRect(L * 0.08, -H * 0.44, 3.2, H * 0.88);
+            // 白黒光学チェック帯
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-L * 0.14, -H * 0.44, 2.2, H * 0.44);
+            ctx.fillRect(-L * 0.14 + 2.2, 0, 2.2, H * 0.44);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-L * 0.14 + 2.2, -H * 0.44, 2.2, H * 0.44);
+            ctx.fillRect(-L * 0.14, 0, 2.2, H * 0.44);
+            // 鋼鉄フランジ＆アルミ信管
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-L * 0.32, -H * 0.49, 2.2, H * 0.98);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(L * 0.50, -0.9, 3.0, 1.8);
+        }
+        else {
+            // M65 280mm: オリーブドラブ鍛造鋼体
+            const g = ctx.createLinearGradient(0, -H * 0.5, 0, H * 0.5);
+            g.addColorStop(0, '#6b7561');
+            g.addColorStop(0.45, '#4b5545');
+            g.addColorStop(1, '#272c24');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.48, -H * 0.45);
+            ctx.lineTo(L * 0.14, -H * 0.45);
+            ctx.quadraticCurveTo(L * 0.42, -H * 0.34, L * 0.54, 0);
+            ctx.quadraticCurveTo(L * 0.42, H * 0.34, L * 0.14, H * 0.45);
+            ctx.lineTo(-L * 0.48, H * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // 二重銅駆動帯
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(-L * 0.36, -H * 0.44, 1.7, H * 0.88);
+            ctx.fillRect(-L * 0.24, -H * 0.44, 1.7, H * 0.88);
+            // 控えめな黒黄識別帯
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(L * 0.04, -H * 0.43, 2.8, H * 0.86);
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(L * 0.04, -H * 0.10, 2.8, H * 0.20);
+            // 削り出しアルミ信管
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(L * 0.40, -H * 0.26);
+            ctx.lineTo(L * 0.58, 0);
+            ctx.lineTo(L * 0.40, H * 0.26);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+    function drawProjectileSprite(cat, tier) {
+        if (cat === 'howitzer') {
+            if (tier >= 4) {
+                drawHeavyShell(tier);
+                return;
+            }
+            const L = 12 + tier * 2;
+            const H = 4.4 + tier * 0.4;
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.3)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.5, 0);
+            ctx.lineTo(-L * 0.9, 0);
+            ctx.stroke();
+            if (tier === 3) {
+                // ゲイ・ボルグ: ガンメタル×暗赤帯 AP貫通弾
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-9, -2.0);
+                ctx.lineTo(-11, -4.4);
+                ctx.lineTo(-4, -2.2);
+                ctx.lineTo(5, -2.2);
+                ctx.lineTo(13, 0);
+                ctx.lineTo(5, 2.2);
+                ctx.lineTo(-4, 2.2);
+                ctx.lineTo(-11, 4.4);
+                ctx.lineTo(-9, 2.0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#9f1239';
+                ctx.fillRect(0, -2.0, 2.5, 4.0);
+            }
+            else {
+                const bodyCol = tier === 0 ? '#525c4c' : (tier === 1 ? '#576473' : '#3a4959');
+                const bandCol = tier === 0 ? '#b45309' : (tier === 1 ? '#0f766e' : '#0284c7');
+                ctx.fillStyle = bodyCol;
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-L * 0.48, -H * 0.46);
+                ctx.lineTo(L * 0.14, -H * 0.46);
+                ctx.quadraticCurveTo(L * 0.42, -H * 0.32, L * 0.52, 0);
+                ctx.quadraticCurveTo(L * 0.42, H * 0.32, L * 0.14, H * 0.46);
+                ctx.lineTo(-L * 0.48, H * 0.46);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = bandCol;
+                ctx.fillRect(-L * 0.16, -H * 0.44, 2.2, H * 0.88);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(L * 0.36, -0.8, 2.2, 1.6);
+            }
+            return;
+        }
+        if (cat === 'railgun') {
+            // 小型タングステン超高速ダーツ（控えめな白熱芯）
+            const len = 14 + tier * 2.2;
+            const streakCol = ['#c2410c', '#d97706', '#0284c7', '#be123c', '#ca8a04'][Math.min(4, tier)];
+            ctx.strokeStyle = streakCol;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-len * 0.9, 0);
+            ctx.lineTo(len * 0.2, 0);
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+            ctx.fillStyle = '#64748b';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-len * 0.42, -1.6);
+            ctx.lineTo(len * 0.25, -1.3);
+            ctx.lineTo(len * 0.58, 0);
+            ctx.lineTo(len * 0.25, 1.3);
+            ctx.lineTo(-len * 0.42, 1.6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            if (tier >= 2) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.moveTo(-len * 0.42, -1.6);
+                ctx.lineTo(-len * 0.58, -3.5);
+                ctx.lineTo(-len * 0.2, -1.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(-len * 0.42, 1.6);
+                ctx.lineTo(-len * 0.58, 3.5);
+                ctx.lineTo(-len * 0.2, 1.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(len * 0.1, -0.5, len * 0.35, 1.0);
+            return;
+        }
+        if (cat === 'vulcan') {
+            if (tier === 5) {
+                // コードゼロ: 黒鋼劣化ウランAPFSDS（極細黄白曳光）
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-12, 0);
+                ctx.lineTo(-2, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#1f2937';
+                ctx.strokeStyle = '#71717a';
+                ctx.lineWidth = 0.6;
+                ctx.beginPath();
+                ctx.moveTo(-7, -3.0);
+                ctx.lineTo(-3, -1.1);
+                ctx.lineTo(10, 0);
+                ctx.lineTo(-3, 1.1);
+                ctx.lineTo(-7, 3.0);
+                ctx.lineTo(-5, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            else if (tier === 4) {
+                // 404mm 小型鋼弾
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(-11, 0);
+                ctx.lineTo(-3, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(-6, -2.5);
+                ctx.lineTo(3, -2.5);
+                ctx.lineTo(9, 0);
+                ctx.lineTo(3, 2.5);
+                ctx.lineTo(-6, 2.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(-3.5, -2.3, 1.6, 4.6);
+            }
+            else {
+                // 標準実弾トレーサー
+                const tc = ['#d97706', '#059669', '#0284c7', '#7e22ce'][tier];
+                ctx.strokeStyle = tc;
+                ctx.globalAlpha = 0.75;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(-9, 0);
+                ctx.lineTo(2, 0);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fillRect(-1, -0.8, 5, 1.6);
+            }
+            return;
+        }
+        if (cat === 'aa') {
+            const band = ['#92400e', '#0f766e', '#0369a1', '#6b21a8', '#a16207', '#be123c'][tier];
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(-3, 0);
+            ctx.stroke();
+            ctx.fillStyle = tier === 4 ? '#1e293b' : '#94a3b8';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-5, -1.8);
+            ctx.lineTo(4, -1.5);
+            ctx.lineTo(9.5, 0);
+            ctx.lineTo(4, 1.5);
+            ctx.lineTo(-5, 1.8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = band;
+            ctx.fillRect(0, -1.5, 2.0, 3.0);
+            if (tier === 5) {
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.moveTo(-2.5, -1.6);
+                ctx.lineTo(-6, -4.4);
+                ctx.lineTo(0, -1.6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(-2.5, 1.6);
+                ctx.lineTo(-6, 4.4);
+                ctx.lineTo(0, 1.6);
+                ctx.closePath();
+                ctx.fill();
+            }
+            return;
+        }
+        if (cat === 'torpedo') {
+            if (tier === 5) {
+                // 軌道運動弾体（神の杖型タングステンロッド）
+                ctx.fillStyle = '#64748b';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-11, -2.0);
+                ctx.lineTo(7, -1.8);
+                ctx.lineTo(14, 0);
+                ctx.lineTo(7, 1.8);
+                ctx.lineTo(-11, 2.0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(-1, -1.8, 2.4, 3.6);
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(-9, -2.8, 3.2, 5.6);
+                return;
+            }
+            // 重量魚雷（マット軍用塗装）
+            const body = tier === 4 ? '#18181b' : (tier === 3 ? '#4c1d1d' : (tier === 2 ? '#1e3a5f' : '#475569'));
+            const trim = ['#94a3b8', '#0d9488', '#38bdf8', '#b45309', '#ca8a04'][tier];
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-9, 0);
+            ctx.lineTo(-16, 0);
+            ctx.stroke();
+            ctx.fillStyle = body;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.roundRect(-8, -2.7, 16, 5.4, 2.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = trim;
+            ctx.fillRect(2, -2.4, 2.4, 4.8);
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(-9.2, -3.2, 1.6, 6.4);
+            return;
+        }
+        if (cat === 'missile') {
+            // 軍用誘導ミサイル（細身実弾）
+            const nose = ['#991b1b', '#065f46', '#a16207', '#4c1d95', '#b45309', '#312e81'][tier];
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-7, 0);
+            ctx.lineTo(-14, 0);
+            ctx.stroke();
+            ctx.fillStyle = tier >= 4 ? '#475569' : '#cbd5e1';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 0.7;
+            ctx.fillRect(-7, -1.9, 11, 3.8);
+            ctx.strokeRect(-7, -1.9, 11, 3.8);
+            ctx.fillStyle = nose;
+            ctx.beginPath();
+            ctx.moveTo(4, -2.0);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(4, 2.0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(-6, -1.9);
+            ctx.lineTo(-9, -4.6);
+            ctx.lineTo(-3, -1.9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-6, 1.9);
+            ctx.lineTo(-9, 4.6);
+            ctx.lineTo(-3, 1.9);
+            ctx.closePath();
+            ctx.fill();
+            return;
+        }
+        // beam（ギャラリーでは極細収束熱線条を表示）
+        const bCols = ['#ea580c', '#059669', '#0284c7', '#9333ea', '#ca8a04', '#0ea5e9'];
+        ctx.save();
+        ctx.strokeStyle = bCols[tier];
+        ctx.lineWidth = tier === 4 ? 3.2 : 2.2;
+        ctx.beginPath();
+        if (tier === 5) {
+            ctx.moveTo(-18, 1);
+            ctx.lineTo(-7, -3.5);
+            ctx.lineTo(1, 2.8);
+            ctx.lineTo(9, -2.5);
+            ctx.lineTo(18, 0);
+        }
+        else {
+            ctx.moveTo(-18, 0);
+            ctx.lineTo(18, 0);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+    }
+    // [EXT:PROJECTILES:END]
+    // [EXT:FX:BEGIN]
+    // ============================================================
+    // MODULE 05: 銃口座標計算・排煙・硬派着弾FX
+    // 依存変数: ctx, SLOTS, state.panX/panY/direction/speed/paused
+    //           fxParticles, dustPlumes, shockwaves, beamFX,
+    //           orbitalStrikes, projectiles, smokeParticles
+    // ============================================================
     function renderTrain(ctx2, opts) {
         if (!ctx2 || typeof ctx2.save !== 'function')
             return;
@@ -2051,5 +2462,5 @@ const TrainDesign = (function () {
         c.restore();
         ctx = null;
     }
-    return { renderTrain, renderWeaponIcon, drawWeaponModel };
+    return { renderTrain, renderWeaponIcon, drawWeaponModel, renderProjectile: drawProjectileSprite };
 })();

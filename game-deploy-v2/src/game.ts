@@ -4573,6 +4573,13 @@ function drawScene() {
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p.targetX, p.targetY);
             ctx.stroke();
+        } else if (p.visualCat && typeof TrainDesign !== 'undefined' && TrainDesign && typeof TrainDesign.renderProjectile === 'function') {
+            const ang = Math.atan2(p.targetY - p.y, p.targetX - p.x);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            const sc = p.visualCat === 'howitzer' ? 0.8 : 0.72;
+            ctx.scale(sc, sc);
+            TrainDesign.renderProjectile(p.visualCat, p.visualTier || 0);
         } else {
             ctx.fillStyle = p.color;
             ctx.beginPath();
@@ -5005,6 +5012,7 @@ function switchTabNow(tabId) {
     });
     renderCurrentTab();
     syncMobileTabRail(tabId);
+    if (tabId === 'gacha' && typeof GachaStage !== 'undefined' && GachaStage && typeof GachaStage.open === 'function') GachaStage.open();
     if (window.matchMedia('(max-width: 639px)').matches) {
         closeMobileCommandPanels();
         syncChromeInset();
