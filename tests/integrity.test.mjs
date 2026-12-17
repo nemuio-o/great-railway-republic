@@ -94,6 +94,22 @@ test('内政モジュールが本編資金との同期処理を持つ', () => {
     assert.match(html, /pushMoneyToMain\(\);/);
 });
 
+test('共有デザイン取り込みにテスト用UI・仮アイテムが残っていない', () => {
+    const train = fs.readFileSync(path.join(GAME_DIR, 'src', 'train-design.ts'), 'utf8');
+    for (const ng of ['DESIGN SANDBOX', '全砲射撃', '選択砲射撃', 'テスト・コード抽出', 'TEST TARGET ONLY']) {
+        assert.equal(train.includes(ng), false, `train-design contains ${ng}`);
+    }
+    const gacha = fs.readFileSync(path.join(GAME_DIR, 'src', 'gacha-stage.ts'), 'utf8');
+    for (const ng of ['PLACEHOLDER_SPECIAL_ITEMS', '試作戦術ライフル', 'アメリカ製PU [神話的]', 'DROP x1', 'rollSingleItem', 'startGacha(']) {
+        assert.equal(gacha.includes(ng), false, `gacha-stage contains ${ng}`);
+    }
+    assert.match(gacha, /function getAircraftVisual\(/);
+    assert.match(gacha, /function getCrateSVG\(/);
+    const html = fs.readFileSync(path.join(GAME_DIR, 'index.html'), 'utf8');
+    assert.match(html, /<script src="js\/train-design\.js"><\/script>/);
+    assert.match(html, /<script src="js\/gacha-stage\.js"><\/script>/);
+});
+
 test('Gemini由来の注入残骸（data-bard）が存在しない', () => {
     const files = walk(GAME_DIR).filter(f => /\.(html|ts|js|css)$/.test(f));
     for (const f of files) {

@@ -256,6 +256,50 @@ test('内政からのsync_goldメッセージで本編の所持金が同期さ�
     assert.equal(run(`JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY)).state.gold`), 9876);
 });
 
+test('列車・武装デザインの描画が例外なく動く', () => {
+    const { run } = withFixture('mid-game.json');
+    const calls = run(`(()=>{
+        let n = 0;
+        const c = new Proxy({}, {
+            get: (t, p) => {
+                if (p === 'measureText') return () => ({ width: 1 });
+                if (p === 'createLinearGradient' || p === 'createRadialGradient') return () => ({ addColorStop() {} });
+                if (p === 'canvas') return { width: 800, height: 240 };
+                return () => { n++; };
+            },
+            set: () => true
+        });
+        TrainDesign.renderTrain(c, {
+            anchorX: 100, railY: 200, scale: 0.16, wheelAngle: 0.2, isNight: false, time: 1,
+            slots: [{ cat: 'railgun', rarity: 2 }, null, null, null, null, null, null],
+            recoil: [1, 0, 0, 0, 0, 0, 0]
+        });
+        return n;
+    })()`);
+    assert.ok(calls > 100, `draw calls=${calls}`);
+});
+
+test('ガチャ演出が実アイテムを表示し、テスト用仮データを使わない', () => {
+    const { run } = withFixture('mid-game.json');
+    const item = J(run, `GachaStage.toStageItem({ type: 'weapon', weaponId: 'mg_vulcan', rarity: 'Rare', plus: 2 }, 0)`);
+    assert.equal(item.category, 'weapon');
+    assert.equal(item.rarity, 'rare');
+    assert.equal(item.name, run(`getWeaponName('mg_vulcan', 'Rare')`) + ' +2');
+    const mat = J(run, `GachaStage.toStageItem({ type: 'material', quantity: 3 }, 1)`);
+    assert.equal(mat.category, 'material');
+    assert.match(mat.name, /強化素材 ×3/);
+    const mod = J(run, `GachaStage.toStageItem({ type: 'escort_module', quantity: 2 }, 2)`);
+    assert.equal(mod.category, 'module');
+    assert.match(mod.name, /鹵獲機強化モジュール ×2/);
+
+    run(`GachaStage.play({ rewards: [{ type: 'weapon', weaponId: 'aa_flak', rarity: 'Epic', plus: 0 }], totalRewards: [{ type: 'weapon', weaponId: 'aa_flak', rarity: 'Epic', plus: 0 }], count: 1, poolKey: 'normal' })`);
+    assert.equal(run(`document.getElementById('gacha-stage-overlay').classList.contains('hidden')`), false);
+    run('GachaStage.skipAnimation()');
+    assert.equal(run(`document.querySelectorAll('#crate-grid [data-crate-idx]').length`), 1);
+    run('GachaStage.close()');
+    assert.equal(run(`document.getElementById('gacha-stage-overlay').classList.contains('hidden')`), true);
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));

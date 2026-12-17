@@ -735,6 +735,7 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
     gachaBulkRunning = true;
     const summary = { weapon: 0, material: 0, escort_module: 0, quantity: 0, mythic: 0 };
     const preview = [];
+    const topPreview: any[] = [];
     let processed = 0;
     let success = 0;
     let failed = 0;
@@ -769,6 +770,15 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
         updateHeaderUI();
         renderGachaTab();
         saveGame(true);
+        if (typeof GachaStage !== 'undefined' && GachaStage && typeof GachaStage.play === 'function') {
+            GachaStage.play({
+                rewards: success <= 100 ? preview : topPreview.map(x => x.reward),
+                totalRewards: preview.slice(),
+                count: success,
+                poolKey,
+                manufacturerId: manufacturerId || null
+            });
+        }
     };
 
     const processChunk = () => {
@@ -787,6 +797,9 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
                 }
                 if (reward.rarity === 'Mythic') summary.mythic += 1;
                 if (preview.length < 100) preview.push(reward);
+                topPreview.push({ reward, rank: reward.rarity ? (WEAPON_RARITY_ORDER.indexOf(reward.rarity) + 1) : 0 });
+                topPreview.sort((a, b) => b.rank - a.rank);
+                if (topPreview.length > 10) topPreview.pop();
             }
             // 約64回ごとに時間予算を確認（1フレーム ~10ms）。
             if ((++guard & 63) === 0 && (nowMs() - start) > 10) break;
@@ -857,6 +870,15 @@ function drawGachaFromPool(poolKey, manufacturerId) {
     updateHeaderUI();
     renderGachaTab();
     saveGame(true);
+    if (typeof GachaStage !== 'undefined' && GachaStage && typeof GachaStage.play === 'function') {
+        GachaStage.play({
+            rewards: [reward],
+            totalRewards: [reward],
+            count: 1,
+            poolKey,
+            manufacturerId: manufacturerId || null
+        });
+    }
 }
 
 // ==========================================================

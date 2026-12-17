@@ -1147,3 +1147,318 @@
        倍率の隣のボタンから開いた時に実行ボタンがパネルに隠れるのを防ぐ。 */
     #prestige-confirm-modal { z-index: 80; }
     
+/* ===== Gacha Stage (scoped) ===== */
+#gacha-stage-overlay {
+            --steel-dark: #0f1215;
+            --steel-mid: #1a1f24;
+            --steel-light: #2b323a;
+            --hazard-yellow: #eab308;
+        }#gacha-stage-overlay * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }#gacha-stage-overlay {
+            font-family: 'Inter', sans-serif;
+            background-color: #080a0c;
+            color: #e2e8f0;
+            margin: 0;
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+        }#gacha-stage-overlay .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }#gacha-stage-overlay /* 鋼鉄ヘアライン＆リベット質感 */
+        .steel-panel {
+            background:
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px),
+                linear-gradient(180deg, #1f252b 0%, #14181c 100%);
+            border: 1px solid #333c46;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.7);
+        }#gacha-stage-overlay /* 管理パネル風・物理プッシュボタン */
+        .console-btn {
+            position: relative;
+            border: 1px solid #475569;
+            box-shadow:
+                inset 0 2px 0 rgba(255,255,255,0.16),
+                inset 0 -3px 0 rgba(0,0,0,0.65),
+                0 4px 0 #090b0d,
+                0 6px 12px rgba(0,0,0,0.65);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+        }#gacha-stage-overlay .console-btn:hover:not(:disabled) {
+            filter: brightness(1.12);
+        }#gacha-stage-overlay .console-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.08),
+                inset 0 -1px 0 rgba(0,0,0,0.5),
+                0 1px 0 #090b0d,
+                0 2px 4px rgba(0,0,0,0.7);
+        }#gacha-stage-overlay .console-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }#gacha-stage-overlay /* LEDランプ付き物理タブ */
+        .rack-tab {
+            position: relative;
+            background: linear-gradient(180deg, #1e242b 0%, #111519 100%);
+            border: 1px solid #3a4450;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 rgba(0,0,0,0.7);
+            transition: all 0.12s ease;
+        }#gacha-stage-overlay .rack-tab::before {
+            content: '';
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: #334155;
+            margin-right: 6px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+            vertical-align: middle;
+        }#gacha-stage-overlay .rack-tab.active-tab {
+            background: linear-gradient(180deg, #2b3440 0%, #181e24 100%);
+            border-color: #f59e0b;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 10px rgba(245,158,11,0.22);
+        }#gacha-stage-overlay .rack-tab.active-tab::before {
+            background: #fbbf24;
+            box-shadow: 0 0 8px #fbbf24, 0 0 12px #f59e0b;
+        }#gacha-stage-overlay .hazard-stripe {
+            background: repeating-linear-gradient(
+                -45deg,
+                #eab308,
+                #eab308 8px,
+                #18181b 8px,
+                #18181b 16px
+            );
+        }#gacha-stage-overlay /* 戦術カメラOSDスキャンライン＆ビネット */
+        .tactical-overlay {
+            background:
+                radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.78) 100%),
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 3px);
+            pointer-events: none;
+        }#gacha-stage-overlay /* ヘリポート地面アスファルト質感 */
+        .helipad-surface {
+            background:
+                radial-gradient(circle at 50% 50%, #24292e 0%, #171a1e 55%, #0b0d0f 100%);
+            position: relative;
+        }#gacha-stage-overlay .helipad-grid {
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }#gacha-stage-overlay /* 誘導灯点滅 */
+        @keyframes beaconPulse {
+            0%, 100% { opacity: 0.25; box-shadow: 0 0 2px currentColor; }
+            50% { opacity: 1; box-shadow: 0 0 12px currentColor, 0 0 22px currentColor; }
+        }#gacha-stage-overlay .beacon-light {
+            animation: beaconPulse 1.6s ease-in-out infinite;
+        }#gacha-stage-overlay /* 背景：流れる上空の霧・雲影 */
+        @keyframes cloudDrift {
+            0% { transform: translate(-25%, -10%) scale(1); opacity: 0.12; }
+            50% { transform: translate(15%, 8%) scale(1.1); opacity: 0.22; }
+            100% { transform: translate(-25%, -10%) scale(1); opacity: 0.12; }
+        }#gacha-stage-overlay .ambient-cloud {
+            position: absolute;
+            inset: -20%;
+            background:
+                radial-gradient(circle at 25% 35%, rgba(148, 163, 184, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 75% 65%, rgba(100, 116, 139, 0.18) 0%, transparent 48%);
+            animation: cloudDrift 18s ease-in-out infinite;
+            pointer-events: none;
+        }#gacha-stage-overlay /* 航空機投下時のサーチライト・スポット */
+        @keyframes spotlightSweep {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+            25% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.05); }
+            75% { opacity: 0.55; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+        }#gacha-stage-overlay .drop-spotlight {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 340px;
+            height: 340px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.32) 0%, rgba(251, 191, 36, 0.08) 45%, transparent 72%);
+            animation: spotlightSweep 3.2s ease-out forwards;
+            pointer-events: none;
+        }#gacha-stage-overlay /* 回転サンバースト光輪（高レアリティ開封時） */
+        @keyframes sunburstSpin {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }#gacha-stage-overlay .sunburst-ring {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 140%;
+            height: 140%;
+            background: repeating-conic-gradient(from 0deg, currentColor 0deg 10deg, transparent 10deg 26deg);
+            opacity: 0.22;
+            animation: sunburstSpin 14s linear infinite;
+            pointer-events: none;
+        }#gacha-stage-overlay /* ローター高速回転（各SVG内の中心座標を正確に指定） */
+        @keyframes rotorSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }#gacha-stage-overlay .rotor-spin-fast {
+            animation: rotorSpin 0.14s linear infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }#gacha-stage-overlay /* 推進炎の微細なゆらぎ（位置ズレしないopacity/brightness制御） */
+        @keyframes thrusterFlicker {
+            0%, 100% { opacity: 0.84; filter: brightness(1); }
+            50% { opacity: 1; filter: brightness(1.22); }
+        }#gacha-stage-overlay .engine-flame {
+            animation: thrusterFlicker 0.22s ease-in-out infinite alternate;
+        }#gacha-stage-overlay .engine-flame {
+            animation: thrusterFlicker 0.14s ease-in-out infinite alternate;
+        }#gacha-stage-overlay /* 航空機へのリアルな地上投影シャドウ＆立体感 */
+        #aircraft-sprite svg {
+            filter: drop-shadow(0 44px 28px rgba(0, 0, 0, 0.85)) drop-shadow(0 12px 10px rgba(0, 0, 0, 0.6));
+            max-width: 88vw;
+            max-height: 52dvh;
+            height: auto;
+        }#gacha-stage-overlay /* 航空機の進入（画面下・南）→ ホバリング → 投下反動 → 離脱（画面上・北） */
+        @keyframes aircraftApproach {
+            0% {
+                transform: translate(-50%, 160%) scale(0.75);
+                opacity: 0;
+            }
+            20% {
+                transform: translate(-50%, 25%) scale(1.02);
+                opacity: 1;
+            }
+            38% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            48% {
+                transform: translate(-49%, -52%) scale(1.01);
+                opacity: 1;
+            }
+            56% {
+                transform: translate(-50%, -46%) scale(0.97);
+                opacity: 1;
+            }
+            68% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            82% {
+                transform: translate(-50%, -95%) scale(1.05);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -260%) scale(0.85);
+                opacity: 0;
+            }
+        }#gacha-stage-overlay .aircraft-fly-anim {
+            animation: aircraftApproach 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }#gacha-stage-overlay /* ダウンウォッシュ風圧リング（ディレイ中も中心基準を維持） */
+        @keyframes downwashExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0.18);
+                opacity: 0.9;
+                border-width: 4px;
+            }
+            70% {
+                opacity: 0.35;
+                border-width: 2px;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.45);
+                opacity: 0;
+                border-width: 1px;
+            }
+        }#gacha-stage-overlay .downwash-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 9999px;
+            border-style: solid;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0.18);
+            opacity: 0;
+            animation: downwashExpand 1.3s cubic-bezier(0.12, 0.8, 0.32, 1) infinite both;
+        }#gacha-stage-overlay /* 砂塵クラウド */
+        @keyframes dustCloudExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0.3);
+                opacity: 0;
+            }
+            25% {
+                opacity: 0.45;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.7);
+                opacity: 0;
+            }
+        }#gacha-stage-overlay .dust-cloud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(168, 162, 158, 0.38) 0%, rgba(120, 113, 108, 0.14) 45%, transparent 72%);
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0.3);
+            opacity: 0;
+            animation: dustCloudExpand 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+        }#gacha-stage-overlay /* 画面シェイク */
+        @keyframes screenShakeLight {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 3px); }
+            40% { transform: translate(4px, -3px); }
+            60% { transform: translate(-3px, -2px); }
+            80% { transform: translate(3px, 2px); }
+        }@keyframes screenShakeHeavy{
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-10px, 7px); }
+            30% { transform: translate(10px, -8px); }
+            45% { transform: translate(-8px, -6px); }
+            60% { transform: translate(8px, 6px); }
+            75% { transform: translate(-5px, 4px); }
+            90% { transform: translate(4px, -3px); }
+        }#gacha-stage-overlay .shake-light { animation: screenShakeLight 0.35s ease-out; }#gacha-stage-overlay .shake-heavy { animation: screenShakeHeavy 0.55s ease-out; }#gacha-stage-overlay /* コンテナ投下バウンド */
+        @keyframes crateDrop {
+            0% { transform: translateY(-240px) scale(0.75); opacity: 0; }
+            65% { transform: translateY(8px) scale(1.03); opacity: 1; }
+            82% { transform: translateY(-6px) scale(0.99); opacity: 1; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }#gacha-stage-overlay .crate-drop {
+            animation: crateDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }#gacha-stage-overlay /* 開封後アイテムの浮遊＆発光アニメーション */
+        @keyframes itemFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }#gacha-stage-overlay .item-float {
+            animation: itemFloat 2.4s ease-in-out infinite;
+        }@keyframes mythicGlowPulse{
+            0%, 100% { box-shadow: 0 0 14px rgba(244, 63, 94, 0.7), inset 0 0 12px rgba(244, 63, 94, 0.45); }
+            50% { box-shadow: 0 0 28px rgba(251, 113, 133, 1), inset 0 0 22px rgba(244, 63, 94, 0.8); }
+        }#gacha-stage-overlay .mythic-aura {
+            animation: mythicGlowPulse 1.3s ease-in-out infinite;
+        }@keyframes legendaryGlowPulse{
+            0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.65), inset 0 0 10px rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.95), inset 0 0 18px rgba(245, 158, 11, 0.65); }
+        }#gacha-stage-overlay .legendary-aura {
+            animation: legendaryGlowPulse 1.6s ease-in-out infinite;
+        }#gacha-stage-overlay /* 高レアフラッシュ */
+        @keyframes flashFade {
+            0% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }#gacha-stage-overlay .vfx-flash {
+            animation: flashFade 0.65s ease-out forwards;
+        }#gacha-stage-overlay /* ヘリ到着時・赤色警報アラートオーバーレイ */
+        @keyframes redAlertPulse {
+            0%, 100% { opacity: 0.08; }
+            50% { opacity: 0.48; }
+        }#gacha-stage-overlay .red-alert-active {
+            background: radial-gradient(circle at center, rgba(220, 38, 38, 0.12) 25%, rgba(185, 28, 28, 0.65) 100%);
+            box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.85);
+            animation: redAlertPulse 0.65s ease-in-out infinite;
+        }#gacha-stage-overlay /* 発煙筒（レアチケ演出） */
+        @keyframes flareBlink {
+            0%, 100% { opacity: 0.35; transform: scale(0.92); }
+            50% { opacity: 0.9; transform: scale(1.12); }
+        }#gacha-stage-overlay .flare-glow {
+            animation: flareBlink 0.9s ease-in-out infinite;
+        }#gacha-stage-overlay /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }#gacha-stage-overlay ::-webkit-scrollbar-track { background: #0f1215; }#gacha-stage-overlay ::-webkit-scrollbar-thumb { background: #334155; }#gacha-stage-overlay ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    

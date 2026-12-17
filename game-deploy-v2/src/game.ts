@@ -1200,6 +1200,7 @@ function fireCarWeapon(car, stats, target, slot = CAR_SLOT_UPPER) {
     const isSide = slot === CAR_SLOT_SIDE;
     // 上部は車体上端の砲塔、側面は車体中央の副砲から撃つ。見た目でも区別できる。
     const startY = (canvas.height || 260) * (isSide ? 0.72 : 0.65);
+    _trainRecoil[getTrainSlotIndex(car.index, slot)] = 1;
     SoundEngine.playWeaponFire(stats.weapon.id);
 
     const sephPassive = getSephirahPassiveEffects();
@@ -4046,6 +4047,67 @@ function drawCarWeaponSprite(ctx, weaponId) {
     }
 }
 
+// 列車・武装ビジュアル用の対応表。描画のみに使い、ゲームロジックには影響させない。
+const WEAPON_VISUAL_CAT: any = {
+    railgun_tiphareth: 'railgun',
+    mg_vulcan: 'vulcan',
+    aa_flak: 'aa',
+    torpedo_launcher: 'torpedo',
+    howitzer_heavy: 'howitzer',
+    missile_malkuth: 'missile',
+    laser_kether: 'beam'
+};
+const RARITY_VISUAL_INDEX: any = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
+const _trainRecoil: number[] = [0, 0, 0, 0, 0, 0, 0];
+function getWeaponVisualCat(weaponId) {
+    return WEAPON_VISUAL_CAT[weaponId] || null;
+}
+function getWeaponVisualRarityIndex(weaponId, inst = null) {
+    if (weaponId === 'railgun_tiphareth' && typeof getRailgunRarityInfo === 'function') {
+        try {
+            const info = getRailgunRarityInfo();
+            const idx = Number(info && info.index);
+            if (Number.isFinite(idx)) return Math.max(0, Math.min(5, idx));
+        } catch (e) {}
+        return 0;
+    }
+    const rarity = inst && inst.rarity;
+    return Object.prototype.hasOwnProperty.call(RARITY_VISUAL_INDEX, rarity) ? RARITY_VISUAL_INDEX[rarity] : 0;
+}
+function getWeaponVisualRarityIndexForUi(weaponId) {
+    if (weaponId === 'railgun_tiphareth') return getWeaponVisualRarityIndex(weaponId);
+    const inst = typeof getBestWeaponInstance === 'function' ? getBestWeaponInstance(weaponId) : null;
+    return getWeaponVisualRarityIndex(weaponId, inst);
+}
+function getTrainSlotIndex(carIndex, slot) {
+    if (carIndex <= 0) return 0;
+    return 1 + (carIndex - 1) * 2 + (slot === CAR_SLOT_SIDE ? 1 : 0);
+}
+function getTrainSlotVisuals() {
+    const slots: any[] = new Array(7).fill(null);
+    (state.cars || []).forEach((car, idx) => {
+        const upperId = getCarSlotWeaponId(car, CAR_SLOT_UPPER);
+        if (upperId) {
+            const inst = typeof getCarSlotWeaponInstance === 'function' ? getCarSlotWeaponInstance(car, CAR_SLOT_UPPER) : null;
+            slots[getTrainSlotIndex(idx, CAR_SLOT_UPPER)] = {
+                cat: getWeaponVisualCat(upperId) || 'vulcan',
+                rarity: getWeaponVisualRarityIndex(upperId, inst)
+            };
+        }
+        if (idx > 0) {
+            const sideId = getCarSlotWeaponId(car, CAR_SLOT_SIDE);
+            if (sideId) {
+                const inst = typeof getCarSlotWeaponInstance === 'function' ? getCarSlotWeaponInstance(car, CAR_SLOT_SIDE) : null;
+                slots[getTrainSlotIndex(idx, CAR_SLOT_SIDE)] = {
+                    cat: getWeaponVisualCat(sideId) || 'vulcan',
+                    rarity: getWeaponVisualRarityIndex(sideId, inst)
+                };
+            }
+        }
+    });
+    return slots;
+}
+
 // 兵器を真上から見たシルエット。編成画面のスロットは「色」ではなく
 // 「何が載っているか」の形で識別させる。キャンバスは2倍解像度で描く。
 //
@@ -4070,6 +4132,12 @@ function drawWeaponTopDown(canvas, weaponId) {
         ctx.roundRect(9.5, 8.5, W - 19, H - 17, 4);
         ctx.stroke();
         ctx.setLineDash([]);
+        return;
+    }
+
+    const visualCat = getWeaponVisualCat(weaponId);
+    if (visualCat && typeof TrainDesign !== 'undefined' && TrainDesign && typeof TrainDesign.renderWeaponIcon === 'function') {
+        TrainDesign.renderWeaponIcon(canvas, visualCat, getWeaponVisualRarityIndexForUi(weaponId));
         return;
     }
 
@@ -4308,94 +4376,45 @@ function drawScene() {
         ctx.stroke();
     }
 
+    // 列車・武装デザイン（共有デザイン移植）。既存の車両位置・当たり判定は変えない。
+    const leadX = getCarX(0);
+    const spacingPx = Math.min(42, Math.max(26, ((canvas.width || 800) * 0.3) / (CAR_COUNT - 1)));
+    const trainFrontPx = leadX + 32;
+    const trainBackPx = leadX - (CAR_COUNT - 1) * spacingPx - 15;
+    const trainScale = Math.max(0.05, (trainFrontPx - trainBackPx) / 1096);
+    const trainAnchorX = trainFrontPx - 248 * trainScale;
+
+    // 相乗効果の枠は従来どおり車両ごとに表示する。
     for (let i = state.cars.length - 1; i >= 0; i--) {
         const car = state.cars[i];
+        const stats = getCarEffectiveStats(car);
+        if (!(stats && stats.isSynergy)) continue;
         const cx = getCarX(i);
         const isLead = i === 0;
         const carW = isLead ? 36 : 30;
         const carH = isLead ? 22 : 18;
         const carTop = railY - carH - 4;
-        const stats = getCarEffectiveStats(car);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - carW * 0.5 - 2, carTop - 2, carW + 4, carH + 4);
+        ctx.restore();
+    }
 
-        if (i > 0) {
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(cx + carW * 0.5, railY - 11, 8, 4);
-        }
-
-        if (stats && stats.isSynergy) {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(cx - carW * 0.5 - 2, carTop - 2, carW + 4, carH + 4);
-            ctx.restore();
-        }
-
-        ctx.fillStyle = isLead ? '#1e293b' : '#273142';
-        ctx.fillRect(cx - carW * 0.5, carTop, carW, carH);
-        ctx.strokeStyle = isLead ? '#f59e0b' : '#64748b';
-        ctx.lineWidth = isLead ? 1.5 : 1;
-        ctx.strokeRect(cx - carW * 0.5, carTop, carW, carH);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(cx - carW * 0.5 + 2, railY - 9, carW - 4, 5);
-
-        if (isLead) {
-            ctx.fillStyle = '#b45309';
-            ctx.beginPath();
-            ctx.moveTo(cx + carW * 0.5, carTop + 4);
-            ctx.lineTo(cx + carW * 0.5 + 14, railY - 4);
-            ctx.lineTo(cx + carW * 0.5, railY - 4);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(cx + 4, carTop + 4, 10, 4);
-
-            const beamGrad = ctx.createLinearGradient(cx + carW * 0.5 + 10, carTop + 8, cx + 130, railY);
-            beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.25)');
-            beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-            ctx.fillStyle = beamGrad;
-            ctx.beginPath();
-            ctx.moveTo(cx + carW * 0.5 + 10, carTop + 6);
-            ctx.lineTo(cx + 135, railY - 22);
-            ctx.lineTo(cx + 135, railY);
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        [-9, 9].forEach(offset => {
-            const wx = cx + offset;
-            const wy = railY - 3.5;
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath(); ctx.arc(wx, wy, 3.8, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 1;
-            ctx.stroke();
+    if (typeof TrainDesign !== 'undefined' && TrainDesign && typeof TrainDesign.renderTrain === 'function') {
+        TrainDesign.renderTrain(ctx, {
+            anchorX: trainAnchorX,
+            railY,
+            scale: trainScale,
+            wheelAngle,
+            isNight: faction.world === 'dark',
+            time: nowSec,
+            slots: getTrainSlotVisuals(),
+            recoil: _trainRecoil
         });
-        const rodOffset = Math.cos(wheelAngle) * 2.5;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 9 + rodOffset, railY - 3.5);
-        ctx.lineTo(cx + 9 + rodOffset, railY - 3.5);
-        ctx.stroke();
-
-        // 上部スロット：車体上端の主砲塔。
-        const upperId = getCarSlotWeaponId(car, CAR_SLOT_UPPER);
-        if (upperId) {
-            ctx.save();
-            ctx.translate(cx, carTop);
-            drawCarWeaponSprite(ctx, upperId);
-            ctx.restore();
-        }
-        // 側面スロット：車体中央の副砲。小さく描いて主砲と区別する。
-        const sideId = getCarSlotWeaponId(car, CAR_SLOT_SIDE);
-        if (sideId && !isLead) {
-            ctx.save();
-            ctx.translate(cx, carTop + carH - 5);
-            ctx.scale(0.62, 0.62);
-            drawCarWeaponSprite(ctx, sideId);
-            ctx.restore();
+        for (let i = 0; i < _trainRecoil.length; i++) {
+            _trainRecoil[i] *= 0.86;
+            if (_trainRecoil[i] < 0.02) _trainRecoil[i] = 0;
         }
     }
 
