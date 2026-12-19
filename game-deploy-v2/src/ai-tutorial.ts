@@ -408,6 +408,7 @@ function aiFinishStep() {
 function aiTutorialTick() {
     try {
         const st = aiState();
+        if (!st.started) return;
         if (st.done) { aiUpdateHighlight(null); return; }
         if (aiModalDone) return;
         if (aiWaiting) {
