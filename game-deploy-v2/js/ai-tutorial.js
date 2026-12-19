@@ -256,10 +256,13 @@ const AI_STEPS = [
 ];
 function aiState() {
     if (!state.aiTutorial || typeof state.aiTutorial !== 'object') {
-        state.aiTutorial = { step: 0, done: false, flags: {} };
+        state.aiTutorial = { step: 0, done: false, started: false, flags: {} };
     }
     if (!state.aiTutorial.flags || typeof state.aiTutorial.flags !== 'object')
         state.aiTutorial.flags = {};
+    if (state.aiTutorial.started === undefined) {
+        state.aiTutorial.started = !!(state.aiTutorial.done || (Number(state.aiTutorial.step) || 0) > 0);
+    }
     return state.aiTutorial;
 }
 function aiFlag(key, value = true) { aiState().flags[key] = value; }
@@ -513,10 +516,33 @@ function aiTutorialNotify(kind) {
     }
     catch (e) { }
 }
+function aiTutorialStart() {
+    try {
+        const st = aiState();
+        if (st.done)
+            return false;
+        if (!st.started) {
+            st.started = true;
+            if (typeof saveGame === 'function')
+                saveGame(true);
+        }
+        aiTutorialTick();
+        return true;
+    }
+    catch (e) {
+        return false;
+    }
+}
+let aiInited = false;
 function aiTutorialInit() {
+    if (aiInited)
+        return;
+    aiInited = true;
     try {
         aiEnsureDom();
-        aiTutorialTick();
+        const st = aiState();
+        if (st.started && !st.done)
+            aiTutorialTick();
         setInterval(aiTutorialTick, 500);
     }
     catch (e) { }

@@ -344,6 +344,15 @@ test('AIチュートリアルは新規で開始され、既存セーブでは完
     assert.equal(old.run('isTabUnlocked(\'interior\')'), true);
 });
 
+
+test('AIチュートリアルは建国（作戦開始）ボタン押下で開始される', () => {
+    const fresh = withFixture('new-player.json');
+    assert.equal(fresh.run('state.aiTutorial.started'), false);
+    fresh.run('aiTutorialStart()');
+    assert.equal(fresh.run('state.aiTutorial.started'), true);
+    assert.equal(fresh.run(`document.getElementById('ai-tut-overlay') && !document.getElementById('ai-tut-overlay').classList.contains('hidden')`), true);
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));

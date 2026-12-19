@@ -376,6 +376,7 @@ function startInitialOperation() {
     SoundEngine.init();
     SoundEngine.playUI('launch');
     closeStoryModal();
+    if (typeof aiTutorialStart === 'function') aiTutorialStart();
     if (!state.inWave) {
         startWave();
     }
@@ -7987,6 +7988,14 @@ function executeResetSaveData() {
             Array.isArray(state.tutorialSeen) ? state.tutorialSeen : []
         ));
         localStorage.removeItem(SAVE_STORAGE_KEY);
+        localStorage.removeItem('ein_sof_aur_internal_affairs_save_v7');
+        localStorage.removeItem('ein_sof_aur_bridge_link_v1');
+        try {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && k.indexOf('ein_sof_aur_internal_affairs_save') === 0) localStorage.removeItem(k);
+            }
+        } catch (e2) {}
     } catch (e) {}
     location.reload();
 }
@@ -8060,8 +8069,8 @@ function loadGame() {
                 || (Object.values(state.maxReachedStages || {}) as any[]).some(v => v > 1)
                 || !!state.darkWorldUnlocked;
             state.aiTutorial = hasProgress
-                ? { step: 9999, done: true, flags: {} }
-                : { step: 0, done: false, flags: {} };
+                ? { step: 9999, done: true, started: true, flags: {} }
+                : { step: 0, done: false, started: false, flags: {} };
         }
         state.inWave = false;
         if (!WEATHERS[state.weather]) state.weather = 'cloudy';
@@ -8510,4 +8519,5 @@ window.addEventListener('DOMContentLoaded', () => {
         closeStoryModal();
     }
     requestAnimationFrame(gameLoop);
+    if (typeof aiTutorialInit === 'function') aiTutorialInit();
 });
