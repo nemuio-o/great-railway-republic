@@ -11,7 +11,7 @@ export const SAVE_KEY = 'great_railway_republic_save_v1';
 
 export const JS_FILES = [
     'util.js', 'data.js', 'state.js', 'progression.js', 'weapon-names.js',
-    'tutorial.js', 'missions.js', 'report.js', 'gacha.js', 'train-design.js', 'gacha-stage.js', 'game.js'
+    'tutorial.js', 'missions.js', 'report.js', 'gacha.js', 'train-design.js', 'gacha-stage.js', 'ai-tutorial.js', 'game.js'
 ];
 
 function makeCtx() {
