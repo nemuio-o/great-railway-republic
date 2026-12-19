@@ -195,7 +195,7 @@ test('勢力・ボスデータの整合とエジプト仕様', () => {
       const u=enemies.find(e=>e.id==='egy_n20');
       return {count:FACTIONS.length, missingOffset, orderMissing, finalOk, egy:!!egy, landOnly, egyN20Ult:!!GRAND_BOSS_ULTIMATES.egy_n20, n20Cd:u?u.ultMaxCd:0};
     })()`);
-    assert.equal(r.count, 30);
+    assert.equal(r.count, 36);
     assert.equal(r.missingOffset, 0);
     assert.equal(r.orderMissing, 0);
     assert.equal(r.finalOk, true);
@@ -300,6 +300,37 @@ test('ガチャ演出が実アイテムを表示し、テスト用仮データ�
     assert.equal(run(`document.querySelectorAll('#crate-grid [data-crate-idx]').length`), 1);
     run('GachaStage.close()');
     assert.equal(run(`document.getElementById('gacha-stage-overlay').classList.contains('hidden')`), true);
+});
+
+
+test('第3弾ダーク勢力が指定順で追加され数値が揃う', () => {
+    const { run } = withFixture('new-player.json');
+    const r = J(run, `(()=>{
+        const ids = ['mrb', 'cpla', 'kug', 'xnh', 'roc', 'xng'];
+        const order = FACTION_CAMPAIGN_ORDER;
+        const si = order.indexOf('spr');
+        const di = order.indexOf('dark_endless');
+        const slice = order.slice(si + 1, di);
+        const offsets = ids.map(id => FACTIONS.find(f => f.id === id)?.globalStageOffset);
+        const allBosses = ids.flatMap(id => {
+            const f = FACTIONS.find(x => x.id === id);
+            return [f.bosses.mid, f.bosses.n10, f.bosses.n20, f.bosses.final];
+        });
+        const missingBoss = allBosses.filter(b => !ENEMY_TYPES[b]).length;
+        const finalsOk = ids.every(id => {
+            const f = FACTIONS.find(x => x.id === id);
+            return !!GRAND_BOSS_ULTIMATES[f.bosses.final] && !!BOSS_TRAITS[f.bosses.final];
+        });
+        const worldOk = ids.every(id => FACTIONS.find(x => x.id === id).world === 'dark');
+        const endOff = FACTIONS.find(f => f.id === 'dark_endless').globalStageOffset;
+        return { slice, offsets, missingBoss, finalsOk, worldOk, endOff };
+    })()`);
+    assert.deepEqual(r.slice, ['mrb', 'cpla', 'kug', 'xnh', 'roc', 'xng']);
+    assert.deepEqual(r.offsets, [604, 634, 664, 694, 724, 754]);
+    assert.equal(r.missingBoss, 0);
+    assert.equal(r.finalsOk, true);
+    assert.equal(r.worldOk, true);
+    assert.equal(r.endOff, 784);
 });
 
 test('内政・保有武装タブの描画が例外なく動く', () => {

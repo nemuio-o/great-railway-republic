@@ -1189,6 +1189,31 @@ const ENEMY_TYPES = {
     spr_n10: { id: 'spr_n10', name: '【ネームド】雪原超重戦車「ブラーン」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#c2d0da', radius: 42, isBoss: true },
     spr_n20: { id: 'spr_n20', name: '【ネームド】極地航空戦艦「セーヴェル」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#c2d0da', radius: 44, isBoss: true },
     spr_final: { id: 'spr_final', name: '【大ボス】超大型雪原移動要塞「ジーマ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true },
+    // ===== 追加勢力（第3弾：シベリア以降） =====
+    mrb_mid: { id: 'mrb_mid', name: '【中ボス】鹵獲改修重戦車「狼煙」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 4950, damage: 576, color: '#c2d0da', radius: 34, isBoss: true },
+    mrb_n10: { id: 'mrb_n10', name: '【ネームド】鹵獲超重戦車「鉄壁」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 8690, damage: 864, color: '#c2d0da', radius: 42, isBoss: true },
+    mrb_n20: { id: 'mrb_n20', name: '【ネームド】鹵獲航空戦艦「渡鴉」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 11880, damage: 1188, color: '#c2d0da', radius: 44, isBoss: true },
+    mrb_final: { id: 'mrb_final', name: '【大ボス】レジスタンス移動司令要塞「不屈」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 21450, damage: 3060, color: '#c2d0da', radius: 50, isBoss: true, isGrandBoss: true },
+    cpla_mid: { id: 'cpla_mid', name: '【中ボス】99式超重戦車改「鉄虎」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5280, damage: 576, color: '#596342', radius: 34, isBoss: true },
+    cpla_n10: { id: 'cpla_n10', name: '【ネームド】大型移動火力要塞「長城」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#596342', radius: 42, isBoss: true },
+    cpla_n20: { id: 'cpla_n20', name: '【ネームド】超大型戦略航空戦艦「天龍」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#596342', radius: 44, isBoss: true },
+    cpla_final: { id: 'cpla_final', name: '【大ボス】戦略核兵器搭載陸上要塞「東風」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#596342', radius: 50, isBoss: true, isGrandBoss: true },
+    kug_mid: { id: 'kug_mid', name: '【中ボス】K2EX「黒豹」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5060, damage: 576, color: '#52634b', radius: 34, isBoss: true },
+    kug_n10: { id: 'kug_n10', name: '【ネームド】K9X「雷鳴」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9020, damage: 864, color: '#69745b', radius: 42, isBoss: true },
+    kug_n20: { id: 'kug_n20', name: '【ネームド】KF-21X「蒼鷹」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12320, damage: 1188, color: '#8597a5', radius: 44, isBoss: true },
+    kug_final: { id: 'kug_final', name: '【大ボス】XM-01「リバティ」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 22550, damage: 3060, color: '#c2ae86', radius: 50, isBoss: true, isGrandBoss: true },
+    xnh_mid: { id: 'xnh_mid', name: '【中ボス】禁衛重戦車「麒麟」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5280, damage: 576, color: '#9e352e', radius: 34, isBoss: true },
+    xnh_n10: { id: 'xnh_n10', name: '【ネームド】大型陸上宮殿戦艦「紫禁」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9350, damage: 864, color: '#9e352e', radius: 42, isBoss: true },
+    xnh_n20: { id: 'xnh_n20', name: '【ネームド】皇立飛翔戦艦「鳳凰」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12650, damage: 1188, color: '#9e352e', radius: 44, isBoss: true },
+    xnh_final: { id: 'xnh_final', name: '【大ボス】天命皇帝級超大型陸上戦艦「応龍」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 23100, damage: 3060, color: '#9e352e', radius: 50, isBoss: true, isGrandBoss: true },
+    roc_mid: { id: 'roc_mid', name: '【中ボス】CM-11X「青天」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 5060, damage: 576, color: '#52634b', radius: 34, isBoss: true },
+    roc_n10: { id: 'roc_n10', name: '【ネームド】M1A5超重戦車「パットン」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 9020, damage: 864, color: '#69745b', radius: 42, isBoss: true },
+    roc_n20: { id: 'roc_n20', name: '【ネームド】F-22X大型航空戦艦「フリーダム」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 12320, damage: 1188, color: '#8597a5', radius: 44, isBoss: true },
+    roc_final: { id: 'roc_final', name: '【大ボス】超大型原子力海上要塞「コロンビア」', attr: 'SEA', hp: 324000, speed: 0.24, reward: 22550, damage: 3060, color: '#778b9d', radius: 50, isBoss: true, isGrandBoss: true },
+    xng_mid: { id: 'xng_mid', name: '【中ボス】黒金禁衛重戦車「饕餮」', attr: 'LAND', hp: 31500, speed: 0.32, reward: 6442, damage: 576, color: '#211b2b', radius: 34, isBoss: true },
+    xng_n10: { id: 'xng_n10', name: '【ネームド】多脚殲滅要塞「窮奇」', attr: 'LAND', hp: 64800, speed: 0.26, reward: 11407, damage: 864, color: '#211b2b', radius: 42, isBoss: true },
+    xng_n20: { id: 'xng_n20', name: '【ネームド】黒翼天獄戦艦「檮杌」', attr: 'AIR', hp: 106200, speed: 0.42, reward: 15433, damage: 1188, color: '#211b2b', radius: 44, isBoss: true },
+    xng_final: { id: 'xng_final', name: '【大ボス】皇帝直属超大型殲滅兵器「混沌」', attr: 'LAND', hp: 324000, speed: 0.24, reward: 28182, damage: 3060, color: '#211b2b', radius: 50, isBoss: true, isGrandBoss: true },
     // エジプト王国（ロシア連邦相当帯）
     egy_mid: { id: 'egy_mid', name: '【中ボス】スフィンクス', attr: 'LAND', hp: 25200, speed: 0.24, reward: 5200, damage: 468, color: '#c49a36', radius: 36, isBoss: true },
     egy_n10: { id: 'egy_n10', name: '【ネームド】神殿要塞', attr: 'LAND', hp: 52200, speed: 0.20, reward: 9600, damage: 711, color: '#d6a52c', radius: 42, isBoss: true },
@@ -1285,6 +1310,12 @@ const BOSS_TRAITS = {
     ssu_final: { name: '鹵獲式反転装甲', desc: '被ダメージ -15%。HP40%以下で攻撃力 +60%。', damageTakenMult: 0.85, enrageHp: 0.40, enrageAtkMult: 1.60 },
     sibr_final: { name: 'モノリス隔離機構', desc: '被ダメージ -15%。8秒ごとに最大HPの2%回復。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.85, regenPct: 0.02, regenInterval: 480, enrageHp: 0.40, enrageAtkMult: 1.50 },
     spr_final: { name: '極地耐久装甲', desc: '被ダメージ -18%。HP40%以下で攻撃力 +45%。', damageTakenMult: 0.82, enrageHp: 0.40, enrageAtkMult: 1.45 },
+    mrb_final: { name: '現地改修複合装甲', desc: '被ダメージ -12%。HP40%以下で攻撃力 +55%。', damageTakenMult: 0.88, enrageHp: 0.40, enrageAtkMult: 1.55 },
+    cpla_final: { name: '戦略要塞多層装甲', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    kug_final: { name: '西側供与複合装甲', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    xnh_final: { name: '天命黒金装甲', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    roc_final: { name: '西側連合多層防御装甲', desc: '被ダメージ -20%。HP40%以下で攻撃力 +50%。', damageTakenMult: 0.80, enrageHp: 0.40, enrageAtkMult: 1.50 },
+    xng_final: { name: '四凶黒金装甲', desc: '被ダメージ -25%。HP40%以下で攻撃力 +80%。', damageTakenMult: 0.75, enrageHp: 0.40, enrageAtkMult: 1.80 },
     egy_final: { name: 'ラーの神核', desc: '12秒ごとに最大HPの2%を自己修復。HP40%以下で攻撃力+80%。', regenPct: 0.02, regenInterval: 360, enrageHp: 0.40, enrageAtkMult: 1.80 }
 };
 // 各勢力ボスの固有特別必殺技マスターデータ（出現時＆一定時間経過で定期発動）
@@ -1547,6 +1578,42 @@ const GRAND_BOSS_ULTIMATES = {
         entranceQuote: '「ジーマ、国境防衛線に到達。全区画、戦闘配置！」',
         castQuote: '「白嵐防衛砲群、総斉射！」'
     },
+    mrb_final: {
+        name: '不屈・鹵獲砲群総斉射', style: 'missiles', color: '#bae6fd', secondaryColor: '#a78bfa',
+        interval: 380, dmgMult: 1.80, healRatio: 0,
+        entranceQuote: '「不屈、司令区防衛位置へ。全員、持ち場につけ！」',
+        castQuote: '「鹵獲砲群、総斉射！」'
+    },
+    cpla_final: {
+        name: '東風・戦略砲群総斉射', style: 'missiles', color: '#fbbf24', secondaryColor: '#ef4444',
+        interval: 360, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「戦略要塞東風、司令区防衛態勢へ。」',
+        castQuote: '「全防衛砲群、総斉射！」'
+    },
+    kug_final: {
+        name: 'リバティ・星条連携斉射', style: 'missiles', color: '#e5e7eb', secondaryColor: '#3b82f6',
+        interval: 360, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「こちらリバティ。西方司令部、供与機の稼働を確認。……統一政府軍を援護する。」',
+        castQuote: '「LIBERTY ONE、全砲門斉射！」'
+    },
+    xnh_final: {
+        name: '応龍・天命黒紫光', style: 'beam', color: '#fbbf24', secondaryColor: '#a855f7',
+        interval: 360, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「応龍、御前へ。黒き客人より授かりし力を示せ。」',
+        castQuote: '「天命黒紫光、照射！」'
+    },
+    roc_final: {
+        name: 'コロンビア・星条艦隊総斉射', style: 'missiles', color: '#e5e7eb', secondaryColor: '#3b82f6',
+        interval: 360, dmgMult: 1.90, healRatio: 0,
+        entranceQuote: '「こちらコロンビア。西側連合司令部より指揮権を受領。現地部隊は指示に従え。」',
+        castQuote: '「COLUMBIA、全防衛砲群斉射！」'
+    },
+    xng_final: {
+        name: '混沌・黒天滅界光', style: 'beam', color: '#fbbf24', secondaryColor: '#a855f7',
+        interval: 320, dmgMult: 2.20, healRatio: 0,
+        entranceQuote: '「混沌、皇命を受領。黒天機関、解放。」',
+        castQuote: '「黒天滅界光、解放！」'
+    },
     egy_final: {
         name: '太陽神ラー・天地創造の審判', style: 'beam', color: '#22d3ee', secondaryColor: '#fbbf24',
         interval: 360, dmgMult: 1.80, healRatio: 0,
@@ -1674,7 +1741,31 @@ Object.assign(BOSS_LORE, {
     spr_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '雪原向けに改修された極地重戦車モロース。' },
     spr_n10: { rank: 'ネームド (STAGE 10)', lore: '雪原を踏破する超重戦車ブラーン。' },
     spr_n20: { rank: 'ネームド (STAGE 20)', lore: '極地の空を支配する航空戦艦セーヴェル。' },
-    spr_final: { rank: '大ボス (STAGE 30)', lore: '超大型雪原移動要塞ジーマ。必殺技【白嵐・極地防衛砲総斉射】で総攻撃を仕掛ける。' }
+    spr_final: { rank: '大ボス (STAGE 30)', lore: '超大型雪原移動要塞ジーマ。必殺技【白嵐・極地防衛砲総斉射】で総攻撃を仕掛ける。' },
+    mrb_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '鹵獲兵器を改修した重戦車「狼煙」。満州北部の集積区を巡回する。' },
+    mrb_n10: { rank: 'ネームド (STAGE 10)', lore: '鹵獲超重戦車「鉄壁」。現地改修による複合装甲で守りを固める。' },
+    mrb_n20: { rank: 'ネームド (STAGE 20)', lore: '鹵獲航空戦艦「渡鴉」。満州の空から抵抗組織を支援する。' },
+    mrb_final: { rank: '大ボス (STAGE 30)', lore: 'レジスタンス移動司令要塞「不屈」。必殺技【不屈・鹵獲砲群総斉射】を放つ。' },
+    cpla_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '99式超重戦車改「鉄虎」。残存軍の主力として北部防衛線を支える。' },
+    cpla_n10: { rank: 'ネームド (STAGE 10)', lore: '大型移動火力要塞「長城」。内陸軍需回廊を封鎖する。' },
+    cpla_n20: { rank: 'ネームド (STAGE 20)', lore: '超大型戦略航空戦艦「天龍」。残存軍の航空戦力を率いる。' },
+    cpla_final: { rank: '大ボス (STAGE 30)', lore: '戦略核兵器搭載陸上要塞「東風」。必殺技【東風・戦略砲群総斉射】で全砲門を開く。' },
+    kug_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'K2EX「黒豹」。統一政府軍の主力戦車。' },
+    kug_n10: { rank: 'ネームド (STAGE 10)', lore: 'K9X「雷鳴」。半島防衛線を支える自走砲。' },
+    kug_n20: { rank: 'ネームド (STAGE 20)', lore: 'KF-21X「蒼鷹」。統一政府軍の航空戦力。' },
+    kug_final: { rank: '大ボス (STAGE 30)', lore: 'XM-01「リバティ」。必殺技【リバティ・星条連携斉射】を放つ。' },
+    xnh_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '禁衛重戦車「麒麟」。新華禁衛防衛区を守る。' },
+    xnh_n10: { rank: 'ネームド (STAGE 10)', lore: '大型陸上宮殿戦艦「紫禁」。皇都工廠回廊の要衝。' },
+    xnh_n20: { rank: 'ネームド (STAGE 20)', lore: '皇立飛翔戦艦「鳳凰」。天命の空を舞う。' },
+    xnh_final: { rank: '大ボス (STAGE 30)', lore: '天命皇帝級超大型陸上戦艦「応龍」。必殺技【応龍・天命黒紫光】を照射する。' },
+    roc_mid: { rank: '中ボス (STAGE 5/15/25)', lore: 'CM-11X「青天」。台湾沿岸防衛区の主力戦車。' },
+    roc_n10: { rank: 'ネームド (STAGE 10)', lore: 'M1A5超重戦車「パットン」。西側供与の重装甲を誇る。' },
+    roc_n20: { rank: 'ネームド (STAGE 20)', lore: 'F-22X大型航空戦艦「フリーダム」。台湾海峡の空を支配する。' },
+    roc_final: { rank: '大ボス (STAGE 30)', lore: '超大型原子力海上要塞「コロンビア」。必殺技【コロンビア・星条艦隊総斉射】を放つ。' },
+    xng_mid: { rank: '中ボス (STAGE 5/15/25)', lore: '黒金禁衛重戦車「饕餮」。高原禁軍防衛線を守る四凶の一体。' },
+    xng_n10: { rank: 'ネームド (STAGE 10)', lore: '多脚殲滅要塞「窮奇」。黒金兵器工場を守る。' },
+    xng_n20: { rank: 'ネームド (STAGE 20)', lore: '黒翼天獄戦艦「檮杌」。四凶の一翼として空を制する。' },
+    xng_final: { rank: '大ボス (STAGE 30)', lore: '皇帝直属超大型殲滅兵器「混沌」。必殺技【混沌・黒天滅界光】を放つ。' }
 });
 // 1. レリック（勢力制圧報酬：すべて「○○のビーコンキー」・バフ効果なし）
 const BEACON_KEYS = [
@@ -2165,6 +2256,84 @@ const FACTIONS = [
         desc: 'ロシア連邦崩壊後、中華及びロシア残存勢力に対抗するため暗黒帝国が設置した傀儡国家。帝国の統治資源を節約するため存続を許され、供与兵器を雪原向けに改修している。'
     },
     {
+        id: 'mrb',
+        world: 'dark',
+        name: 'レジスタンス満州基地',
+        subtitle: 'RESISTANCE MANCHURIAN BASE',
+        stageCount: 30,
+        themeColor: '#d59a54',
+        skyTop: '#111827',
+        skyBottom: '#48564d',
+        bosses: { mid: 'mrb_mid', n10: 'mrb_n10', n20: 'mrb_n20', final: 'mrb_final' },
+        cutinQuote: '「帝国の兵器は今や我々の盾だ。満州基地を守れ！」',
+        desc: '暗黒帝国に対抗する満州方面の抵抗組織。シベリア農民共和国から鹵獲した兵器を修復し、現地部品で改修して運用する。'
+    },
+    {
+        id: 'cpla',
+        world: 'dark',
+        name: '中国大陸人民解放軍',
+        subtitle: "CHINESE CONTINENTAL PEOPLE'S LIBERATION ARMY",
+        stageCount: 30,
+        themeColor: '#a3a66b',
+        skyTop: '#111827',
+        skyBottom: '#595843',
+        bosses: { mid: 'cpla_mid', n10: 'cpla_n10', n20: 'cpla_n20', final: 'cpla_final' },
+        cutinQuote: '「領土を失っても軍は残っている。全軍、防衛態勢へ！」',
+        desc: '暗黒帝国とレジスタンスに国土の大部分を奪われた旧政権の残存軍。膨大な兵員と備蓄兵器、核戦力を保持する大陸最大規模の軍閥。'
+    },
+    {
+        id: 'kug',
+        world: 'dark',
+        name: '朝鮮統一政府',
+        subtitle: 'KOREAN UNIFIED GOVERNMENT',
+        stageCount: 30,
+        themeColor: '#82949b',
+        skyTop: '#17232c',
+        skyBottom: '#65746b',
+        bosses: { mid: 'kug_mid', n10: 'kug_n10', n20: 'kug_n20', final: 'kug_final' },
+        cutinQuote: '「統一政府軍、半島防衛線を維持せよ！」',
+        desc: '旧韓国軍を中心に成立した朝鮮半島の統一政権。独自の近代化兵器を保有する。'
+    },
+    {
+        id: 'xnh',
+        world: 'dark',
+        name: '新華',
+        subtitle: 'XINHUA — THE NEW CELESTIAL EMPIRE',
+        stageCount: 30,
+        themeColor: '#d4a72c',
+        skyTop: '#26151c',
+        skyBottom: '#82523c',
+        bosses: { mid: 'xnh_mid', n10: 'xnh_n10', n20: 'xnh_n20', final: 'xnh_final' },
+        cutinQuote: '「天命は新華にあり。万軍、御旗の下に集え！」',
+        desc: '旧政権の混乱に乗じて台頭した新興王朝。中華王朝の復興と亜細亜秩序の再編を掲げる。一部の兵器に出所不明の黒色装甲を備える。'
+    },
+    {
+        id: 'roc',
+        world: 'dark',
+        name: '中華民国',
+        subtitle: 'REPUBLIC OF CHINA',
+        stageCount: 30,
+        themeColor: '#82949b',
+        skyTop: '#17232c',
+        skyBottom: '#65746b',
+        bosses: { mid: 'roc_mid', n10: 'roc_n10', n20: 'roc_n20', final: 'roc_final' },
+        cutinQuote: '「台湾防衛司令部より全軍へ。西側連合軍の指揮に従え！」',
+        desc: '台湾を拠点とする暗黒世界の政権。西側レジスタンスの軍事支援に依存し、主力大型兵器を米国系装備で構成する。'
+    },
+    {
+        id: 'xng',
+        world: 'dark',
+        name: '新華禁軍',
+        subtitle: 'XINHUA — IMPERIAL BLACK GUARD',
+        stageCount: 30,
+        themeColor: '#b89142',
+        skyTop: '#100d19',
+        skyBottom: '#39233f',
+        bosses: { mid: 'xng_mid', n10: 'xng_n10', n20: 'xng_n20', final: 'xng_final' },
+        cutinQuote: '「禁軍、皇命を奉ず。四凶の封印を解け。」',
+        desc: 'チベット方面に残存した皇帝直属の最精鋭。暗黒帝国製の精鋭兵器を黒金の王朝装飾で覆う。'
+    },
+    {
         id: 'egy',
         world: 'real',
         secretUntilUnlocked: true,
@@ -2190,7 +2359,7 @@ const FACTIONS = [
 const FACTION_CAMPAIGN_ORDER = [
     'pol', 'un', 'afn', 'egy', 'isl', 'chn', 'rus', 'nor', 'eu', 'atl', 'gbr', 'usa', 'ter', 'corp',
     'nsw', 'inca', 'gew', 'ant', 'endless',
-    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'dark_abyss', 'qlpo', 'ssu', 'sibr', 'spr', 'dark_endless'
+    'gew_beacon', 'saf', 'ohw', 'dpf', 'seh', 'dark_abyss', 'qlpo', 'ssu', 'sibr', 'spr', 'mrb', 'cpla', 'kug', 'xnh', 'roc', 'xng', 'dark_endless'
 ];
 FACTIONS.forEach((f, i) => {
     const idx = FACTION_CAMPAIGN_ORDER.indexOf(f.id);
@@ -2215,8 +2384,8 @@ const FACTION_STAGE_OFFSETS = {
     // 暗黒: ビーコン基地を Gewinner と実HPで同水準に合わせ（304）、+30間隔。
     // 新規4勢力は中枢(dark_abyss)の後ろに配置。
     gew_beacon: 304, saf: 334, ohw: 364, dpf: 394, seh: 424,
-    dark_abyss: 454, qlpo: 484, ssu: 514, sibr: 544, spr: 574,
-    dark_endless: 604
+    dark_abyss: 454, qlpo: 484, ssu: 514, sibr: 544, spr: 574, mrb: 604, cpla: 634, kug: 664, xnh: 694, roc: 724, xng: 754,
+    dark_endless: 784
 };
 FACTIONS.forEach(f => {
     if (Object.prototype.hasOwnProperty.call(FACTION_STAGE_OFFSETS, f.id)) {
