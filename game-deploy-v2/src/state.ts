@@ -29,6 +29,7 @@ let state: any = {
     activeTab: 'train',
     // 内政モジュール連携: 施設による機能解放フラグと、既存セーブ救済フラグ。
     interior: { features: {}, tutorialDone: false, grandfathered: false },
+    aiTutorial: { step: 0, done: false, flags: {} },
     dexSubTab: 'boss',
     selectedSephirothTreeNode: 'tiphareth',
     selectedCarIndex: 0,

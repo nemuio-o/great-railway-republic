@@ -376,13 +376,6 @@ function startInitialOperation() {
     SoundEngine.init();
     SoundEngine.playUI('launch');
     closeStoryModal();
-    // 開始直後にティファレトの導入会話を挟む（既読なら流さない）。
-    if (!hasSeenTutorial('intro')) {
-        openTutorial('intro', () => {
-            if (!state.inWave) startWave();
-        });
-        return;
-    }
     if (!state.inWave) {
         startWave();
     }
@@ -5153,6 +5146,7 @@ function openInterior() {
     if (typeof openMinigame === 'function') {
         openMinigame('interior', 'interior/index.html', '内政統括モジュール // INTERNAL AFFAIRS', '#fbbf24');
     }
+    setTimeout(() => { if (typeof aiTutorialPushGuide === 'function') aiTutorialPushGuide(); }, 900);
 }
 // 同一オリジンの内政モジュール（iframe）と所持金を共有するためのブリッジ。
 // 内政側は毎秒このブリッジ経由で読み書きするため、背景周回で増えた資金も同期される。
@@ -5173,6 +5167,7 @@ window.addEventListener('message', event => {
     if (!d || typeof d !== 'object') return;
     if (d.source !== 'ein_sof_aur_internal_affairs') return;
     if (d.unlockedFeatures) applyInteriorFeatures(d.unlockedFeatures, { silent: false });
+    if (typeof aiTutorialPushGuide === 'function') aiTutorialPushGuide();
     if (d.action === 'sync_gold' && Number.isFinite(Number(d.gold))) {
         (window as any).__grrGoldBridge.setGold(Number(d.gold));
         saveGame(true);
@@ -5250,9 +5245,7 @@ function switchTab(tabId) {
 }
 
 function hasUnseenTutorialForTab(tabId) {
-    if (typeof getTutorialForTab !== 'function') return false;
-    const data = getTutorialForTab(tabId);
-    return !!(data && !hasSeenTutorial(data.id));
+    return false;
 }
 
 // 会話を挟まずにタブを切り替える本体。
@@ -8059,6 +8052,16 @@ function loadGame() {
             state.interior = { features: {}, tutorialDone: false, grandfathered: hasProgress };
         } else if (!state.interior || typeof state.interior !== 'object') {
             state.interior = { features: {}, tutorialDone: false, grandfathered: false };
+        }
+        const hadAiTutorial = !!(parsed.state && Object.prototype.hasOwnProperty.call(parsed.state, 'aiTutorial'));
+        if (!hadAiTutorial) {
+            const hasProgress = (Array.isArray(state.clearedFactions) && state.clearedFactions.length > 0)
+                || (Number(state.prestigeCount) || 0) > 0
+                || (Object.values(state.maxReachedStages || {}) as any[]).some(v => v > 1)
+                || !!state.darkWorldUnlocked;
+            state.aiTutorial = hasProgress
+                ? { step: 9999, done: true, flags: {} }
+                : { step: 0, done: false, flags: {} };
         }
         state.inWave = false;
         if (!WEATHERS[state.weather]) state.weather = 'cloudy';

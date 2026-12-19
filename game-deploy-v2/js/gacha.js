@@ -768,6 +768,8 @@ function drawGachaBulk(poolKey, count, manufacturerId) {
             poolKey,
             manufacturerId: manufacturerId || null
         };
+        if (typeof aiTutorialNotify === 'function')
+            aiTutorialNotify('gacha');
         SoundEngine.playUI('upgrade');
         showToast(`🎟 ${success}連 完了！ 武装${summary.weapon} / 素材${summary.material} / モジュール${summary.escort_module}` + (summary.mythic ? ` ／ Mythic ×${summary.mythic}‼` : ''));
         updateHeaderUI();
@@ -871,6 +873,8 @@ function drawGachaFromPool(poolKey, manufacturerId) {
         manufacturerId: manufacturerId || null,
         instanceUid: inst ? inst.uid : null
     });
+    if (typeof aiTutorialNotify === 'function')
+        aiTutorialNotify('gacha');
     SoundEngine.playUI('upgrade');
     showToast(`🎟 ${formatGachaReward(reward)} を獲得！`);
     updateHeaderUI();

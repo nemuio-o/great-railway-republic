@@ -36,7 +36,7 @@ test('既存セーブ救済（interiorなし・進行ありはgrandfathered）',
 
     const fresh = withFixture('new-player.json');
     assert.equal(fresh.run('state.interior.grandfathered'), false);
-    assert.equal(fresh.run(`isTabUnlocked('interior')`), true);
+    assert.equal(fresh.run(`isTabUnlocked('interior')`), false);
     assert.equal(fresh.run(`isTabUnlocked('train')`), true);
     assert.equal(fresh.run(`isTabUnlocked('staff')`), false);
     assert.equal(fresh.run(`isTabUnlocked('rd')`), false);
@@ -331,6 +331,17 @@ test('第3弾ダーク勢力が指定順で追加され数値が揃う', () => {
     assert.equal(r.finalsOk, true);
     assert.equal(r.worldOk, true);
     assert.equal(r.endOff, 784);
+});
+
+
+test('AIチュートリアルは新規で開始され、既存セーブでは完了扱いになる', () => {
+    const fresh = withFixture('new-player.json');
+    assert.equal(fresh.run('state.aiTutorial.done'), false);
+    assert.equal(fresh.run('state.aiTutorial.step'), 0);
+    assert.equal(fresh.run('isTabUnlocked(\'interior\')'), false);
+    const old = withFixture('early-game.json');
+    assert.equal(old.run('state.aiTutorial.done'), true);
+    assert.equal(old.run('isTabUnlocked(\'interior\')'), true);
 });
 
 test('内政・保有武装タブの描画が例外なく動く', () => {

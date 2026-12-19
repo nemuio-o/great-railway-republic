@@ -31,7 +31,7 @@ const SEPHIRA_UNLOCKS = [
 // 既存セーブは grandfathered 扱いで facility 判定を通すため、従来どおり使える。
 const TAB_UNLOCKS = {
     train:   { type: 'none' },
-    interior:{ type: 'none' },
+    interior:{ type: 'none', requiresFlag: 'interiorUnlocked', requirement: '国連警察 STAGE 5 クリア' },
     staff:   { type: 'none', facility: 'cryoPod', requirement: '内政：冬眠ポッドを建設' },
     rd:      { type: 'stage', factionId: 'pol', stage: 5, facility: 'armory', requirement: '国連警察 STAGE 5 クリア ＆ 武装整備室を建設' },
     warehouse:{ type: 'none', facility: 'warehouse', requirement: '内政：倉庫を建設' },
@@ -89,6 +89,7 @@ function autoUnlockSephiroth(notify = false) {
 function isTabUnlocked(tabId) {
     const def = TAB_UNLOCKS[tabId];
     if (!def) return true;
+    if (def.requiresFlag && typeof isAiTutorialFlagUnlocked === 'function' && !isAiTutorialFlagUnlocked(def.requiresFlag)) return false;
     if (def.facility && !isInteriorFacilityUnlocked(def.facility)) return false;
     if (def.type === 'none') return true;
     if (def.type === 'prestige') return (Number(state.prestigeCount) || 0) >= (def.count || 1);
@@ -118,4 +119,11 @@ function handleLockedTabAttempt(tabId) {
     showToast(`🔒 この機能はまだ解放されていません（${text}）`);
     SoundEngine.playUI('denied');
     return true;
+}
+
+function isAiTutorialFlagUnlocked(flag) {
+    const at = state.aiTutorial;
+    if (!at || typeof at !== 'object') return false;
+    if (at.done) return true;
+    return !!(at.flags && at.flags[flag]);
 }

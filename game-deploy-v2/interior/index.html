@@ -767,7 +767,7 @@
                     ガイドを閉じる ✕
                 </button>
             </div>
-            <h3 id="tut-popup-title" class="text-sm font-black text-yellow-300 leading-snug mb-1">装甲列車「アインソフオウル」内政統括システム</h3>
+            <span id="grr-tut-a-badge" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:2px solid #facc15;border-radius:4px;color:#facc15;font-weight:900;font-size:12px;margin-right:6px;vertical-align:middle;font-family:monospace">A</span><h3 id="tut-popup-title" class="text-sm font-black text-yellow-300 leading-snug mb-1">装甲列車「アインソフオウル」内政統括システム</h3>
             <p id="tut-popup-body" class="text-xs text-slate-100 leading-relaxed">ここでは列車の電力を管理しながら施設を建設・移設・強化し、<strong>重工業品の製造やゲーム本編の機能を解放</strong>します。<br>先頭の<strong>「運転席（ブリッジ）」</strong>を選ぶことでいつでもゲーム本編へ戻ることができます。</p>
             <div id="tut-popup-footer" class="mt-2.5 pt-2 border-t border-yellow-500/30 flex items-center justify-between gap-2">
                 <span id="tut-popup-hint" class="text-[10px] font-mono-tech text-yellow-200/90">「次へ進む」を押すとリアクターの隣へ自動移動して設置を開始します</span>
@@ -3337,6 +3337,14 @@
                     strategyLab: getRoomCount('strategy_lab') > 0,
                     mapRoom: getRoomCount('map_room') > 0,
                     museum: getRoomCount('museum') > 0,
+                    livingQuarters: getRoomCount('living_quarters') > 0,
+                    kitchen: getRoomCount('kitchen') > 0,
+                    salvageBay: getRoomCount('salvage_bay') > 0,
+                    scrapRefinery: getRoomCount('scrap_refinery') > 0,
+                    personnelOffice: getRoomCount('personnel_office') > 0,
+                    econPlanningRoom: getRoomCount('econ_planning_room') > 0,
+                    tradeTerminal: getRoomCount('trade_terminal') > 0,
+                    reactorLevel: getReactorLevel(),
                     warehouse: getRoomCount('warehouse') > 0,
                     heliport: gameState.heliport.unlocked
                 },
@@ -8078,6 +8086,66 @@
       }
     } catch (e) {}
   }, 800);
+})();
+</script>
+
+<script>
+(function () {
+    var box = null, txt = null, ring = null, timer = null, facility = null;
+    function ensure() {
+        if (box) return;
+        box = document.createElement('div');
+        box.id = 'grr-ai-guide';
+        box.style.cssText = 'display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;max-width:min(92vw,560px);background:#0b1220;border:2px solid #facc15;border-radius:12px;padding:10px 14px;box-shadow:0 0 24px rgba(250,204,21,.35);color:#f8fafc;font-size:13px;line-height:1.65;pointer-events:none;align-items:center;gap:10px';
+        box.innerHTML = '<div style="flex:0 0 36px;width:36px;height:36px;border:2px solid #facc15;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#facc15;font-family:monospace">A</div><div><div style="font-size:9px;letter-spacing:.16em;color:#facc15;font-family:monospace;font-weight:700">BRIDGE ASSIST AI // 内政ガイド</div><div id="grr-ai-guide-text"></div></div>';
+        document.body.appendChild(box);
+        txt = box.querySelector('#grr-ai-guide-text');
+    }
+    function selectorFor(f) {
+        if (f === 'reactor') return '.room-block[data-room-uid="fixed_reactor"]';
+        if (f === 'heliport') return '[data-build-id="heliport"], #btn-build-heliport, .heliport-build';
+        return '[data-build-id="' + f + '"]';
+    }
+    function place() {
+        if (!facility) return;
+        if (!ring) {
+            ring = document.createElement('div');
+            ring.id = 'grr-ai-guide-ring';
+            ring.style.cssText = 'position:fixed;pointer-events:none;z-index:99998;border:3px solid #facc15;border-radius:10px;box-shadow:0 0 0 3px rgba(250,204,21,.25),0 0 20px rgba(250,204,21,.65);display:none';
+            ring.innerHTML = '<div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:#facc15;color:#0b1220;font-weight:900;font-size:11px;padding:2px 8px;border-radius:6px;white-space:nowrap;font-family:monospace">▼ ここを選択</div>';
+            document.body.appendChild(ring);
+        }
+        var el = document.querySelector(selectorFor(facility));
+        if (!el) { ring.style.display = 'none'; return; }
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) { ring.style.display = 'none'; return; }
+        ring.style.display = 'block';
+        ring.style.left = Math.max(0, r.left - 5) + 'px';
+        ring.style.top = Math.max(0, r.top - 5) + 'px';
+        ring.style.width = (r.width + 10) + 'px';
+        ring.style.height = (r.height + 10) + 'px';
+    }
+    function show(text, f) {
+        ensure();
+        txt.textContent = text || '';
+        box.style.display = 'flex';
+        facility = f || null;
+        place();
+        if (timer) clearInterval(timer);
+        timer = setInterval(place, 300);
+    }
+    function clear() {
+        if (box) box.style.display = 'none';
+        if (ring) ring.style.display = 'none';
+        if (timer) { clearInterval(timer); timer = null; }
+        facility = null;
+    }
+    window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (!d || d.source !== 'grr_ai_tutorial') return;
+        if (d.action === 'guide') show(d.text, d.facility);
+        else if (d.action === 'clear') clear();
+    });
 })();
 </script>
 </body></html>
