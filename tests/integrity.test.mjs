@@ -110,6 +110,16 @@ test('共有デザイン取り込みにテスト用UI・仮アイテムが残っ
     assert.match(html, /<script src="js\/gacha-stage\.js"><\/script>/);
 });
 
+
+test('内政の本編帰還導線が存在し、ミニゲーム上部の中断ボタンはない', () => {
+    const interior = fs.readFileSync(path.join(GAME_DIR, 'interior', 'index.html'), 'utf8');
+    assert.ok(interior.includes('id="btn-return-main-game"'));
+    assert.ok(interior.includes("id: 'bridge', label: 'BRIDGE (本編帰還)'"));
+    assert.ok(interior.includes('BRIDGE (本編帰還)</button>'));
+    const html = fs.readFileSync(path.join(GAME_DIR, 'index.html'), 'utf8');
+    assert.equal(html.includes('任務を中断して戻る'), false);
+});
+
 test('Gemini由来の注入残骸（data-bard）が存在しない', () => {
     const files = walk(GAME_DIR).filter(f => /\.(html|ts|js|css)$/.test(f));
     for (const f of files) {
