@@ -437,7 +437,10 @@ function getRelicRegenRatio() {
 // ============================================================
 const COST_GROWTH = 1.145;
 const WEAPON_GROWTH = 0.08;
-const ARMOR_GROWTH = 0.08;
+// 装甲HPの伸び。敵攻撃力は通しステージ倍率の平方根（≒×1.039/ステージ）でしか
+// 伸びないため、従来の+8%/Lvでは終盤にHPが指数的に余りすぎていた。
+// 進行帯（装甲Lv≒通しステージ番号）で数発〜十数発の緊張感になる +4.5%/Lv に調整。
+const ARMOR_GROWTH = 0.045;
 // 武器・セフィラの強化コストは「実戦DPSの伸び」に比例させる。
 // 基準値に加えて、レベルごと・転生回数ごとの割増を掛ける。
 const UPGRADE_BASE_COST_PER_DPS = 60;
@@ -641,9 +644,10 @@ function deltaStatHTML(fromText, toText, deltaText, accent) {
 }
 function calcMaxHpForArmor(armorLevel) {
     const lv = Math.max(1, Math.min(ARMOR_MAX_LEVEL, Math.floor(armorLevel) || 1));
-    // 1Lvあたり乗算 +10%。ホドの加護はこの成長率そのものを底上げする。
-    const growth = 1 + ARMOR_GROWTH * getHodArmorHpMult();
-    return Math.round(1000 * Math.pow(growth, lv - 1) * getPrestigeHpMult());
+    // 1Lvあたり乗算 +4.5%。ホドの加護は成長率そのものではなく最終HPへの倍率として適用する。
+    // （成長率を倍率で底上げすると高Lvで指数的にHPが爆発するため）
+    const growth = 1 + ARMOR_GROWTH;
+    return Math.round(1000 * Math.pow(growth, lv - 1) * getPrestigeHpMult() * getHodArmorHpMult());
 }
 function calcMaxHp() {
     return calcMaxHpForArmor(state.armorLevel);

@@ -428,6 +428,29 @@ test('対空砲など特攻持ちは有利兵種を優先して攻撃する', ()
     assert.equal(target, 'AIR');
 });
 
+test('装甲HPの伸びが適正化され、南極ボスで余裕を持ちすぎない', () => {
+    const { run } = withFixture('mid-game.json');
+    const r = J(run, `(()=>{
+        state.prestigeUpgrades = {};
+        state.currentFactionId = 'ant';
+        state.stage = 30;
+        const f = FACTIONS.find(x => x.id === 'ant');
+        const tmpl = ENEMY_TYPES[f.bosses.final];
+        const fm = getEnemyFactionMult(f, tmpl);
+        const dmg = Math.max(5, Math.round(tmpl.damage * fm.dmgMult));
+        const hits = lv => Math.ceil(calcMaxHpForArmor(lv) / dmg);
+        const h0 = hits(370);
+        state.prestigeUpgrades = { hod: 50 };
+        const h50 = hits(370);
+        state.prestigeUpgrades = { hod: 50, yesod: 50 };
+        const armorGrowth = calcMaxHpForArmor(101) / calcMaxHpForArmor(100);
+        return { h0, h50, armorGrowth };
+    })()`);
+    assert.ok(r.h0 >= 5 && r.h0 <= 20, `hits@370=${r.h0}`);
+    assert.ok(r.h50 <= 100, `hits@370 hod50=${r.h50}`);
+    assert.ok(r.armorGrowth < 1.1, `armorGrowth=${r.armorGrowth}`);
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));
