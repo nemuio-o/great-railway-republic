@@ -28,9 +28,9 @@ const WEAPON_RARITY_OVERRIDES = {
 // missile_malkuth: { Legendary: { maxLevel: 90, softCap: 45 } }
 };
 const WEAPON_MAX_PLUS = 10;
-// 武装インスタンスのレベル成長率。現実世界のボス（南極基地など）を
-// 武装のみの最大強化で突破できる水準に合わせ、1Lvごとに威力 ×1.20 とする。
-const WEAPON_INSTANCE_LEVEL_GROWTH = 1.2;
+// 武装インスタンスのレベル成長率。現実世界の最終ボス（南極基地 ST30）を
+// 武装のみの最大強化でギリギリ突破できる水準に調整（実戦シミュレーション準拠）。
+const WEAPON_INSTANCE_LEVEL_GROWTH = 1.2132;
 const WEAPON_PLUS_MAX_LEVEL_BONUS = 5;
 const WEAPON_PLUS_SOFT_CAP_BONUS = 2;
 const WEAPON_PLUS_DAMAGE_BONUS = 0.05;

@@ -403,7 +403,8 @@ test('武装強化率: レベルで指数的に伸び、武装のみMAXで現実
     })()`);
     assert.ok(r.ratio > 1e10, `level ratio=${r.ratio}`);
     assert.ok(r.dps > r.antHp / 120, `ttk too slow: dps=${r.dps} hp=${r.antHp}`);
-    assert.ok(r.ttk < 120, `ttk=${r.ttk}`);
+    assert.ok(r.ttk < 20, `ttk=${r.ttk}`);
+    assert.ok(r.ttk > 4, `too easy (should be barely clearable): ttk=${r.ttk}`);
     assert.equal(r.costFinite, true);
 });
 
