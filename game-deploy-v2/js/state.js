@@ -552,8 +552,8 @@ function getSephirahMatchingWeaponId(sephId) {
     let bestDps = -1;
     pool.forEach(id => {
         const inst = getBestWeaponInstance(id);
-        const lv = inst ? inst.level : (state.weaponLevels[id] || 1);
-        const dps = getWeaponDpsAtLevel(id, lv) * (inst ? (1 + getWeaponInstanceBonus(inst)) : 1);
+        const baseLv = state.weaponLevels[id] || 1;
+        const dps = getWeaponDpsAtLevel(id, baseLv) * (inst ? (1 + getWeaponInstanceBonus(inst)) : 1);
         if (dps > bestDps) {
             bestDps = dps;
             bestId = id;

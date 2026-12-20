@@ -1106,19 +1106,25 @@ function fireCarSlot(car, slot) {
     const carX = getCarX(car.index);
     let bestTarget = null;
     let bestScore = -Infinity;
+    // 有利属性（倍率が高い兵種）を最優先し、同倍率なら近い敵を狙う。
+    // 対空砲は[空]、魚雷は[海]、榴弾砲は[陸]を射程内に捉えていればそちらを撃つ。
+    let bestMult = -Infinity;
+    let bestDist = Infinity;
     enemies.forEach(e => {
         if (e.hp <= 0)
             return;
         const dist = e.x - carX;
-        if (dist <= stats.range && dist >= -80) {
-            const mult = stats.multipliers[e.attr] || 1.0;
-            const score = mult * 1000 - dist;
-            if (score > bestScore) {
-                bestScore = score;
-                bestTarget = e;
-            }
+        if (dist > stats.range || dist < -80)
+            return;
+        const mult = Number(stats.multipliers[e.attr]);
+        const m = Number.isFinite(mult) ? mult : 1.0;
+        if (m > bestMult + 1e-9 || (Math.abs(m - bestMult) <= 1e-9 && dist < bestDist)) {
+            bestMult = m;
+            bestDist = dist;
+            bestTarget = e;
         }
     });
+    void bestScore;
     if (bestTarget) {
         fireCarWeapon(car, stats, bestTarget, slot);
         car[timerKey] = stats.cooldown;
@@ -5503,7 +5509,7 @@ function getTrainSlotVisuals() {
 //
 // どの兵器も「砲塔リング（円形の基部）＋特徴のある砲身」で構成し、
 // 砲身の本数・太さ・長さで見分けられるようにする。
-function drawWeaponTopDown(canvas, weaponId) {
+function drawWeaponTopDown(canvas, weaponId, rarity = undefined) {
     if (!canvas)
         return;
     const ctx = canvas.getContext('2d');
@@ -5530,7 +5536,17 @@ function drawWeaponTopDown(canvas, weaponId) {
     }
     const visualCat = getWeaponVisualCat(weaponId);
     if (visualCat && typeof TrainDesign !== 'undefined' && TrainDesign && typeof TrainDesign.renderWeaponIcon === 'function') {
-        TrainDesign.renderWeaponIcon(canvas, visualCat, getWeaponVisualRarityIndexForUi(weaponId));
+        let rarityIdx;
+        if (weaponId === 'railgun_tiphareth') {
+            rarityIdx = getWeaponVisualRarityIndex(weaponId);
+        }
+        else if (rarity && Object.prototype.hasOwnProperty.call(RARITY_VISUAL_INDEX, rarity)) {
+            rarityIdx = RARITY_VISUAL_INDEX[rarity];
+        }
+        else {
+            rarityIdx = getWeaponVisualRarityIndexForUi(weaponId);
+        }
+        TrainDesign.renderWeaponIcon(canvas, visualCat, rarityIdx);
         return;
     }
     const color = w.color || '#94a3b8';
@@ -6822,7 +6838,7 @@ function renderTrainSlots() {
             row.setAttribute('aria-disabled', disabled ? 'true' : 'false');
             row.tabIndex = disabled ? -1 : 0;
             // 色ではなく「載っている兵器の形」で識別させる。
-            drawWeaponTopDown(silhouette, disabled ? null : weaponId);
+            drawWeaponTopDown(silhouette, disabled ? null : weaponId, inst ? inst.rarity : undefined);
             if (disabled) {
                 // シルエットも威力も出さず、1行の注記だけ残す。
                 silhouette.hidden = true;
@@ -7520,7 +7536,7 @@ function renderRdWeapons() {
             if (!best)
                 return;
             const meta = getRarityMeta(group.rarity);
-            const bonusPct = Math.round(getWeaponInstanceBonus(best) * 100);
+            const totalMult = 1 + getWeaponInstanceBonus(best);
             const rdBaseMax = getWeaponInstanceMaxLevel(best);
             const rdUnlocked = getWeaponInstanceUnlockedMaxLevel(best);
             // 差し替えは「今まさに暗黒世界にいる時」かつ「上限到達時」だけ。
@@ -7570,7 +7586,7 @@ function renderRdWeapons() {
                 </div>
                 <div class="rd-weapon-stats">
                     <div>威力 <span class="text-amber-300 font-bold">${formatNumber(getWeaponInstanceDamage(best))}</span></div>
-                    <div>適用ボーナス <span class="text-emerald-300 font-bold">+${bonusPct}%</span></div>
+                    <div>総合倍率 <span class="text-emerald-300 font-bold">×${formatNumber(totalMult)}</span></div>
                 </div>
                 <div class="rd-merge-hint">${mergeHint}</div>
                 <div class="rd-weapon-actions">
@@ -7589,7 +7605,7 @@ function renderRdWeapons() {
                     <button type="button" class="rd-btn-merge" data-sell="1" title="この武装・レアリティを全て売却し、以後の排出を資金に変換">売却</button>
                 </div>
             `;
-            drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), id);
+            drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), id, group.rarity);
             const rdUpgradeBtn = card.querySelector('.rd-btn-upgrade');
             if (rdUpgradeBtn) {
                 if (rdUpgradeBtn.dataset.capUnlock) {
@@ -7656,7 +7672,7 @@ function renderRdMergeList() {
             </div>
             <button type="button" class="rd-btn-merge rd-btn-wide">マージ確認へ</button>
         `;
-        drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), group.weaponId);
+        drawWeaponTopDown(card.querySelector('.rd-weapon-icon'), group.weaponId, group.rarity);
         card.querySelector('.rd-btn-merge').addEventListener('click', () => openWeaponMergeConfirm(group.weaponId, group.rarity, group.plus));
         grid.appendChild(card);
     });

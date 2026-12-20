@@ -356,6 +356,77 @@ test('AIチュートリアルは建国（作戦開始）ボタン押下で開始
     assert.equal(fresh.run(`document.getElementById('ai-tut-overlay') && !document.getElementById('ai-tut-overlay').classList.contains('hidden')`), true);
 });
 
+test('武装アイコンは指定レアリティ（装備個体/カード）の見た目で描画される', () => {
+    const { run } = withFixture('mid-game.json');
+    const res = J(run, `(()=>{
+        const c = document.createElement('canvas');
+        const seen = [];
+        const orig = TrainDesign.renderWeaponIcon;
+        TrainDesign.renderWeaponIcon = (cv, cat, rarity) => { seen.push(rarity); };
+        drawWeaponTopDown(c, 'mg_vulcan', 'Mythic');
+        drawWeaponTopDown(c, 'mg_vulcan', 'Common');
+        drawWeaponTopDown(c, 'mg_vulcan'); // 個体指定なしは所持ベスト
+        TrainDesign.renderWeaponIcon = orig;
+        // 戦闘中のスロットは装備個体のレアリティを参照する
+        const inst = createWeaponInstance('howitzer_heavy', 'Mythic', { level: 1 });
+        state.weaponInstances.push(inst);
+        const car = state.cars.find(x => x.index === 1) || state.cars[1];
+        setCarSlotWeaponUid(car, CAR_SLOT_UPPER, inst.uid);
+        const vis = getTrainSlotVisuals()[1];
+        return { seen, visCat: vis && vis.cat, visRarity: vis && vis.rarity };
+    })()`);
+    assert.deepEqual(res.seen, [5, 0, 2]);
+    assert.equal(res.visCat, 'howitzer');
+    assert.equal(res.visRarity, 5);
+});
+
+test('武装強化率: レベルで指数的に伸び、武装のみMAXで現実世界ボスを倒せる', () => {
+    const { run } = withFixture('mid-game.json');
+    const r = J(run, `(()=>{
+        const mk = (id, lv, plus) => createWeaponInstance(id, 'Mythic', { level: lv, plus, unlockedMaxLevel: 150 });
+        const low = mk('laser_kether', 1, 0);
+        const high = mk('laser_kether', 150, 10);
+        const ratio = getWeaponInstanceDamage(high) / getWeaponInstanceDamage(low);
+        const ids = ['howitzer_heavy', 'mg_vulcan', 'missile_malkuth', 'laser_kether', 'aa_flak', 'torpedo_launcher'];
+        let dps = 0;
+        for (const id of ids) {
+            const inst = mk(id, 150, 10);
+            dps += getWeaponInstanceDamage(inst) * 60 / WEAPONS[id].cooldown;
+        }
+        state.stage = 30;
+        const f = FACTIONS.find(x => x.id === 'ant');
+        const tmpl = ENEMY_TYPES[f.bosses.final];
+        const fm = getEnemyFactionMult(f, tmpl);
+        const antHp = Math.max(40, Math.round(tmpl.hp * fm.hpMult));
+        const cost = getWeaponInstanceUpgradeCost(mk('laser_kether', 10, 0));
+        return { ratio, dps, antHp, ttk: antHp / dps, costFinite: Number.isFinite(cost) };
+    })()`);
+    assert.ok(r.ratio > 1e10, `level ratio=${r.ratio}`);
+    assert.ok(r.dps > r.antHp / 120, `ttk too slow: dps=${r.dps} hp=${r.antHp}`);
+    assert.ok(r.ttk < 120, `ttk=${r.ttk}`);
+    assert.equal(r.costFinite, true);
+});
+
+test('対空砲など特攻持ちは有利兵種を優先して攻撃する', () => {
+    const { run } = withFixture('mid-game.json');
+    const target = run(`(()=>{
+        const car = state.cars.find(x => x.index === 1) || state.cars[1];
+        const inst = createWeaponInstance('aa_flak', 'Common', { level: 1 });
+        state.weaponInstances.push(inst);
+        setCarSlotWeaponUid(car, CAR_SLOT_UPPER, inst.uid);
+        car.cdTimer = 0;
+        const cx = getCarX(car.index ?? 1);
+        enemies = [
+            { id: 'land_near', attr: 'LAND', hp: 1000, maxHp: 1000, x: cx + 80, y: 100, radius: 10, speed: 0, reward: 0, damage: 1 },
+            { id: 'air_far', attr: 'AIR', hp: 1000, maxHp: 1000, x: cx + 400, y: 60, radius: 10, speed: 0, reward: 0, damage: 1 }
+        ];
+        projectiles.length = 0;
+        fireCarSlot(car, CAR_SLOT_UPPER);
+        return projectiles.length ? projectiles[0].targetRef.attr : 'none';
+    })()`);
+    assert.equal(target, 'AIR');
+});
+
 test('内政・保有武装タブの描画が例外なく動く', () => {
     const { run } = withFixture('mid-game.json');
     assert.doesNotThrow(() => run('renderInteriorTab(); renderWarehouseTab();'));

@@ -34,6 +34,9 @@ const WEAPON_RARITY_OVERRIDES: any = {
 };
 
 const WEAPON_MAX_PLUS = 10;
+// 武装インスタンスのレベル成長率。現実世界のボス（南極基地など）を
+// 武装のみの最大強化で突破できる水準に合わせ、1Lvごとに威力 ×1.20 とする。
+const WEAPON_INSTANCE_LEVEL_GROWTH = 1.2;
 const WEAPON_PLUS_MAX_LEVEL_BONUS = 5;
 const WEAPON_PLUS_SOFT_CAP_BONUS = 2;
 const WEAPON_PLUS_DAMAGE_BONUS = 0.05;
@@ -232,6 +235,15 @@ function getWeaponInstanceUnlockedMaxLevel(inst) {
     return clampInt(inst.unlockedMaxLevel, 1, max, max);
 }
 
+function getWeaponInstanceLevelMult(inst) {
+    if (!inst) return 1;
+    const level = Math.max(1, Math.floor(Number(inst.level) || 1));
+    const mult = Math.pow(WEAPON_INSTANCE_LEVEL_GROWTH, level - 1);
+    return Number.isFinite(mult) ? Math.min(mult, 1e250) : 1e250;
+}
+
+// 基準ダメージに対する総合倍率（1 + bonus）。レベルで指数的に伸び、
+// レアリティ・＋値はその上に加算する。
 function getWeaponInstanceBonus(inst) {
     if (!inst) return 0;
     const data = getRarityData(inst.weaponId, inst.rarity);
@@ -240,9 +252,10 @@ function getWeaponInstanceBonus(inst) {
     const ratio = max > 1 ? (level - 1) / (max - 1) : 0;
     const cappedRatio = Math.min(1, Math.max(0, ratio));
     const plus = clampInt(inst.plus, 0, WEAPON_MAX_PLUS, 0);
-    // 熱で元の上限を超えた分は、1Lvごとに+2%の火力を加算する。
-    const overflow = Math.max(0, level - max);
-    return data.bonusAtCap * (0.20 + 0.80 * cappedRatio) + plus * WEAPON_PLUS_DAMAGE_BONUS + overflow * 0.02;
+    // レアリティ補正は最大 +bonusAtCap（+は1段 +5%）。レベル成長が本体。
+    const rarityFactor = 1 + data.bonusAtCap * (0.20 + 0.80 * cappedRatio) + plus * WEAPON_PLUS_DAMAGE_BONUS;
+    const total = getWeaponInstanceLevelMult(inst) * rarityFactor;
+    return Number.isFinite(total) ? Math.max(0, total - 1) : 1e250;
 }
 
 function getBestWeaponInstanceInList(list) {
@@ -356,7 +369,10 @@ function getEffectiveWeaponDamage(weaponId) {
 function getWeaponInstanceDamage(inst) {
     if (!inst) return 0;
     const base = getWeaponDamage(inst.weaponId);
-    return Math.round(base * (1 + getWeaponInstanceBonus(inst)));
+    const mult = 1 + getWeaponInstanceBonus(inst);
+    if (!Number.isFinite(mult) || mult <= 0) return base;
+    const out = base * mult;
+    return Number.isFinite(out) ? Math.round(out) : Number.MAX_SAFE_INTEGER;
 }
 
 function createWeaponInstance(weaponId, rarity, options: any = {}) {
@@ -389,8 +405,9 @@ function getWeaponInstanceUpgradeCost(inst) {
     const nextInst = Object.assign({}, inst, { level: level + 1 });
     const gain = getWeaponInstanceBonus(nextInst) - getWeaponInstanceBonus(inst);
     if (!(gain > 0)) return Infinity;
-    let cost = baseDps * gain * UPGRADE_BASE_COST_PER_DPS
-        * getUpgradeLevelCostMult(level) * getPrestigeCostMult();
+    // レベル成長に合わせて「その1段で増える実DPS」に比例させる。
+    // （以前の 1.4^Lv 追加割増は成長率に対して過大だったため撤去）
+    let cost = baseDps * gain * UPGRADE_BASE_COST_PER_DPS * getPrestigeCostMult();
     if (level >= getWeaponInstanceSoftCap(inst)) cost *= SOFT_CAP_LEVEL_COST_MULT;
     if (!Number.isFinite(cost)) return Infinity;
     return Math.max(30, Math.ceil(cost));
